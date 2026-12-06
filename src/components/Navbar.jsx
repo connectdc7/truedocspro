@@ -25,6 +25,7 @@ export default function Navbar() {
 
         <nav className="hidden items-center gap-5 whitespace-nowrap lg:gap-8 md:flex">
           <NavLink to="/services" className={navLink}>Services</NavLink>
+          <NavLink to="/countries" className={navLink}>Countries</NavLink>
           <NavLink to="/courier-service" className={navLink}>Courier</NavLink>
           <NavLink to="/how-it-works" className={navLink}>How it works</NavLink>
           <NavLink to="/blog" className={navLink}>Blog</NavLink>
@@ -62,6 +63,7 @@ export default function Navbar() {
       {open && (
         <nav className="flex flex-col gap-1 border-t border-[var(--line)] px-6 py-4 md:hidden">
           <NavLink to="/services" className="py-2" onClick={() => setOpen(false)}>Services</NavLink>
+          <NavLink to="/countries" className="py-2" onClick={() => setOpen(false)}>Countries</NavLink>
           <NavLink to="/courier-service" className="py-2" onClick={() => setOpen(false)}>Courier</NavLink>
           <NavLink to="/how-it-works" className="py-2" onClick={() => setOpen(false)}>How it works</NavLink>
           <NavLink to="/blog" className="py-2" onClick={() => setOpen(false)}>Blog</NavLink>

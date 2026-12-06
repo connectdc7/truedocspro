@@ -1,5 +1,6 @@
 import Layout from '../components/Layout'
 import GuideTool from '../components/GuideTool'
+import CountryFinder from '../components/CountryFinder'
 import useDocumentHead from '../lib/useDocumentHead'
 
 export default function Guide() {
@@ -22,6 +23,10 @@ export default function Guide() {
       </section>
       <section className="mx-auto max-w-5xl px-6 py-12">
         <GuideTool />
+      </section>
+      <section className="border-t border-[var(--line)] bg-[var(--parchment-dim)] px-6 py-12 text-center">
+        <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Or jump straight to a country</h2>
+        <div className="mt-6"><CountryFinder compact /></div>
       </section>
     </Layout>
   )

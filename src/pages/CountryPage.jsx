@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import GuideTool from '../components/GuideTool'
+import CountryFinder from '../components/CountryFinder'
 import useDocumentHead from '../lib/useDocumentHead'
 import { EMBASSY_COUNTRIES, HAGUE_COUNTRIES } from '../lib/countries'
 import { SERVICE_PRICING, slugify, usd } from '../lib/pricing'
@@ -72,6 +73,21 @@ export default function CountryPage() {
               Need it picked up locally in the DC area? Try our <Link to="/courier-service" className="text-[var(--wax)] underline">courier service</Link>.
             </p>
           </div>
+        </div>
+
+        <div className="rounded-2xl border border-[var(--line)] bg-[var(--parchment-dim)] p-8 text-center">
+          <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Ready to get started?</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[var(--slate)]">
+            Create a free account, upload your document and we handle {isHague ? 'the apostille' : 'the legalization'} for {country}.
+          </p>
+          <Link to="/signup" className="mt-5 inline-block rounded-full bg-[var(--wax)] px-8 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] transition-colors">
+            Submit a document
+          </Link>
+        </div>
+
+        <div className="text-center">
+          <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Sending to another country?</h2>
+          <div className="mt-5"><CountryFinder compact exclude={country} /></div>
         </div>
       </section>
     </Layout>

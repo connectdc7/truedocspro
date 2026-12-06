@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
+import CountryFinder from '../components/CountryFinder'
 import useDocumentHead from '../lib/useDocumentHead'
 
 const DETAIL = [
@@ -101,6 +102,12 @@ export default function Services() {
             </ul>
           </div>
         </div>
+      </section>
+      <section className="border-t border-[var(--line)] bg-[var(--parchment-dim)] px-6 py-14 text-center">
+        <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Not sure which service you need?</h2>
+        <p className="mx-auto mt-2 mb-7 max-w-md text-sm text-[var(--slate)]">Tell us the destination country and we’ll show the exact route and price.</p>
+        <CountryFinder compact />
+        <p className="mt-6 text-sm"><Link to="/guide" className="text-[var(--wax)] underline">Use the full document guide</Link></p>
       </section>
     </Layout>
   )

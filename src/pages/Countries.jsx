@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
+import CountryFinder from '../components/CountryFinder'
 import useDocumentHead from '../lib/useDocumentHead'
 import { HAGUE_COUNTRIES, NON_HAGUE_COUNTRIES } from '../lib/countries'
 import { slugify } from '../lib/pricing'
@@ -28,6 +29,7 @@ export default function Countries() {
       <section className="border-b border-[var(--line)] px-6 py-14 text-center">
         <h1 className="font-display mx-auto max-w-2xl text-4xl font-semibold text-[var(--ink)]">Requirements by country</h1>
         <p className="mx-auto mt-4 max-w-xl text-[var(--slate)]">Pick your destination to see the steps, timeline and price.</p>
+        <div className="mt-8"><CountryFinder /></div>
       </section>
       <section className="mx-auto max-w-5xl space-y-12 px-6 py-12">
         <List title="Apostille countries (Hague Convention)" countries={HAGUE_COUNTRIES} />
