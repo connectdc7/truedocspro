@@ -10,7 +10,7 @@ const SIZE = 88
 const DOCK_TOP_DESKTOP = 100 // aligns with the page header row (e.g. "All documents"), not the navbar itself
 const DOCK_TOP_MOBILE = 76 // clears the header row entirely, so it never overlaps the hamburger button
 const DOCK_RIGHT = 16
-const DOCKED_SIZE = 40
+const DOCKED_SIZE = 44
 const DRAG_THRESHOLD = 4
 
 function defaultPosition() {
@@ -201,7 +201,7 @@ export default function SealMenu() {
           className={`relative z-[1] drop-shadow transition-transform ${docked ? 'flex items-center gap-2 rounded-full border border-[var(--line)] bg-white/60 py-1 pl-1 pr-3 hover:border-[var(--wax)]' : 'block'}`}
           style={{ cursor: docked ? 'pointer' : 'grab', transform: !docked && hovering ? 'scale(1.25)' : 'scale(1)' }}
         >
-          <SealGraphic size={size} label={docked ? undefined : 'MENU'} />
+          <SealGraphic size={size} large={docked} label={docked ? undefined : 'MENU'} />
           {docked && (
             <span className="flex items-center gap-1 text-sm font-medium text-[var(--ink)]">
               Menu

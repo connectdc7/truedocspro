@@ -1,6 +1,6 @@
 import { useId } from 'react'
 
-export default function SealGraphic({ size = 132, label }) {
+export default function SealGraphic({ size = 132, label, large = false }) {
   const uid = useId().replace(/:/g, '')
   return (
     <svg viewBox="0 0 220 220" width={size} height={size} role="img" aria-hidden="true">
@@ -35,9 +35,9 @@ export default function SealGraphic({ size = 132, label }) {
       <circle cx="110" cy="110" r="90" fill={`url(#bSheen${uid})`} />
 
       <circle cx="110" cy="110" r="80" fill="none" stroke="#C9A227" strokeWidth="1.5" opacity="0.9" />
-      <circle cx="110" cy="110" r="72" fill="none" stroke="#C9A227" strokeWidth="1" strokeDasharray="1,4" opacity="0.7" />
+      {!large && <circle cx="110" cy="110" r="72" fill="none" stroke="#C9A227" strokeWidth="1" strokeDasharray="1,4" opacity="0.7" />}
 
-      {Array.from({ length: 16 }).map((_, i) => {
+      {!large && Array.from({ length: 16 }).map((_, i) => {
         const angle = (i / 16) * Math.PI * 2
         const x = 110 + Math.cos(angle) * 86
         const y = 110 + Math.sin(angle) * 86
@@ -45,11 +45,12 @@ export default function SealGraphic({ size = 132, label }) {
       })}
 
       <text
-        x="110" y={label ? '100' : '116'}
+        x="110" y={large ? '134' : label ? '100' : '116'}
         textAnchor="middle"
         fontFamily="'Merriweather', Georgia, serif"
-        fontSize="42"
-        fontWeight="600"
+        fontSize={large ? 66 : 42}
+        fontWeight={large ? 700 : 600}
+        letterSpacing={large ? -2 : 0}
         fill="#E4C766"
         style={{ filter: 'drop-shadow(0.5px 1px 0 #7A5E1C) drop-shadow(1px 2px 1px rgba(0,0,0,0.35))' }}
       >

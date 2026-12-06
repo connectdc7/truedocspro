@@ -5,7 +5,7 @@ import SealMenu from './SealMenu'
 import SealGraphic from './SealGraphic'
 
 const navLink = ({ isActive }) =>
-  `text-[15px] tracking-wide transition-colors ${
+  `whitespace-nowrap text-[15px] tracking-wide transition-colors ${
     isActive ? 'text-[var(--wax)]' : 'text-[var(--ink)]/80 hover:text-[var(--wax)]'
   }`
 
@@ -16,14 +16,14 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--parchment)]/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        <Link to="/" className="flex items-center gap-2.5">
-          <SealGraphic size={34} />
+        <Link to="/" className="flex shrink-0 items-center gap-3 whitespace-nowrap">
+          <SealGraphic size={52} large />
           <span className="logo-entrance font-display text-xl font-semibold tracking-tight text-[var(--ink)]">
             True Doc <span className="text-[var(--wax)]" style={{ filter: 'drop-shadow(0px 0.6px 0.4px rgba(0,0,0,0.25))' }}>Pros</span>
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-8 md:flex">
+        <nav className="hidden items-center gap-5 whitespace-nowrap lg:gap-8 md:flex">
           <NavLink to="/services" className={navLink}>Services</NavLink>
           <NavLink to="/courier-service" className={navLink}>Courier</NavLink>
           <NavLink to="/how-it-works" className={navLink}>How it works</NavLink>
