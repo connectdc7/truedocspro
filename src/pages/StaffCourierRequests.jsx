@@ -145,7 +145,7 @@ export default function StaffCourierRequests() {
         <div className="mx-auto max-w-4xl">
           <Link to="/staff" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">← Staff dashboard</Link>
           <h1 className="font-display mt-2 text-3xl font-semibold text-[var(--ink)]">Courier requests</h1>
-          <p className="mt-1 text-sm text-[var(--slate)]">Stand-alone courier jobs booked from the public Courier page. Paid requests wait here for you to assign a courier.</p>
+          <p className="mt-1 text-sm text-[var(--slate)]">Stand-alone courier jobs booked from the public Courier page. Paid requests wait here for you to assign a courier. <Link to="/staff/team" className="text-[var(--wax)] underline">Add or remove couriers</Link>.</p>
         </div>
       </section>
       <section className="mx-auto max-w-4xl space-y-4 px-6 py-8">
