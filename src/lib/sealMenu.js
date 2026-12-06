@@ -43,7 +43,7 @@ export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier }) {
       section: 'Staff tools',
       items: [
         { to: '/staff', label: '← Staff dashboard' },
-        { to: '/staff/courier-requests', label: 'Courier requests' },
+        { to: '/staff/courier-requests', label: 'Courier requests & rates' },
         { to: '/blog', label: 'View public blog' },
       ],
     }
@@ -94,7 +94,7 @@ export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier }) {
         { to: '/staff/shipping-fees', label: 'Shipping fees' },
         { to: '/staff/blog', label: 'Manage blog' },
         { to: '/staff/team', label: 'Team Members' },
-        { to: '/staff/courier-requests', label: 'Courier requests' }
+        { to: '/staff/courier-requests', label: 'Courier requests & rates' }
       )
     }
     items.push({ to: '/portal', label: 'My documents' })
