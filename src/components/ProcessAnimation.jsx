@@ -32,7 +32,7 @@ export default function ProcessAnimation() {
           <circle cx="0" cy="0" r="46" fill="url(#paGold)" />
           <circle cx="0" cy="0" r="38" fill="#0F1B33" />
           <circle cx="0" cy="0" r="32" fill="none" stroke="#C9A227" strokeWidth="1.5" opacity="0.9" />
-          <text x="0" y="7" textAnchor="middle" fontFamily="'Source Serif 4', Georgia, serif" fontSize="20" fontWeight="600" fill="#E4C766">TDP</text>
+          <text x="0" y="7" textAnchor="middle" fontFamily="'Merriweather', Georgia, serif" fontSize="20" fontWeight="600" fill="#E4C766">TDP</text>
         </g>
 
         {/* Envelope */}

@@ -44,7 +44,7 @@ export default function SealGraphic({ size = 132, label }) {
       <text
         x="110" y={label ? '100' : '116'}
         textAnchor="middle"
-        fontFamily="'Source Serif 4', Georgia, serif"
+        fontFamily="'Merriweather', Georgia, serif"
         fontSize="42"
         fontWeight="600"
         fill="#E4C766"
