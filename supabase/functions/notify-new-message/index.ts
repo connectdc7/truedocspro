@@ -11,6 +11,10 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// Escape anything a user typed before putting it in the email's HTML
+const esc = (v: unknown) =>
+  String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -113,9 +117,9 @@ Deno.serve(async (req) => {
 
     const html = `
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; color: #0F1B33;">
-        <h2 style="font-family: Georgia, serif;">${heading}</h2>
-        <p>Hi ${toFirstName},</p>
-        <p style="padding: 14px 16px; background: #F2F4F7; border-radius: 10px; white-space: pre-wrap;">${message}</p>
+        <h2 style="font-family: Georgia, serif;">${esc(heading)}</h2>
+        <p>Hi ${esc(toFirstName)},</p>
+        <p style="padding: 14px 16px; background: #F2F4F7; border-radius: 10px; white-space: pre-wrap;">${esc(message)}</p>
         <p style="margin-top: 24px;">
           <a href="${link}"
              style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
