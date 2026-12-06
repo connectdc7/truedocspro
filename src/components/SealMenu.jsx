@@ -10,6 +10,7 @@ const SIZE = 88
 const DOCK_TOP_DESKTOP = 100 // aligns with the page header row (e.g. "All documents"), not the navbar itself
 const DOCK_TOP_MOBILE = 76 // clears the header row entirely, so it never overlaps the hamburger button
 const DOCK_RIGHT = 16
+const DOCKED_SIZE = 40
 const DRAG_THRESHOLD = 4
 
 function defaultPosition() {
@@ -27,6 +28,10 @@ export default function SealMenu() {
   const { user, isStaff, isAdmin, isCourier, profile, signOut, refreshProfile } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  // Regular clients get a quiet, static seal docked in the navbar. Staff,
+  // admins and couriers keep the draggable floating seal.
+  const docked = !(isStaff || isAdmin || isCourier)
+  const size = docked ? DOCKED_SIZE : SIZE
   const [open, setOpen] = useState(false)
   const [dropdownAlign, setDropdownAlign] = useState({ right: true, below: true })
   const [hovering, setHovering] = useState(false)
@@ -44,6 +49,7 @@ export default function SealMenu() {
   const [, forceRender] = useState(0)
 
   useEffect(() => {
+    if (docked) return undefined
     if (wrapRef.current) {
       wrapRef.current.style.transform = `translate(${posRef.current.x}px, ${posRef.current.y}px)`
     }
@@ -60,7 +66,7 @@ export default function SealMenu() {
     }
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  }, [docked])
 
   useEffect(() => {
     setOpen(false)
@@ -121,6 +127,7 @@ export default function SealMenu() {
   }
 
   const handlePointerDown = (e) => {
+    if (docked) return
     draggingRef.current = true
     draggedRef.current = false
     const rect = wrapRef.current.getBoundingClientRect()
@@ -151,7 +158,7 @@ export default function SealMenu() {
       draggedRef.current = false
       return
     }
-    if (!open) {
+    if (!open && !docked) {
       const { x, y } = posRef.current
       setDropdownAlign({
         right: x > window.innerWidth / 2,
@@ -164,19 +171,22 @@ export default function SealMenu() {
   return (
     <div
       ref={wrapRef}
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: SIZE,
-        height: SIZE,
-        zIndex: 60,
-        touchAction: 'none',
-        willChange: 'transform',
-      }}
+      style={
+        docked
+          ? { position: 'relative', height: size, zIndex: 60 }
+          : {
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              width: size,
+              height: size,
+              zIndex: 60,
+              touchAction: 'none',
+              willChange: 'transform',
+            }
+      }
     >
-      <div style={{ position: 'relative', width: SIZE, height: SIZE }}>
-        <div className="seal-shine-ring" />
+      <div style={{ position: 'relative', width: docked ? 'auto' : size, height: size }}>
         <button
           type="button"
           onPointerDown={handlePointerDown}
@@ -185,13 +195,21 @@ export default function SealMenu() {
           onClick={handleClick}
           onMouseEnter={() => setHovering(true)}
           onMouseLeave={() => setHovering(false)}
-          aria-label="Account menu — drag to move"
+          aria-label={docked ? 'Account menu' : 'Account menu — drag to move'}
           aria-expanded={open}
-          title="Account menu — drag to move"
-          className="relative z-[1] drop-shadow-lg transition-transform"
-          style={{ cursor: 'grab', transform: hovering ? 'scale(1.25)' : 'scale(1)' }}
+          title={docked ? 'Account menu' : 'Account menu — drag to move'}
+          className={`relative z-[1] drop-shadow transition-transform ${docked ? 'flex items-center gap-2 rounded-full border border-[var(--line)] bg-white/60 py-1 pl-1 pr-3 hover:border-[var(--wax)]' : 'block'}`}
+          style={{ cursor: docked ? 'pointer' : 'grab', transform: !docked && hovering ? 'scale(1.25)' : 'scale(1)' }}
         >
-          <SealGraphic size={SIZE} label="MENU" />
+          <SealGraphic size={size} label={docked ? undefined : 'MENU'} />
+          {docked && (
+            <span className="flex items-center gap-1 text-sm font-medium text-[var(--ink)]">
+              Menu
+              <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none' }}>
+                <path d="M5 8l5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          )}
         </button>
       </div>
 
@@ -199,8 +217,8 @@ export default function SealMenu() {
         <div
           ref={menuRef}
           className={`absolute w-72 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--parchment)] shadow-xl ${
-            dropdownAlign.right ? 'right-0' : 'left-0'
-          } ${dropdownAlign.below ? 'top-[100px]' : 'bottom-[100px]'}`}
+            docked || dropdownAlign.right ? 'right-0' : 'left-0'
+          } ${docked || dropdownAlign.below ? (docked ? 'top-[52px]' : 'top-[100px]') : 'bottom-[100px]'}`}
         >
           <div className="border-b border-[var(--line)] bg-[var(--parchment-dim)] px-4 py-3">
             <p className="font-display text-sm font-semibold text-[var(--ink)]">

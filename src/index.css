@@ -271,7 +271,8 @@ body {
     rgba(243, 224, 160, 0.5) 98%,
     transparent 100%
   );
-  animation: seal-shine-rotate 3.5s linear infinite;
+  animation: none;
+  display: none;
   pointer-events: none;
   z-index: 0;
 }

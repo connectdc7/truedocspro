@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import SealMenu from './SealMenu'
+import SealGraphic from './SealGraphic'
 
 const navLink = ({ isActive }) =>
   `text-[15px] tracking-wide transition-colors ${
@@ -15,7 +16,8 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--parchment)]/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        <Link to="/" className="flex items-center gap-2">
+        <Link to="/" className="flex items-center gap-2.5">
+          <SealGraphic size={34} />
           <span className="logo-entrance font-display text-xl font-semibold tracking-tight text-[var(--ink)]">
             True Doc <span className="text-[var(--wax)]" style={{ filter: 'drop-shadow(0px 0.6px 0.4px rgba(0,0,0,0.25))' }}>Pros</span>
           </span>
