@@ -53,7 +53,7 @@ export default function WaxSeal({ label = 'CERTIFIED', className = '' }) {
         <text
           x="110" y="102"
           textAnchor="middle"
-          fontFamily="Fraunces, Georgia, serif"
+          fontFamily="'Source Serif 4', Georgia, serif"
           fontSize="30"
           fontWeight="600"
           fill="#E4C766"
@@ -64,7 +64,7 @@ export default function WaxSeal({ label = 'CERTIFIED', className = '' }) {
         <text
           x="110" y="128"
           textAnchor="middle"
-          fontFamily="'IBM Plex Mono', monospace"
+          fontFamily="'Public Sans', sans-serif"
           fontSize="11"
           letterSpacing="3"
           fill="#C9A227"

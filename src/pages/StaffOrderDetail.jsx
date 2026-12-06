@@ -5,6 +5,7 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase, DOCUMENTS_BUCKET } from '../lib/supabaseClient'
 import ProcessingQueue, { isProcessingComplete } from '../components/ProcessingQueue'
 import OrderMessages from '../components/OrderMessages'
+import CourierJobsPanel from '../components/CourierJobsPanel'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
 const SERVICES = [
@@ -681,6 +682,8 @@ export default function StaffOrderDetail() {
         <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <OrderMessages orderId={order.id} sender="staff" title="Messages with client" />
         </div>
+
+        <CourierJobsPanel orderId={order.id} />
 
         {/* Return shipping label */}
         {attachments.filter((a) => a.category === 'return_label').length > 0 && (

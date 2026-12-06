@@ -12,6 +12,7 @@ import InstallApp from './pages/InstallApp'
 import ProtectedRoute from './components/ProtectedRoute'
 import StaffRoute from './components/StaffRoute'
 import AdminRoute from './components/AdminRoute'
+import CourierRoute from './components/CourierRoute'
 
 // Lazy-loaded: everything behind a login wall. Keeping these out of the
 // main bundle means public marketing pages (the ones search engines and
@@ -27,6 +28,7 @@ const BlogList = lazy(() => import('./pages/BlogList'))
 const BlogPost = lazy(() => import('./pages/BlogPost'))
 const StaffBlogList = lazy(() => import('./pages/StaffBlogList'))
 const StaffBlogEditor = lazy(() => import('./pages/StaffBlogEditor'))
+const Courier = lazy(() => import('./pages/Courier'))
 const StaffTeam = lazy(() => import('./pages/StaffTeam'))
 const StaffEmbassyFees = lazy(() => import('./pages/StaffEmbassyFees'))
 const StaffSosFees = lazy(() => import('./pages/StaffSosFees'))
@@ -122,6 +124,14 @@ export default function App() {
             <StaffRoute>
               <StaffOrderDetail />
             </StaffRoute>
+          }
+        />
+        <Route
+          path="/courier"
+          element={
+            <CourierRoute>
+              <Courier />
+            </CourierRoute>
           }
         />
         <Route path="/login" element={<Login />} />

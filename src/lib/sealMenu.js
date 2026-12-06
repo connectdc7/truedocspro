@@ -1,4 +1,14 @@
-export function getContextualMenu(pathname, { isStaff, isAdmin }) {
+export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier }) {
+  // Courier portal
+  if (pathname === '/courier') {
+    return {
+      section: 'Courier',
+      items: [
+        { to: '/portal', label: 'My documents' },
+        { to: '/app', label: 'Get the app' },
+      ],
+    }
+  }
   // Viewing a specific staff order
   if (pathname.startsWith('/staff/orders/')) {
     return {
@@ -105,6 +115,7 @@ export function getContextualMenu(pathname, { isStaff, isAdmin }) {
   if (pathname === '/portal') {
     const items = [{ to: '/portal/new', label: '+ Submit a document' }]
     if (isStaff) items.push({ to: '/staff', label: 'Staff dashboard' })
+    if (isCourier) items.push({ to: '/courier', label: 'Courier jobs' })
     items.push({ to: '/app', label: 'Get the app' }, { to: '/blog', label: 'Blog & updates' })
     return { section: 'Your documents', items }
   }
@@ -125,6 +136,7 @@ export function getContextualMenu(pathname, { isStaff, isAdmin }) {
     { to: '/portal', label: 'My documents' },
   ]
   if (isStaff) items.push({ to: '/staff', label: 'Staff dashboard' })
+  if (isCourier) items.push({ to: '/courier', label: 'Courier jobs' })
   items.push({ to: '/app', label: 'Get the app' }, { to: '/blog', label: 'Blog & updates' })
   return { section: 'Quick links', items }
 }

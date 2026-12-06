@@ -1,0 +1,270 @@
+import { useEffect, useState, useCallback } from 'react'
+import Layout from '../components/Layout'
+import SignaturePad from '../components/SignaturePad'
+import { useAuth } from '../lib/AuthContext'
+import { supabase } from '../lib/supabaseClient'
+import { JOB_TYPES, STATUS_LABELS, nextStep, eventLabel, fmt } from '../lib/courier'
+
+function JobCard({ job, userId, onChanged }) {
+  const [open, setOpen] = useState(false)
+  const [events, setEvents] = useState([])
+  const [note, setNote] = useState('')
+  const [recipient, setRecipient] = useState('')
+  const [photo, setPhoto] = useState(null)
+  const [signature, setSignature] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const step = nextStep(job)
+  const closed = job.status === 'completed'
+
+  const loadEvents = useCallback(async () => {
+    const { data } = await supabase.rpc('courier_job_events', { p_job: job.id })
+    setEvents(data || [])
+  }, [job.id])
+
+  useEffect(() => {
+    if (open) loadEvents()
+  }, [open, loadEvents])
+
+  async function upload(blob, kind, ext) {
+    const path = `${userId}/${job.id}/${kind}-${Date.now()}.${ext}`
+    const { error } = await supabase.storage
+      .from('courier-proof')
+      .upload(path, blob, { contentType: blob.type || 'image/jpeg' })
+    if (error) throw error
+    return path
+  }
+
+  async function submit(status) {
+    setBusy(true)
+    setError('')
+    try {
+      if (status === 'completed' && !photo && !signature) {
+        throw new Error('Add a photo or a signature to complete this job.')
+      }
+      const photoPath = photo ? await upload(photo, 'photo', 'jpg') : null
+      const sigPath = signature ? await upload(signature, 'signature', 'png') : null
+      const { error } = await supabase.rpc('courier_update_job', {
+        p_job: job.id,
+        p_status: status,
+        p_note: note.trim() || null,
+        p_recipient: recipient.trim() || null,
+        p_photo_path: photoPath,
+        p_signature_path: sigPath,
+      })
+      if (error) throw error
+      setNote('')
+      setRecipient('')
+      setPhoto(null)
+      setSignature(null)
+      await loadEvents()
+      onChanged()
+    } catch (e) {
+      setError(e.message || 'Something went wrong. Try again.')
+    }
+    setBusy(false)
+  }
+
+  async function addNote() {
+    if (!note.trim() && !photo) return
+    setBusy(true)
+    setError('')
+    try {
+      const photoPath = photo ? await upload(photo, 'photo', 'jpg') : null
+      const { error } = await supabase.rpc('courier_update_job', {
+        p_job: job.id,
+        p_status: null,
+        p_note: note.trim() || null,
+        p_photo_path: photoPath,
+      })
+      if (error) throw error
+      setNote('')
+      setPhoto(null)
+      await loadEvents()
+    } catch (e) {
+      setError(e.message || 'Could not save the note.')
+    }
+    setBusy(false)
+  }
+
+  const mapsUrl = job.address ? `https://maps.google.com/?q=${encodeURIComponent(job.address)}` : null
+
+  return (
+    <div className={`rounded-2xl border bg-white/40 p-5 ${closed ? 'border-[var(--line)] opacity-75' : 'border-[var(--wax)]/40'}`}>
+      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-start justify-between gap-3 text-left">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--wax)]">{JOB_TYPES[job.job_type]}</p>
+          <p className="font-display mt-1 text-lg font-semibold text-[var(--ink)]">{job.location_name || job.document_name}</p>
+          <p className="text-sm text-[var(--slate)]">{job.document_name}</p>
+          {job.scheduled_for && <p className="mt-1 text-xs text-[var(--slate)]">By {fmt(job.scheduled_for)}</p>}
+        </div>
+        <span className={`shrink-0 rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-wide ${closed ? 'bg-[var(--complete)] text-white' : 'bg-[var(--ink)] text-[var(--parchment)]'}`}>
+          {STATUS_LABELS[job.status]}
+        </span>
+      </button>
+
+      {open && (
+        <div className="mt-4 space-y-4 border-t border-[var(--line)] pt-4 text-sm text-[var(--ink)]">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {job.address && (
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Address</p>
+                <p>{job.address}</p>
+                <a href={mapsUrl} target="_blank" rel="noreferrer" className="text-xs text-[var(--wax)] underline">Open in Maps</a>
+              </div>
+            )}
+            {(job.contact_name || job.contact_phone) && (
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Contact there</p>
+                <p>{job.contact_name}</p>
+                {job.contact_phone && <a href={`tel:${job.contact_phone}`} className="text-[var(--wax)] underline">{job.contact_phone}</a>}
+              </div>
+            )}
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Client</p>
+              <p>{job.client_name || '—'}</p>
+              {job.client_phone && <a href={`tel:${job.client_phone}`} className="text-[var(--wax)] underline">{job.client_phone}</a>}
+            </div>
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Document</p>
+              <p>
+                {job.document_name} · {job.service}
+                {job.destination_country ? ` · ${job.destination_country}` : ''}
+              </p>
+            </div>
+          </div>
+          {job.instructions && (
+            <p className="rounded-lg bg-[var(--wax)]/10 p-3"><strong>Instructions:</strong> {job.instructions}</p>
+          )}
+          {job.order_notes && <p className="text-[var(--slate)]"><strong>Order notes:</strong> {job.order_notes}</p>}
+
+          {!closed && (
+            <div className="space-y-3 rounded-xl border border-[var(--line)] bg-white/60 p-4">
+              {step?.needsProof && (
+                <>
+                  <div>
+                    <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Received by (name)</label>
+                    <input value={recipient} onChange={(e) => setRecipient(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--wax)]" />
+                  </div>
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Signature</p>
+                    <SignaturePad onChange={setSignature} />
+                  </div>
+                </>
+              )}
+              <div>
+                <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">
+                  Photo {step?.needsProof ? '(photo or signature required)' : '(optional)'}
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={(e) => setPhoto(e.target.files?.[0] || null)}
+                  className="mt-1 block w-full text-sm"
+                />
+              </div>
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={2}
+                placeholder="Note (optional) — e.g. left with front desk, office closed"
+                className="w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--wax)]"
+              />
+              {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
+              <div className="flex flex-wrap gap-2">
+                {step && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => submit(step.status)}
+                    className="rounded-full bg-[var(--wax)] px-5 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] disabled:opacity-50"
+                  >
+                    {busy ? 'Saving…' : step.label}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={busy || (!note.trim() && !photo)}
+                  onClick={addNote}
+                  className="rounded-full border border-[var(--ink)]/25 px-4 py-3 text-xs font-medium text-[var(--ink)] hover:border-[var(--wax)] disabled:opacity-40"
+                >
+                  Log note only
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Custody log</p>
+            {events.length === 0 && <p className="mt-1 text-xs text-[var(--slate)]">Nothing logged yet.</p>}
+            <ul className="mt-2 space-y-2">
+              {events.map((e) => (
+                <li key={e.id} className="text-xs text-[var(--ink)]">
+                  <span className="font-mono text-[var(--slate)]">{fmt(e.created_at)}</span> — <strong>{eventLabel(e.event)}</strong>
+                  {e.recipient_name ? ` · received by ${e.recipient_name}` : ''}
+                  {e.note ? ` · ${e.note}` : ''}
+                  {e.photo_path || e.signature_path ? ' · proof saved' : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function Courier() {
+  const { user, profile } = useAuth()
+  const [jobs, setJobs] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('courier_my_jobs')
+    if (error) setError(error.message)
+    else setJobs(data || [])
+    setLoading(false)
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const active = jobs.filter((j) => j.status !== 'completed')
+  const done = jobs.filter((j) => j.status === 'completed')
+
+  return (
+    <Layout>
+      <section className="border-b border-[var(--line)] px-6 py-10">
+        <div className="mx-auto max-w-3xl">
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Courier</p>
+          <h1 className="font-display mt-2 text-3xl font-semibold text-[var(--ink)]">
+            {profile?.full_name ? `Hi, ${profile.full_name.split(' ')[0]}` : 'Your jobs'}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--slate)]">
+            Tap a job to see the details. Every step you tap is logged with a timestamp, and a photo or signature
+            is required to complete a handoff.
+          </p>
+        </div>
+      </section>
+      <section className="mx-auto max-w-3xl space-y-4 px-6 py-8">
+        {loading && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
+        {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
+        {!loading && active.length === 0 && (
+          <p className="rounded-xl border border-[var(--line)] bg-white/40 p-5 text-sm text-[var(--slate)]">
+            No open jobs right now. New assignments appear here.
+          </p>
+        )}
+        {active.map((j) => <JobCard key={j.id} job={j} userId={user.id} onChanged={load} />)}
+        {done.length > 0 && (
+          <>
+            <p className="pt-4 font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Completed</p>
+            {done.map((j) => <JobCard key={j.id} job={j} userId={user.id} onChanged={load} />)}
+          </>
+        )}
+      </section>
+    </Layout>
+  )
+}

@@ -40,6 +40,41 @@ export default function StaffTeam() {
 
   const [promoteError, setPromoteError] = useState('')
 
+  // Couriers
+  const [couriers, setCouriers] = useState([])
+  const [courierEmail, setCourierEmail] = useState('')
+  const [courierMsg, setCourierMsg] = useState(null)
+
+  async function loadCouriers() {
+    const { data } = await supabase.from('profiles').select('id, email, full_name, phone').eq('is_courier', true).order('email')
+    setCouriers(data || [])
+  }
+  useEffect(() => {
+    loadCouriers()
+  }, [])
+
+  const addCourier = async (e) => {
+    e.preventDefault()
+    setCourierMsg(null)
+    const email = courierEmail.trim().toLowerCase()
+    const { data, error } = await supabase.from('profiles').select('id').ilike('email', email).maybeSingle()
+    if (error || !data) {
+      setCourierMsg({ ok: false, message: 'No account with that email. Ask them to sign up at the website first, then add them here.' })
+      return
+    }
+    const { error: upErr } = await supabase.from('profiles').update({ is_courier: true }).eq('id', data.id)
+    if (upErr) return setCourierMsg({ ok: false, message: upErr.message })
+    setCourierMsg({ ok: true, message: `${email} is now a courier. They'll see "Courier jobs" in their menu (2-step verification is required).` })
+    setCourierEmail('')
+    loadCouriers()
+  }
+
+  const removeCourier = async (id) => {
+    const { error } = await supabase.from('profiles').update({ is_courier: false }).eq('id', id)
+    if (!error) setCouriers((prev) => prev.filter((c) => c.id !== id))
+    else setCourierMsg({ ok: false, message: error.message })
+  }
+
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteName, setInviteName] = useState('')
   const [inviteTitle, setInviteTitle] = useState('')
@@ -203,6 +238,38 @@ export default function StaffTeam() {
               {inviteResult.message}
             </p>
           )}
+        </div>
+
+
+        <div className="mt-10 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Couriers</p>
+          <p className="mt-1 text-xs text-[var(--slate)]">
+            Couriers see only the pickup and delivery jobs assigned to them — no payments or uploaded files.
+            They must have an account first.
+          </p>
+          <form onSubmit={addCourier} className="mt-4 flex flex-wrap gap-3">
+            <input
+              type="email"
+              required
+              value={courierEmail}
+              onChange={(e) => setCourierEmail(e.target.value)}
+              placeholder="courier@example.com"
+              className="w-full max-w-xs rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2.5 text-sm outline-none focus:border-[var(--wax)]"
+            />
+            <button type="submit" className="rounded-full bg-[var(--wax)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)]">
+              Add courier
+            </button>
+          </form>
+          {courierMsg && <p className={`mt-3 text-sm ${courierMsg.ok ? 'text-[var(--brass)]' : 'text-[var(--wax)]'}`}>{courierMsg.message}</p>}
+          <div className="mt-4 space-y-2">
+            {couriers.length === 0 && <p className="text-sm text-[var(--slate)]">No couriers yet.</p>}
+            {couriers.map((c) => (
+              <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--line)] bg-white/60 px-4 py-2.5 text-sm">
+                <span>{c.full_name ? `${c.full_name} · ` : ''}{c.email}</span>
+                <button type="button" onClick={() => removeCourier(c.id)} className="text-xs text-[var(--wax)] underline">Remove</button>
+              </div>
+            ))}
+          </div>
         </div>
 
         <input

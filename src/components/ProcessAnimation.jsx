@@ -32,7 +32,7 @@ export default function ProcessAnimation() {
           <circle cx="0" cy="0" r="46" fill="url(#paGold)" />
           <circle cx="0" cy="0" r="38" fill="#0F1B33" />
           <circle cx="0" cy="0" r="32" fill="none" stroke="#C9A227" strokeWidth="1.5" opacity="0.9" />
-          <text x="0" y="7" textAnchor="middle" fontFamily="Fraunces, Georgia, serif" fontSize="20" fontWeight="600" fill="#E4C766">TDP</text>
+          <text x="0" y="7" textAnchor="middle" fontFamily="'Source Serif 4', Georgia, serif" fontSize="20" fontWeight="600" fill="#E4C766">TDP</text>
         </g>
 
         {/* Envelope */}
@@ -42,10 +42,10 @@ export default function ProcessAnimation() {
         </g>
 
         {/* Labels */}
-        <text className="pa-label pa-label-1" x="60" y="235" textAnchor="middle" fontFamily="'IBM Plex Mono', monospace" fontSize="13" fill="#5C6470">Received</text>
-        <text className="pa-label pa-label-2" x="330" y="235" textAnchor="middle" fontFamily="'IBM Plex Mono', monospace" fontSize="13" fill="#5C6470">Certified</text>
-        <text className="pa-label pa-label-3" x="500" y="235" textAnchor="middle" fontFamily="'IBM Plex Mono', monospace" fontSize="13" fill="#5C6470">Packaged</text>
-        <text className="pa-label pa-label-4" x="695" y="235" textAnchor="middle" fontFamily="'IBM Plex Mono', monospace" fontSize="13" fill="#5C6470">Delivered</text>
+        <text className="pa-label pa-label-1" x="60" y="235" textAnchor="middle" fontFamily="'Public Sans', sans-serif" fontSize="13" fill="#5C6470">Received</text>
+        <text className="pa-label pa-label-2" x="330" y="235" textAnchor="middle" fontFamily="'Public Sans', sans-serif" fontSize="13" fill="#5C6470">Certified</text>
+        <text className="pa-label pa-label-3" x="500" y="235" textAnchor="middle" fontFamily="'Public Sans', sans-serif" fontSize="13" fill="#5C6470">Packaged</text>
+        <text className="pa-label pa-label-4" x="695" y="235" textAnchor="middle" fontFamily="'Public Sans', sans-serif" fontSize="13" fill="#5C6470">Delivered</text>
       </svg>
     </div>
   )

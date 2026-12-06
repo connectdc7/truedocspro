@@ -903,6 +903,289 @@ insert into posts (slug, title, excerpt, content, author, published) values
 on conflict (slug) do nothing;
 
 -- ============================================================
+-- COURIER PORTAL
+-- Couriers are people (your own staff or contractors) who carry
+-- documents between clients, SOS offices, embassies, and back.
+-- They are NOT staff: they never touch the orders table directly.
+-- All courier access goes through the narrow functions below, which
+-- expose only what a courier needs (no payment info, no uploaded files).
+-- ============================================================
+alter table profiles add column if not exists is_courier boolean not null default false;
+
+create or replace function is_courier()
+returns boolean as $$
+  select coalesce(
+    (select p.is_courier from public.profiles p where p.id = auth.uid()),
+    false
+  );
+$$ language sql security definer stable;
+
+create table if not exists courier_jobs (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references orders(id) on delete cascade,
+  courier_id uuid not null references profiles(id) on delete restrict,
+  job_type text not null check (job_type in ('pickup', 'dropoff_sos', 'dropoff_state_dept', 'dropoff_embassy', 'delivery', 'return')),
+  location_name text,
+  address text,
+  contact_name text,
+  contact_phone text,
+  instructions text,
+  scheduled_for timestamptz,
+  status text not null default 'assigned' check (status in ('assigned', 'en_route', 'picked_up', 'completed', 'cancelled')),
+  completed_at timestamptz,
+  created_by uuid references profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists courier_jobs_courier_idx on courier_jobs (courier_id, status);
+create index if not exists courier_jobs_order_idx on courier_jobs (order_id);
+
+-- Chain-of-custody log: append-only. Nobody can edit or delete entries.
+create table if not exists custody_events (
+  id uuid primary key default gen_random_uuid(),
+  job_id uuid not null references courier_jobs(id) on delete cascade,
+  order_id uuid not null references orders(id) on delete cascade,
+  actor_id uuid references profiles(id) on delete set null,
+  event text not null,
+  note text,
+  recipient_name text,
+  photo_path text,
+  signature_path text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists custody_events_order_idx on custody_events (order_id, created_at);
+
+alter table courier_jobs enable row level security;
+alter table custody_events enable row level security;
+
+-- Staff/admin manage jobs on orders they can manage. Couriers have no
+-- direct table access (they use the functions below).
+drop policy if exists "Staff can view courier jobs" on courier_jobs;
+create policy "Staff can view courier jobs"
+  on courier_jobs for select
+  using (
+    is_admin()
+    or (is_staff() and exists (select 1 from orders o where o.id = courier_jobs.order_id and o.assigned_to = auth.uid()))
+  );
+
+drop policy if exists "Staff can create courier jobs" on courier_jobs;
+create policy "Staff can create courier jobs"
+  on courier_jobs for insert
+  with check (
+    is_admin()
+    or (is_staff() and exists (select 1 from orders o where o.id = courier_jobs.order_id and o.assigned_to = auth.uid()))
+  );
+
+drop policy if exists "Staff can update courier jobs" on courier_jobs;
+create policy "Staff can update courier jobs"
+  on courier_jobs for update
+  using (
+    is_admin()
+    or (is_staff() and exists (select 1 from orders o where o.id = courier_jobs.order_id and o.assigned_to = auth.uid()))
+  );
+
+drop policy if exists "Admins can delete courier jobs" on courier_jobs;
+create policy "Admins can delete courier jobs"
+  on courier_jobs for delete
+  using (is_admin());
+
+drop policy if exists "Staff can view custody events" on custody_events;
+create policy "Staff can view custody events"
+  on custody_events for select
+  using (
+    is_admin()
+    or (is_staff() and exists (select 1 from orders o where o.id = custody_events.order_id and o.assigned_to = auth.uid()))
+  );
+
+-- Lets staff pick a courier when creating a job (staff can't otherwise
+-- read non-staff profiles).
+create or replace function list_couriers()
+returns table (id uuid, email text, full_name text, phone text) as $$
+begin
+  if not (is_staff() or is_admin()) then
+    raise exception 'Not allowed';
+  end if;
+  return query
+    select p.id, p.email, p.full_name, p.phone
+    from public.profiles p
+    where p.is_courier = true
+    order by p.full_name nulls last, p.email;
+end;
+$$ language plpgsql security definer;
+
+grant execute on function list_couriers() to authenticated;
+
+-- A courier's own jobs, with just the order details they need.
+create or replace function courier_my_jobs()
+returns table (
+  id uuid, order_id uuid, job_type text, status text,
+  location_name text, address text, contact_name text, contact_phone text,
+  instructions text, scheduled_for timestamptz, completed_at timestamptz, created_at timestamptz,
+  document_name text, service text, destination_country text, order_notes text,
+  client_name text, client_phone text
+) as $$
+begin
+  if not is_courier() then
+    raise exception 'Not a courier';
+  end if;
+  return query
+    select j.id, j.order_id, j.job_type, j.status,
+           j.location_name, j.address, j.contact_name, j.contact_phone,
+           j.instructions, j.scheduled_for, j.completed_at, j.created_at,
+           o.document_name, o.service, o.destination_country, o.notes,
+           coalesce(o.contact_name, pr.full_name), coalesce(o.contact_phone, pr.phone)
+    from public.courier_jobs j
+    join public.orders o on o.id = j.order_id
+    left join public.profiles pr on pr.id = o.user_id
+    where j.courier_id = auth.uid()
+      and j.status <> 'cancelled'
+    order by (j.status = 'completed'), j.scheduled_for nulls last, j.created_at desc;
+end;
+$$ language plpgsql security definer;
+
+grant execute on function courier_my_jobs() to authenticated;
+
+-- The custody history of one of the courier's own jobs.
+create or replace function courier_job_events(p_job uuid)
+returns table (id uuid, event text, note text, recipient_name text, photo_path text, signature_path text, created_at timestamptz) as $$
+begin
+  if not is_courier() then
+    raise exception 'Not a courier';
+  end if;
+  if not exists (select 1 from public.courier_jobs j where j.id = p_job and j.courier_id = auth.uid()) then
+    raise exception 'Job not found';
+  end if;
+  return query
+    select e.id, e.event, e.note, e.recipient_name, e.photo_path, e.signature_path, e.created_at
+    from public.custody_events e
+    where e.job_id = p_job
+    order by e.created_at;
+end;
+$$ language plpgsql security definer;
+
+grant execute on function courier_job_events(uuid) to authenticated;
+
+-- One tap: advance a job (or just add a note), log it, and nudge the
+-- client's order timeline. Completing a job requires proof.
+create or replace function courier_update_job(
+  p_job uuid,
+  p_status text default null,
+  p_note text default null,
+  p_recipient text default null,
+  p_photo_path text default null,
+  p_signature_path text default null
+) returns void as $$
+declare
+  j public.courier_jobs%rowtype;
+begin
+  if not is_courier() then
+    raise exception 'Not a courier';
+  end if;
+
+  select * into j from public.courier_jobs
+  where id = p_job and courier_id = auth.uid()
+  for update;
+
+  if not found then
+    raise exception 'Job not found';
+  end if;
+  if j.status in ('completed', 'cancelled') then
+    raise exception 'This job is already closed';
+  end if;
+
+  -- Proof files must live in this courier's own folder
+  if p_photo_path is not null and split_part(p_photo_path, '/', 1) <> auth.uid()::text then
+    raise exception 'Invalid proof path';
+  end if;
+  if p_signature_path is not null and split_part(p_signature_path, '/', 1) <> auth.uid()::text then
+    raise exception 'Invalid proof path';
+  end if;
+
+  if p_status is null then
+    if coalesce(trim(p_note), '') = '' and p_photo_path is null then
+      raise exception 'Nothing to log';
+    end if;
+    insert into public.custody_events (job_id, order_id, actor_id, event, note, photo_path)
+    values (j.id, j.order_id, auth.uid(), 'note', p_note, p_photo_path);
+    return;
+  end if;
+
+  if not (
+    (j.status = 'assigned' and p_status = 'en_route')
+    or (j.status = 'en_route' and p_status = 'picked_up')
+    or (j.status = 'picked_up' and p_status = 'completed')
+  ) then
+    raise exception 'That step is not available right now';
+  end if;
+
+  if p_status = 'completed' and p_photo_path is null and p_signature_path is null then
+    raise exception 'A photo or signature is required to complete a job';
+  end if;
+
+  update public.courier_jobs
+  set status = p_status,
+      completed_at = case when p_status = 'completed' then now() else completed_at end,
+      updated_at = now()
+  where id = j.id;
+
+  insert into public.custody_events (job_id, order_id, actor_id, event, note, recipient_name, photo_path, signature_path)
+  values (j.id, j.order_id, auth.uid(), p_status, p_note, p_recipient, p_photo_path, p_signature_path);
+
+  -- Keep the client's order timeline moving
+  if j.job_type = 'pickup' and p_status = 'picked_up' then
+    update public.orders set status = 'in_process' where id = j.order_id and status = 'received';
+  elsif j.job_type in ('delivery', 'return') and p_status = 'completed' then
+    update public.orders set status = 'shipped' where id = j.order_id and status <> 'shipped';
+  end if;
+end;
+$$ language plpgsql security definer;
+
+grant execute on function courier_update_job(uuid, text, text, text, text, text) to authenticated;
+
+-- Proof photos and signatures
+insert into storage.buckets (id, name, public)
+values ('courier-proof', 'courier-proof', false)
+on conflict (id) do nothing;
+
+drop policy if exists "Couriers can upload proof" on storage.objects;
+create policy "Couriers can upload proof"
+  on storage.objects for insert
+  with check (
+    bucket_id = 'courier-proof'
+    and is_courier()
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "Couriers can read own proof" on storage.objects;
+create policy "Couriers can read own proof"
+  on storage.objects for select
+  using (
+    bucket_id = 'courier-proof'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "Staff can read proof for their orders" on storage.objects;
+create policy "Staff can read proof for their orders"
+  on storage.objects for select
+  using (
+    bucket_id = 'courier-proof'
+    and (
+      is_admin()
+      or (
+        is_staff()
+        and exists (
+          select 1 from custody_events e
+          join orders o on o.id = e.order_id
+          where (e.photo_path = storage.objects.name or e.signature_path = storage.objects.name)
+            and o.assigned_to = auth.uid()
+        )
+      )
+    )
+  );
+
+-- ============================================================
 -- Done. One more manual step: make yourself an ADMIN so you can
 -- access the /staff dashboard with full visibility, and manage
 -- other staff from /staff/team.

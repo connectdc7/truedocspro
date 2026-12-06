@@ -24,7 +24,7 @@ function defaultPosition() {
 // as you navigate. Click opens the account menu (same contextual
 // links per page as always); hover grows it slightly for feedback.
 export default function SealMenu() {
-  const { user, isStaff, isAdmin, profile, signOut, refreshProfile } = useAuth()
+  const { user, isStaff, isAdmin, isCourier, profile, signOut, refreshProfile } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -86,7 +86,7 @@ export default function SealMenu() {
 
   if (!user) return null
 
-  const menu = getContextualMenu(location.pathname, { isStaff, isAdmin })
+  const menu = getContextualMenu(location.pathname, { isStaff, isAdmin, isCourier })
   const items = menu.items.filter((item) => item.to !== location.pathname && !(item.to === '/app' && isStandalone))
 
   const handleSignOut = async () => {

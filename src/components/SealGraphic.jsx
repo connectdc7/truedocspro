@@ -44,7 +44,7 @@ export default function SealGraphic({ size = 132, label }) {
       <text
         x="110" y={label ? '100' : '116'}
         textAnchor="middle"
-        fontFamily="Fraunces, Georgia, serif"
+        fontFamily="'Source Serif 4', Georgia, serif"
         fontSize="42"
         fontWeight="600"
         fill="#E4C766"
@@ -53,7 +53,7 @@ export default function SealGraphic({ size = 132, label }) {
         TDP
       </text>
       {label && (
-        <text x="110" y="132" textAnchor="middle" fontFamily="'IBM Plex Mono', monospace" fontSize="16" letterSpacing="2" fill="#C9A227">
+        <text x="110" y="132" textAnchor="middle" fontFamily="'Public Sans', sans-serif" fontSize="16" letterSpacing="2" fill="#C9A227">
           {label}
         </text>
       )}
