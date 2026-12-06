@@ -920,6 +920,101 @@ returns boolean as $$
   );
 $$ language sql security definer stable;
 
+-- Stand-alone courier requests (from the public Courier page)
+create table if not exists courier_requests (
+  id uuid primary key default gen_random_uuid(),
+  tracking_token text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  contact_name text not null,
+  contact_email text not null,
+  contact_phone text,
+  item_description text not null,
+  pickup_address text not null,
+  pickup_lat double precision,
+  pickup_lng double precision,
+  dropoff_address text not null,
+  dropoff_lat double precision,
+  dropoff_lng double precision,
+  dropoff_contact_name text,
+  dropoff_contact_phone text,
+  notes text,
+  rush boolean not null default false,
+  distance_miles numeric not null default 0,
+  quote_cents integer not null default 0,
+  status text not null default 'pending_payment'
+    check (status in ('pending_payment', 'paid', 'assigned', 'en_route', 'picked_up', 'completed', 'cancelled')),
+  stripe_checkout_session_id text,
+  paid_at timestamptz,
+  confirmation_sent boolean not null default false,
+  notify_email boolean not null default true,
+  notify_sms boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table courier_requests enable row level security;
+
+-- Only admins read/manage requests directly. Customers use their private
+-- tracking link, which goes through the courier-track function.
+drop policy if exists "Admins can view courier requests" on courier_requests;
+create policy "Admins can view courier requests"
+  on courier_requests for select
+  using (is_admin());
+
+drop policy if exists "Admins can update courier requests" on courier_requests;
+create policy "Admins can update courier requests"
+  on courier_requests for update
+  using (is_admin());
+
+-- Shared rate card (one row). Couriers and admins edit it through the
+-- functions below; the quote function reads it with the service role.
+create table if not exists courier_rates (
+  id integer primary key default 1 check (id = 1),
+  base_fee_cents integer not null default 1500,
+  per_mile_cents integer not null default 200,
+  rush_fee_cents integer not null default 1000,
+  min_fee_cents integer not null default 2500,
+  max_miles numeric not null default 40,
+  updated_by uuid references profiles(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+insert into courier_rates (id) values (1) on conflict (id) do nothing;
+alter table courier_rates enable row level security;
+
+create or replace function courier_get_rates()
+returns table (base_fee_cents integer, per_mile_cents integer, rush_fee_cents integer, min_fee_cents integer, max_miles numeric) as $$
+begin
+  if not (is_courier() or is_admin()) then
+    raise exception 'Not allowed';
+  end if;
+  return query
+    select r.base_fee_cents, r.per_mile_cents, r.rush_fee_cents, r.min_fee_cents, r.max_miles
+    from public.courier_rates r where r.id = 1;
+end;
+$$ language plpgsql security definer;
+
+grant execute on function courier_get_rates() to authenticated;
+
+create or replace function courier_update_rates(
+  p_base integer, p_per_mile integer, p_rush integer, p_min integer, p_max_miles numeric
+) returns void as $$
+begin
+  if not (is_courier() or is_admin()) then
+    raise exception 'Not allowed';
+  end if;
+  if p_base < 0 or p_base > 100000 or p_per_mile < 0 or p_per_mile > 10000
+     or p_rush < 0 or p_rush > 100000 or p_min < 0 or p_min > 100000
+     or p_max_miles < 1 or p_max_miles > 200 then
+    raise exception 'Rates out of range';
+  end if;
+  update public.courier_rates
+  set base_fee_cents = p_base, per_mile_cents = p_per_mile, rush_fee_cents = p_rush,
+      min_fee_cents = p_min, max_miles = p_max_miles, updated_by = auth.uid(), updated_at = now()
+  where id = 1;
+end;
+$$ language plpgsql security definer;
+
+grant execute on function courier_update_rates(integer, integer, integer, integer, numeric) to authenticated;
+
 create table if not exists courier_jobs (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references orders(id) on delete cascade,
@@ -956,6 +1051,24 @@ create table if not exists custody_events (
 );
 
 create index if not exists custody_events_order_idx on custody_events (order_id, created_at);
+
+-- Courier jobs can belong to a courier REQUEST instead of a document order
+alter table courier_jobs alter column order_id drop not null;
+alter table courier_jobs add column if not exists request_id uuid references courier_requests(id) on delete cascade;
+alter table courier_jobs add column if not exists dropoff_address text;
+alter table courier_jobs add column if not exists dropoff_contact_name text;
+alter table courier_jobs add column if not exists dropoff_contact_phone text;
+alter table courier_jobs drop constraint if exists courier_jobs_job_type_check;
+alter table courier_jobs add constraint courier_jobs_job_type_check
+  check (job_type in ('pickup', 'dropoff_sos', 'dropoff_state_dept', 'dropoff_embassy', 'delivery', 'return', 'courier_run'));
+alter table courier_jobs drop constraint if exists courier_jobs_target_check;
+alter table courier_jobs add constraint courier_jobs_target_check
+  check (order_id is not null or request_id is not null);
+create index if not exists courier_jobs_request_idx on courier_jobs (request_id);
+
+alter table custody_events alter column order_id drop not null;
+alter table custody_events add column if not exists request_id uuid references courier_requests(id) on delete cascade;
+create index if not exists custody_events_request_idx on custody_events (request_id, created_at);
 
 alter table courier_jobs enable row level security;
 alter table custody_events enable row level security;
@@ -1017,28 +1130,38 @@ $$ language plpgsql security definer;
 
 grant execute on function list_couriers() to authenticated;
 
--- A courier's own jobs, with just the order details they need.
+-- A courier's own jobs, with just the details they need. Works for both
+-- document-order jobs and stand-alone courier requests.
+drop function if exists courier_my_jobs();
 create or replace function courier_my_jobs()
 returns table (
-  id uuid, order_id uuid, job_type text, status text,
+  id uuid, order_id uuid, request_id uuid, job_type text, status text,
   location_name text, address text, contact_name text, contact_phone text,
+  dropoff_address text, dropoff_contact_name text, dropoff_contact_phone text,
   instructions text, scheduled_for timestamptz, completed_at timestamptz, created_at timestamptz,
   document_name text, service text, destination_country text, order_notes text,
-  client_name text, client_phone text
+  client_name text, client_phone text, rush boolean
 ) as $$
 begin
   if not is_courier() then
     raise exception 'Not a courier';
   end if;
   return query
-    select j.id, j.order_id, j.job_type, j.status,
+    select j.id, j.order_id, j.request_id, j.job_type, j.status,
            j.location_name, j.address, j.contact_name, j.contact_phone,
+           j.dropoff_address, j.dropoff_contact_name, j.dropoff_contact_phone,
            j.instructions, j.scheduled_for, j.completed_at, j.created_at,
-           o.document_name, o.service, o.destination_country, o.notes,
-           coalesce(o.contact_name, pr.full_name), coalesce(o.contact_phone, pr.phone)
+           coalesce(o.document_name, r.item_description),
+           case when r.id is not null then 'courier' else o.service end,
+           o.destination_country,
+           coalesce(o.notes, r.notes),
+           coalesce(o.contact_name, pr.full_name, r.contact_name),
+           coalesce(o.contact_phone, pr.phone, r.contact_phone),
+           coalesce(r.rush, false)
     from public.courier_jobs j
-    join public.orders o on o.id = j.order_id
+    left join public.orders o on o.id = j.order_id
     left join public.profiles pr on pr.id = o.user_id
+    left join public.courier_requests r on r.id = j.request_id
     where j.courier_id = auth.uid()
       and j.status <> 'cancelled'
     order by (j.status = 'completed'), j.scheduled_for nulls last, j.created_at desc;
@@ -1107,8 +1230,8 @@ begin
     if coalesce(trim(p_note), '') = '' and p_photo_path is null then
       raise exception 'Nothing to log';
     end if;
-    insert into public.custody_events (job_id, order_id, actor_id, event, note, photo_path)
-    values (j.id, j.order_id, auth.uid(), 'note', p_note, p_photo_path);
+    insert into public.custody_events (job_id, order_id, request_id, actor_id, event, note, photo_path)
+    values (j.id, j.order_id, j.request_id, auth.uid(), 'note', p_note, p_photo_path);
     return;
   end if;
 
@@ -1130,8 +1253,13 @@ begin
       updated_at = now()
   where id = j.id;
 
-  insert into public.custody_events (job_id, order_id, actor_id, event, note, recipient_name, photo_path, signature_path)
-  values (j.id, j.order_id, auth.uid(), p_status, p_note, p_recipient, p_photo_path, p_signature_path);
+  insert into public.custody_events (job_id, order_id, request_id, actor_id, event, note, recipient_name, photo_path, signature_path)
+  values (j.id, j.order_id, j.request_id, auth.uid(), p_status, p_note, p_recipient, p_photo_path, p_signature_path);
+
+  -- Stand-alone courier requests mirror the job status
+  if j.request_id is not null then
+    update public.courier_requests set status = p_status, updated_at = now() where id = j.request_id;
+  end if;
 
   -- Keep the client's order timeline moving
   if j.job_type = 'pickup' and p_status = 'picked_up' then

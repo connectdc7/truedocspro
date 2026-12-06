@@ -51,6 +51,15 @@ Deno.serve(async (req) => {
         .eq('stripe_checkout_session_id', session.id)
     }
 
+    const courierRequestId = session.metadata?.courier_request_id
+    if (courierRequestId) {
+      await supabaseAdmin
+        .from('courier_requests')
+        .update({ status: 'paid', paid_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq('id', courierRequestId)
+        .eq('status', 'pending_payment')
+    }
+
     if (feeIds.length > 0) {
       await supabaseAdmin
         .from('order_fees')

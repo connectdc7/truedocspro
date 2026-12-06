@@ -83,6 +83,7 @@ export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier }) {
         { to: '/staff/shipping-fees', label: 'Shipping fees' },
         { to: '/staff/blog', label: 'Manage blog' },
         { to: '/staff/team', label: 'Team Members' },
+        { to: '/staff/courier-requests', label: 'Courier requests' },
         { to: '/staff/team', label: 'Couriers' }
       )
     }
@@ -134,6 +135,7 @@ export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier }) {
   // Marketing pages: home, services, how-it-works, contact, app install
   const items = [
     { to: '/portal/new', label: 'Submit a document' },
+    { to: '/courier-service', label: 'Courier service' },
     { to: '/portal', label: 'My documents' },
   ]
   if (isStaff) items.push({ to: '/staff', label: 'Staff dashboard' })

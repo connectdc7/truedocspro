@@ -5,6 +5,7 @@ export const JOB_TYPES = {
   dropoff_embassy: 'Drop off at embassy / consulate',
   delivery: 'Deliver to client',
   return: 'Return to client',
+  courier_run: 'Courier run (pickup → drop-off)',
 }
 
 export const STATUS_LABELS = {
@@ -18,6 +19,10 @@ export const STATUS_LABELS = {
 // What the courier taps next, per current status
 export function nextStep(job) {
   if (job.status === 'assigned') return { status: 'en_route', label: 'Start — I’m on my way' }
+  if (job.job_type === 'courier_run') {
+    if (job.status === 'en_route') return { status: 'picked_up', label: 'I picked up the package' }
+    if (job.status === 'picked_up') return { status: 'completed', label: 'Delivered — complete', needsProof: true }
+  }
   if (job.status === 'en_route') {
     return {
       status: 'picked_up',
@@ -40,3 +45,5 @@ export function eventLabel(e) {
 
 export const fmt = (d) =>
   d ? new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''
+
+export const usd = (cents) => `$${(Number(cents || 0) / 100).toFixed(2)}`

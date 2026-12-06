@@ -1,0 +1,143 @@
+// supabase/functions/courier-request-create/index.ts
+//
+// Public (JWT verification OFF). Verifies Turnstile, re-computes the quote on
+// the server (the browser's price is never trusted), saves the request, and
+// returns a Stripe Checkout URL plus the customer's private tracking token.
+
+import { createClient } from 'jsr:@supabase/supabase-js@2'
+import Stripe from 'npm:stripe@17'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+
+const VIEWBOX = '-77.75,39.35,-76.65,38.50'
+const UA = 'TrueDocPros-Courier/1.0 (info@truedocpros.com)'
+
+async function geocode(address: string) {
+  const url =
+    'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&bounded=1' +
+    `&viewbox=${VIEWBOX}&q=${encodeURIComponent(address)}`
+  const res = await fetch(url, { headers: { 'User-Agent': UA } })
+  if (!res.ok) throw new Error('Address lookup is busy — please try again in a moment.')
+  const data = await res.json()
+  if (!Array.isArray(data) || data.length === 0) return null
+  return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) }
+}
+
+function haversineMiles(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 3958.8
+  const toRad = (d: number) => (d * Math.PI) / 180
+  const dLat = toRad(b.lat - a.lat)
+  const dLng = toRad(b.lng - a.lng)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.sqrt(h))
+}
+
+async function drivingMiles(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`
+    const res = await fetch(url, { headers: { 'User-Agent': UA } })
+    if (res.ok) {
+      const data = await res.json()
+      const meters = data?.routes?.[0]?.distance
+      if (typeof meters === 'number') return meters / 1609.344
+    }
+  } catch (_) { /* fall through */ }
+  return haversineMiles(a, b) * 1.3
+}
+
+const clip = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+
+  try {
+    const b = await req.json()
+    const contact_name = clip(b.contact_name, 120)
+    const contact_email = clip(b.contact_email, 200).toLowerCase()
+    const contact_phone = clip(b.contact_phone, 40)
+    const item_description = clip(b.item_description, 500)
+    const pickup_address = clip(b.pickup_address, 300)
+    const dropoff_address = clip(b.dropoff_address, 300)
+    const rush = Boolean(b.rush)
+
+    if (!contact_name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact_email) || !item_description || !pickup_address || !dropoff_address) {
+      return json({ error: 'Please fill in your name, email, what we’re carrying, and both addresses.' }, 400)
+    }
+
+    // Bot check
+    const secretKey = Deno.env.get('TURNSTILE_SECRET_KEY')
+    if (secretKey) {
+      if (!b.captchaToken) return json({ error: 'Please complete the verification check.' }, 400)
+      const v = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ secret: secretKey, response: b.captchaToken }),
+      })
+      if (!(await v.json()).success) return json({ error: 'Verification failed — please try again.' }, 400)
+    }
+
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    const { data: rates } = await admin.from('courier_rates').select('*').eq('id', 1).single()
+    if (!rates) return json({ error: 'Courier pricing is not set up yet.' }, 500)
+
+    const pickup = await geocode(pickup_address)
+    if (!pickup) return json({ error: 'We couldn’t find the pickup address in the DC area.' }, 400)
+    await new Promise((r) => setTimeout(r, 1100))
+    const dropoff = await geocode(dropoff_address)
+    if (!dropoff) return json({ error: 'We couldn’t find the drop-off address in the DC area.' }, 400)
+
+    const miles = Math.round((await drivingMiles(pickup, dropoff)) * 10) / 10
+    if (miles > Number(rates.max_miles)) {
+      return json({ error: `That trip is outside our ${rates.max_miles}-mile courier range.` }, 400)
+    }
+    const quote =
+      Math.max(rates.base_fee_cents + Math.round(miles * rates.per_mile_cents), rates.min_fee_cents) +
+      (rush ? rates.rush_fee_cents : 0)
+
+    const { data: row, error: insErr } = await admin
+      .from('courier_requests')
+      .insert({
+        contact_name, contact_email, contact_phone: contact_phone || null,
+        item_description, pickup_address, pickup_lat: pickup.lat, pickup_lng: pickup.lng,
+        dropoff_address, dropoff_lat: dropoff.lat, dropoff_lng: dropoff.lng,
+        dropoff_contact_name: clip(b.dropoff_contact_name, 120) || null,
+        dropoff_contact_phone: clip(b.dropoff_contact_phone, 40) || null,
+        notes: clip(b.notes, 1000) || null,
+        rush, distance_miles: miles, quote_cents: quote,
+        notify_email: b.notify_email !== false,
+      })
+      .select('id, tracking_token')
+      .single()
+    if (insErr || !row) return json({ error: `Could not save your request: ${insErr?.message}` }, 500)
+
+    const siteUrl = Deno.env.get('SITE_URL') || req.headers.get('origin') || 'https://truedocpros.com'
+    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2024-06-20' })
+    const session = await stripe.checkout.sessions.create({
+      mode: 'payment',
+      payment_method_types: ['card'],
+      customer_email: contact_email,
+      line_items: [{
+        price_data: {
+          currency: 'usd',
+          unit_amount: quote,
+          product_data: { name: `Courier — ${miles} mi${rush ? ' (rush)' : ''}`, description: item_description.slice(0, 200) },
+        },
+        quantity: 1,
+      }],
+      metadata: { courier_request_id: row.id },
+      success_url: `${siteUrl}/track/${row.tracking_token}?paid=1`,
+      cancel_url: `${siteUrl}/courier-service?cancelled=1`,
+    })
+
+    await admin.from('courier_requests').update({ stripe_checkout_session_id: session.id }).eq('id', row.id)
+
+    return json({ url: session.url, tracking_token: row.tracking_token, quote_cents: quote })
+  } catch (err) {
+    return json({ error: String(err instanceof Error ? err.message : err) }, 500)
+  }
+})

@@ -3,6 +3,7 @@ import Layout from '../components/Layout'
 import SignaturePad from '../components/SignaturePad'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabaseClient'
+import CourierRates from '../components/CourierRates'
 import { JOB_TYPES, STATUS_LABELS, nextStep, eventLabel, fmt } from '../lib/courier'
 
 function JobCard({ job, userId, onChanged }) {
@@ -58,6 +59,7 @@ function JobCard({ job, userId, onChanged }) {
       setPhoto(null)
       setSignature(null)
       await loadEvents()
+      if (job.request_id) supabase.functions.invoke('courier-notify', { body: { job_id: job.id } }).catch(() => {})
       onChanged()
     } catch (e) {
       setError(e.message || 'Something went wrong. Try again.')
@@ -113,6 +115,16 @@ function JobCard({ job, userId, onChanged }) {
                 <a href={mapsUrl} target="_blank" rel="noreferrer" className="text-xs text-[var(--wax)] underline">Open in Maps</a>
               </div>
             )}
+            {job.dropoff_address && (
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Drop-off address</p>
+                <p>{job.dropoff_address}</p>
+                <a href={`https://maps.google.com/?q=${encodeURIComponent(job.dropoff_address)}`} target="_blank" rel="noreferrer" className="text-xs text-[var(--wax)] underline">Open in Maps</a>
+                {(job.dropoff_contact_name || job.dropoff_contact_phone) && (
+                  <p className="mt-1 text-xs">{job.dropoff_contact_name} {job.dropoff_contact_phone && <a href={`tel:${job.dropoff_contact_phone}`} className="text-[var(--wax)] underline">{job.dropoff_contact_phone}</a>}</p>
+                )}
+              </div>
+            )}
             {(job.contact_name || job.contact_phone) && (
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Contact there</p>
@@ -138,6 +150,11 @@ function JobCard({ job, userId, onChanged }) {
           )}
           {job.order_notes && <p className="text-[var(--slate)]"><strong>Order notes:</strong> {job.order_notes}</p>}
 
+          {job.request_id && !closed && (
+            <p className="text-xs text-[var(--slate)]">
+              {job.rush ? 'RUSH job. ' : ''}Notes you log on this job are visible to the customer on their tracking page.
+            </p>
+          )}
           {!closed && (
             <div className="space-y-3 rounded-xl border border-[var(--line)] bg-white/60 p-4">
               {step?.needsProof && (
@@ -250,6 +267,7 @@ export default function Courier() {
         </div>
       </section>
       <section className="mx-auto max-w-3xl space-y-4 px-6 py-8">
+        <CourierRates />
         {loading && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
         {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
         {!loading && active.length === 0 && (

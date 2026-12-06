@@ -3,5 +3,6 @@ Allow: /
 Disallow: /portal
 Disallow: /staff
 Disallow: /login
+Disallow: /track/
 
 Sitemap: https://truedocpros.com/sitemap.xml

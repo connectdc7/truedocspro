@@ -23,7 +23,7 @@ function setMeta(attr, key, content) {
  * don't run JS (some social-share bots) will still only see the
  * static tags in index.html.
  */
-export default function useDocumentHead({ title, description, path = '', image = DEFAULT_IMAGE }) {
+export default function useDocumentHead({ title, description, path = '', image = DEFAULT_IMAGE, noindex = false }) {
   useEffect(() => {
     const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME
     const fullUrl = `${BASE_URL}${path}`
@@ -47,6 +47,7 @@ export default function useDocumentHead({ title, description, path = '', image =
     }
     canonical.setAttribute('href', fullUrl)
 
+    setMeta('name', 'robots', noindex ? 'noindex, nofollow' : 'index, follow')
     setMeta('property', 'og:title', fullTitle)
     setMeta('property', 'og:url', fullUrl)
     setMeta('property', 'og:image', image)
@@ -56,5 +57,5 @@ export default function useDocumentHead({ title, description, path = '', image =
       setMeta('property', 'og:description', description)
       setMeta('name', 'twitter:description', description)
     }
-  }, [title, description, path, image])
+  }, [title, description, path, image, noindex])
 }

@@ -28,6 +28,9 @@ const BlogList = lazy(() => import('./pages/BlogList'))
 const BlogPost = lazy(() => import('./pages/BlogPost'))
 const StaffBlogList = lazy(() => import('./pages/StaffBlogList'))
 const StaffBlogEditor = lazy(() => import('./pages/StaffBlogEditor'))
+const CourierService = lazy(() => import('./pages/CourierService'))
+const CourierTrack = lazy(() => import('./pages/CourierTrack'))
+const StaffCourierRequests = lazy(() => import('./pages/StaffCourierRequests'))
 const Courier = lazy(() => import('./pages/Courier'))
 const StaffTeam = lazy(() => import('./pages/StaffTeam'))
 const StaffEmbassyFees = lazy(() => import('./pages/StaffEmbassyFees'))
@@ -54,6 +57,16 @@ export default function App() {
         <Route path="/blog" element={<BlogList />} />
         <Route path="/blog/:slug" element={<BlogPost />} />
         <Route path="/app" element={<InstallApp />} />
+        <Route path="/courier-service" element={<CourierService />} />
+        <Route path="/track/:token" element={<CourierTrack />} />
+        <Route
+          path="/staff/courier-requests"
+          element={
+            <AdminRoute>
+              <StaffCourierRequests />
+            </AdminRoute>
+          }
+        />
         <Route
           path="/staff/blog"
           element={

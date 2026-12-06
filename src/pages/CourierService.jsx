@@ -1,0 +1,195 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import Layout from '../components/Layout'
+import Turnstile from '../components/Turnstile'
+import useDocumentHead from '../lib/useDocumentHead'
+import { supabase } from '../lib/supabaseClient'
+import { usd } from '../lib/courier'
+
+const EMPTY = {
+  contact_name: '', contact_email: '', contact_phone: '', item_description: '',
+  pickup_address: '', dropoff_address: '', dropoff_contact_name: '', dropoff_contact_phone: '',
+  notes: '', rush: false, notify_email: true,
+}
+
+export default function CourierService() {
+  useDocumentHead({
+    title: 'Local Courier Service — Washington, DC Document & Package Delivery',
+    description:
+      'Same-day courier for documents and small packages in the Washington, DC area. Get an instant quote by distance, pay online, and track your delivery.',
+    path: '/courier-service',
+  })
+  const [form, setForm] = useState(EMPTY)
+  const [quote, setQuote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [captchaToken, setCaptchaToken] = useState('')
+  const lastToken = (() => { try { return localStorage.getItem('tdp_last_courier_token') } catch { return null } })()
+  const cancelled = new URLSearchParams(window.location.search).get('cancelled')
+
+  const set = (k) => (e) => {
+    setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
+    if (['pickup_address', 'dropoff_address', 'rush'].includes(k)) setQuote(null)
+  }
+
+  async function getQuote(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    setQuote(null)
+    const { data, error } = await supabase.functions.invoke('courier-quote', {
+      body: { pickup_address: form.pickup_address, dropoff_address: form.dropoff_address, rush: form.rush },
+    })
+    setBusy(false)
+    let msg = data?.error
+    if (!msg && error) {
+      try { msg = (await error.context?.json())?.error } catch { /* ignore */ }
+      msg = msg || error.message
+    }
+    if (msg) return setError(msg)
+    setQuote(data)
+  }
+
+  async function book() {
+    setBusy(true)
+    setError('')
+    const { data, error } = await supabase.functions.invoke('courier-request-create', {
+      body: { ...form, captchaToken },
+    })
+    let msg = data?.error
+    if (!msg && error) {
+      try { msg = (await error.context?.json())?.error } catch { /* ignore */ }
+      msg = msg || error.message
+    }
+    if (msg || !data?.url) {
+      setBusy(false)
+      return setError(msg || 'Something went wrong. Please try again.')
+    }
+    try { localStorage.setItem('tdp_last_courier_token', data.tracking_token) } catch { /* ignore */ }
+    window.location.href = data.url
+  }
+
+  const input = 'mt-1 w-full rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2.5 text-sm outline-none focus:border-[var(--wax)]'
+  const lab = 'font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]'
+
+  return (
+    <Layout>
+      <section className="border-b border-[var(--line)] px-6 py-16 text-center">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Courier service · Washington, DC area</p>
+        <h1 className="font-display mx-auto mt-3 max-w-2xl text-4xl font-semibold text-[var(--ink)]">
+          Documents and packages, picked up and delivered locally.
+        </h1>
+        <p className="mx-auto mt-4 max-w-xl text-[var(--slate)]">
+          You don’t need a notary or apostille to use us. Tell us where to pick up and where to drop off, get an
+          instant price based on distance, pay online, and follow your delivery step by step.
+        </p>
+      </section>
+
+      <section className="mx-auto grid max-w-5xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr]">
+        <div>
+          {cancelled && (
+            <p className="mb-4 rounded-lg bg-[var(--wax)]/10 p-3 text-sm text-[var(--ink)]">
+              Payment was cancelled — your request wasn’t booked. You can request a new quote below.
+            </p>
+          )}
+          <form onSubmit={getQuote} className="space-y-4 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+            <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Request a courier</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label className={lab}>Your name</label><input required value={form.contact_name} onChange={set('contact_name')} className={input} /></div>
+              <div><label className={lab}>Email</label><input type="email" required value={form.contact_email} onChange={set('contact_email')} className={input} /></div>
+              <div><label className={lab}>Phone</label><input type="tel" value={form.contact_phone} onChange={set('contact_phone')} className={input} /></div>
+            </div>
+            <div>
+              <label className={lab}>What are we carrying?</label>
+              <input required value={form.item_description} onChange={set('item_description')} placeholder="e.g. Sealed envelope with 3 signed contracts" className={input} />
+            </div>
+            <div>
+              <label className={lab}>Pickup address</label>
+              <input required value={form.pickup_address} onChange={set('pickup_address')} placeholder="Street, city (e.g. 1200 K St NW, Washington, DC)" className={input} />
+            </div>
+            <div>
+              <label className={lab}>Drop-off address</label>
+              <input required value={form.dropoff_address} onChange={set('dropoff_address')} placeholder="Street, city" className={input} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label className={lab}>Recipient name (optional)</label><input value={form.dropoff_contact_name} onChange={set('dropoff_contact_name')} className={input} /></div>
+              <div><label className={lab}>Recipient phone (optional)</label><input type="tel" value={form.dropoff_contact_phone} onChange={set('dropoff_contact_phone')} className={input} /></div>
+            </div>
+            <div>
+              <label className={lab}>Notes for the courier (optional)</label>
+              <textarea rows={2} value={form.notes} onChange={set('notes')} placeholder="Suite number, front desk instructions, best time…" className={input} />
+            </div>
+            <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
+              <input type="checkbox" checked={form.rush} onChange={set('rush')} /> Rush — priority pickup
+            </label>
+            <div className="space-y-1 text-sm text-[var(--ink)]">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={form.notify_email} onChange={set('notify_email')} /> Email me updates
+              </label>
+              <label className="flex items-center gap-2 text-[var(--slate)]">
+                <input type="checkbox" disabled /> Text me updates <span className="font-mono text-[10px] uppercase">coming soon</span>
+              </label>
+            </div>
+            {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
+            {!quote && (
+              <button type="submit" disabled={busy} className="rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] disabled:opacity-50">
+                {busy ? 'Calculating…' : 'Get my price'}
+              </button>
+            )}
+          </form>
+
+          {quote && (
+            <div className="mt-6 rounded-2xl border border-[var(--wax)]/50 bg-white/60 p-6">
+              <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Your quote</p>
+              <p className="font-display mt-2 text-4xl font-semibold text-[var(--ink)]">{usd(quote.quote_cents)}</p>
+              <p className="mt-1 text-sm text-[var(--slate)]">{quote.distance_miles} driving miles</p>
+              <ul className="mt-4 space-y-1 text-sm text-[var(--ink)]">
+                <li>Base fee: {usd(quote.breakdown.base_fee_cents)}</li>
+                <li>Mileage: {quote.distance_miles} mi × {usd(quote.breakdown.per_mile_cents)} = {usd(quote.breakdown.mileage_cents)}</li>
+                {quote.breakdown.minimum_applied && <li>Minimum charge applied: {usd(quote.breakdown.min_fee_cents)}</li>}
+                {quote.breakdown.rush_cents > 0 && <li>Rush surcharge: {usd(quote.breakdown.rush_cents)}</li>}
+              </ul>
+              <p className="mt-4 text-xs text-[var(--slate)]">
+                Pickup: {quote.pickup_label}<br />Drop-off: {quote.dropoff_label}
+              </p>
+              <Turnstile onVerify={setCaptchaToken} />
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button type="button" onClick={book} disabled={busy} className="rounded-full bg-[var(--wax)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] disabled:opacity-50">
+                  {busy ? 'Redirecting to payment…' : `Pay ${usd(quote.quote_cents)} & book`}
+                </button>
+                <button type="button" onClick={() => setQuote(null)} className="rounded-full border border-[var(--ink)]/25 px-5 py-3 text-sm text-[var(--ink)] hover:border-[var(--wax)]">
+                  Change details
+                </button>
+              </div>
+              <p className="mt-3 text-xs text-[var(--slate)]">Secure card payment through Stripe. You’ll get a private tracking link by email.</p>
+            </div>
+          )}
+        </div>
+
+        <aside className="space-y-6">
+          <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+            <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">How it works</p>
+            <ol className="mt-3 space-y-3 text-sm text-[var(--ink)]">
+              <li><strong>1. Quote.</strong> Enter both addresses and see your price instantly.</li>
+              <li><strong>2. Book.</strong> Pay securely online.</li>
+              <li><strong>3. Track.</strong> Follow each step — assigned, on the way, picked up, delivered.</li>
+              <li><strong>4. Proof.</strong> Every handoff is logged with a timestamp, plus a signature or photo.</li>
+            </ol>
+          </div>
+          <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6 text-sm text-[var(--ink)]">
+            <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Coverage</p>
+            <p className="mt-2">Washington, DC and the surrounding Maryland and Northern Virginia area. Farther trips? <Link to="/contact" className="text-[var(--wax)] underline">Contact us</Link>.</p>
+          </div>
+          {lastToken && (
+            <Link to={`/track/${lastToken}`} className="block rounded-2xl border border-[var(--wax)]/40 p-5 text-sm text-[var(--wax)] hover:bg-[var(--wax)]/5">
+              Track your most recent courier request →
+            </Link>
+          )}
+          <p className="text-xs text-[var(--slate)]">
+            Need documents notarized, apostilled, or legalized too? <Link to="/services" className="text-[var(--wax)] underline">See our document services</Link>.
+          </p>
+        </aside>
+      </section>
+    </Layout>
+  )
+}

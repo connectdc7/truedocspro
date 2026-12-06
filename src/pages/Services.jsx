@@ -41,7 +41,7 @@ export default function Services() {
       <section className="border-b border-[var(--line)] px-6 py-16 text-center">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Services &amp; pricing</p>
         <h1 className="font-display mt-3 text-4xl font-semibold text-[var(--ink)]">
-          Three ways to certify a document, one place to track it.
+          Three ways to certify a document, plus local courier — one place to track it all.
         </h1>
       </section>
 
@@ -73,6 +73,34 @@ export default function Services() {
             </div>
           </div>
         ))}
+        <div id="courier" className="grid gap-8 pt-2 md:grid-cols-[1fr_1.4fr]">
+          <div>
+            <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Local courier</h2>
+            <p className="mt-2 font-mono text-sm text-[var(--brass)]">Instant quote by distance</p>
+            <p className="mt-1 font-mono text-xs text-[var(--slate)]">Washington, DC area · Rush option available</p>
+            <Link
+              to="/courier-service"
+              className="mt-6 inline-block rounded-full border border-[var(--ink)]/25 px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
+            >
+              Get a courier quote
+            </Link>
+          </div>
+          <div>
+            <p className="text-[15px] leading-relaxed text-[var(--slate)]">
+              Need something picked up and delivered locally — with or without a notary service? Enter the
+              pickup and drop-off addresses, see your price immediately, pay online, and track the handoff step by step.
+              Every pickup and delivery is logged with a timestamp and proof.
+            </p>
+            <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {['Contracts and signed documents', 'Documents to and from SOS offices', 'Embassy and consulate drop-offs', 'Small packages and sealed envelopes'].map((g) => (
+                <li key={g} className="flex items-start gap-2 text-sm text-[var(--ink)]/85">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--wax)]" />
+                  {g}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </section>
     </Layout>
   )

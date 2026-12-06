@@ -112,6 +112,36 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Courier */}
+      <section className="border-y border-[var(--line)] bg-[var(--parchment-dim)]">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-16 md:grid-cols-[1.3fr_1fr]">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">New · Washington, DC area</p>
+            <h2 className="font-display mt-3 text-3xl font-semibold text-[var(--ink)]">Need it picked up and delivered?</h2>
+            <p className="mt-3 max-w-lg text-[var(--slate)]">
+              Our local courier service moves documents and small packages across DC, Maryland, and Northern
+              Virginia — no notary service required. Get an instant price by distance, pay online, and track every handoff.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-4">
+              <Link to="/courier-service" className="rounded-full bg-[var(--wax)] px-7 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] transition-colors">
+                Get a courier quote
+              </Link>
+              <Link to="/services#courier" className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors">
+                Learn more
+              </Link>
+            </div>
+          </div>
+          <ul className="space-y-3 text-sm text-[var(--ink)]">
+            {['Instant quote from pickup and drop-off addresses', 'Pay securely online', 'Track pickup and delivery step by step', 'Email updates at every stage'].map((t) => (
+              <li key={t} className="flex items-start gap-2">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--wax)]" />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       {/* Process / status rail */}
       <section className="border-y border-[var(--line)] bg-[var(--parchment-dim)]">
         <div className="mx-auto max-w-6xl px-6 py-20">
