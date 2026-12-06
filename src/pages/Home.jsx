@@ -160,14 +160,14 @@ export default function Home() {
       </section>
 
       {/* Country finder */}
-      <section className="border-y border-[var(--line)] bg-[var(--parchment-dim)]">
+      <section className="border-y border-[var(--wax-dark)] bg-[var(--wax)]">
         <div className="mx-auto max-w-4xl px-6 py-16 text-center">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Requirements by country</p>
-          <h2 className="font-display mt-3 text-3xl font-semibold text-[var(--ink)]">Where is your document going?</h2>
-          <p className="mx-auto mt-3 mb-8 max-w-lg text-[var(--slate)]">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-white/85">Requirements by country</p>
+          <h2 className="font-display mt-3 text-3xl font-semibold text-white">Where is your document going?</h2>
+          <p className="mx-auto mt-3 mb-8 max-w-lg text-white/90">
             See whether you need an apostille or embassy legalization, the steps, the timeline and an itemized price, before you create an account.
           </p>
-          <CountryFinder />
+          <CountryFinder onGold />
         </div>
       </section>
 
