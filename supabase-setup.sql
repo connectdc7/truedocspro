@@ -969,10 +969,10 @@ create policy "Admins can update courier requests"
 -- functions below; the quote function reads it with the service role.
 create table if not exists courier_rates (
   id integer primary key default 1 check (id = 1),
-  base_fee_cents integer not null default 1500,
-  per_mile_cents integer not null default 200,
-  rush_fee_cents integer not null default 1000,
-  min_fee_cents integer not null default 2500,
+  base_fee_cents integer not null default 1200,
+  per_mile_cents integer not null default 175,
+  rush_fee_cents integer not null default 1500,
+  min_fee_cents integer not null default 3000,
   max_miles numeric not null default 40,
   updated_by uuid references profiles(id) on delete set null,
   updated_at timestamptz not null default now()
