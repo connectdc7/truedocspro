@@ -52,6 +52,35 @@ async function drivingMiles(a: { lat: number; lng: number }, b: { lat: number; l
 
 const clip = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
 
+// Pickup windows (Eastern time). "asap" is only for same-day requests.
+const WINDOWS: Record<string, number> = { asap: 0, '09:00-11:00': 9, '11:00-13:00': 11, '13:00-15:00': 13, '15:00-17:00': 15 }
+const MAX_DAYS_AHEAD = 30
+
+function easternNow() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date())
+  const get = (t: string) => parts.find((p) => p.type === t)!.value
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, hour: parseInt(get('hour'), 10) }
+}
+
+// Returns an error message, or null if the requested pickup time is acceptable.
+function checkSchedule(date: string, window: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(window in WINDOWS)) return 'Please choose a pickup date and time window.'
+  const now = easternNow()
+  if (date < now.date) return 'That pickup date has already passed.'
+  const max = new Date(now.date + 'T12:00:00Z')
+  max.setUTCDate(max.getUTCDate() + MAX_DAYS_AHEAD)
+  if (date > max.toISOString().slice(0, 10)) return `We book up to ${MAX_DAYS_AHEAD} days ahead.`
+  if (date === now.date) {
+    if (window === 'asap' && now.hour >= 16) return 'It’s too late today for an immediate pickup — please choose tomorrow.'
+    if (window !== 'asap' && WINDOWS[window] < now.hour + 1) return 'That time window is too soon or has passed — choose a later window or “as soon as possible”.'
+  } else if (window === 'asap') {
+    return 'Please choose a time window for a future date.'
+  }
+  return null
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
@@ -64,6 +93,10 @@ Deno.serve(async (req) => {
     const pickup_address = clip(b.pickup_address, 300)
     const dropoff_address = clip(b.dropoff_address, 300)
     const rush = Boolean(b.rush)
+    const pickup_date = clip(b.pickup_date, 10)
+    const pickup_window = clip(b.pickup_window, 11)
+    const scheduleError = checkSchedule(pickup_date, pickup_window)
+    if (scheduleError) return json({ error: scheduleError }, 400)
 
     if (!contact_name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact_email) || !item_description || !pickup_address || !dropoff_address) {
       return json({ error: 'Please fill in your name, email, what we’re carrying, and both addresses.' }, 400)
@@ -108,7 +141,7 @@ Deno.serve(async (req) => {
         dropoff_contact_name: clip(b.dropoff_contact_name, 120) || null,
         dropoff_contact_phone: clip(b.dropoff_contact_phone, 40) || null,
         notes: clip(b.notes, 1000) || null,
-        rush, distance_miles: miles, quote_cents: quote,
+        rush, pickup_date, pickup_window, distance_miles: miles, quote_cents: quote,
         notify_email: b.notify_email !== false,
       })
       .select('id, tracking_token')

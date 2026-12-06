@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import useDocumentHead from '../lib/useDocumentHead'
 import { supabase } from '../lib/supabaseClient'
-import { usd, fmt } from '../lib/courier'
+import { usd, fmt, fmtPickup } from '../lib/courier'
 
 const STEPS = [
   { key: 'paid', label: 'Booked' },
@@ -58,6 +58,7 @@ export default function CourierTrack() {
     { t: r.created_at, text: 'Request received' },
     r.paid_at && { t: r.paid_at, text: 'Payment received' },
     r.assigned_at && { t: r.assigned_at, text: 'Courier assigned' },
+    r.cancelled_at && { t: r.cancelled_at, text: r.refunded ? 'Cancelled and refunded' : 'Cancelled' },
     ...data.events.map((e) => ({
       t: e.created_at,
       text: `${EVENT_LABELS[e.event] || e.event}${e.recipient_name ? ` — received by ${e.recipient_name}` : ''}`,
@@ -71,7 +72,7 @@ export default function CourierTrack() {
         <div className="mx-auto max-w-2xl">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Courier tracking</p>
           <h1 className="font-display mt-2 text-3xl font-semibold text-[var(--ink)]">
-            {r.status === 'completed' ? 'Delivered' : r.status === 'pending_payment' ? 'Awaiting payment' : `Hi ${r.first_name}, here’s your delivery`}
+            {r.status === 'cancelled' ? 'Request cancelled' : r.status === 'completed' ? 'Delivered' : r.status === 'pending_payment' ? 'Awaiting payment' : `Hi ${r.first_name}, here’s your delivery`}
           </h1>
           <p className="mt-1 text-sm text-[var(--slate)]">{r.item_description}</p>
           {justPaid && r.status === 'pending_payment' && (
@@ -81,7 +82,14 @@ export default function CourierTrack() {
       </section>
 
       <section className="mx-auto max-w-2xl space-y-6 px-6 py-8">
-        {r.status !== 'pending_payment' && (
+        {r.status === 'cancelled' && (
+          <div className="rounded-2xl border border-[var(--wax)]/40 bg-[var(--wax)]/5 p-6 text-sm text-[var(--ink)]">
+            This request was cancelled{r.cancelled_at ? ` on ${fmt(r.cancelled_at)}` : ''}.{' '}
+            {r.refunded ? `${usd(r.quote_cents)} was refunded to your card (allow 5–10 business days).` : 'You were not charged.'}{' '}
+            <Link to="/courier-service" className="text-[var(--wax)] underline">Book a new courier</Link>
+          </div>
+        )}
+        {r.status !== 'pending_payment' && r.status !== 'cancelled' && (
           <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6">
             <div className="relative flex justify-between">
               <div className="absolute left-0 right-0 top-[9px] h-[2px] bg-[var(--line)]" />
@@ -100,10 +108,13 @@ export default function CourierTrack() {
         )}
 
         <div className="grid gap-4 rounded-2xl border border-[var(--line)] bg-white/40 p-6 text-sm text-[var(--ink)] sm:grid-cols-2">
+          {r.pickup_date && (
+            <div className="sm:col-span-2"><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Scheduled pickup</p><p className="font-medium">{fmtPickup(r.pickup_date, r.pickup_window)}</p></div>
+          )}
           <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Pickup</p><p>{r.pickup_address}</p></div>
           <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Drop-off</p><p>{r.dropoff_address}</p></div>
           <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Distance</p><p>{r.distance_miles} mi{r.rush ? ' · Rush' : ''}</p></div>
-          <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Price</p><p>{usd(r.quote_cents)}{r.status === 'pending_payment' ? ' (unpaid)' : ' (paid)'}</p></div>
+          <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Price</p><p>{usd(r.quote_cents)}{r.status === 'pending_payment' ? ' (unpaid)' : r.status === 'cancelled' ? (r.refunded ? ' (refunded)' : '') : ' (paid)'}</p></div>
         </div>
 
         <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6">

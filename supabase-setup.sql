@@ -954,6 +954,15 @@ create table if not exists courier_requests (
   updated_at timestamptz not null default now()
 );
 
+-- Scheduling, payment reference and cancellation/refund tracking
+alter table courier_requests add column if not exists pickup_date date;
+alter table courier_requests add column if not exists pickup_window text;
+alter table courier_requests add column if not exists stripe_payment_intent_id text;
+alter table courier_requests add column if not exists cancelled_at timestamptz;
+alter table courier_requests add column if not exists cancel_reason text;
+alter table courier_requests add column if not exists refunded_at timestamptz;
+create index if not exists courier_requests_pickup_date_idx on courier_requests (pickup_date);
+
 alter table courier_requests enable row level security;
 
 -- Only admins read/manage requests directly. Customers use their private
@@ -1143,7 +1152,8 @@ returns table (
   dropoff_address text, dropoff_contact_name text, dropoff_contact_phone text,
   instructions text, scheduled_for timestamptz, completed_at timestamptz, created_at timestamptz,
   document_name text, service text, destination_country text, order_notes text,
-  client_name text, client_phone text, rush boolean
+  client_name text, client_phone text, rush boolean,
+  pickup_date date, pickup_window text
 ) as $$
 begin
   if not is_courier() then
@@ -1160,14 +1170,15 @@ begin
            coalesce(o.notes, r.notes),
            coalesce(o.contact_name, pr.full_name, r.contact_name),
            coalesce(o.contact_phone, pr.phone, r.contact_phone),
-           coalesce(r.rush, false)
+           coalesce(r.rush, false),
+           r.pickup_date, r.pickup_window
     from public.courier_jobs j
     left join public.orders o on o.id = j.order_id
     left join public.profiles pr on pr.id = o.user_id
     left join public.courier_requests r on r.id = j.request_id
     where j.courier_id = auth.uid()
       and j.status <> 'cancelled'
-    order by (j.status = 'completed'), j.scheduled_for nulls last, j.created_at desc;
+    order by (j.status = 'completed'), r.pickup_date nulls last, j.scheduled_for nulls last, j.created_at desc;
 end;
 $$ language plpgsql security definer;
 

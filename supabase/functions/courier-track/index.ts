@@ -29,6 +29,50 @@ async function sendEmail(to: string, subject: string, inner: string) {
   })
 }
 
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
+
+const WINDOW_LABELS: Record<string, string> = {
+  asap: 'As soon as possible',
+  '09:00-11:00': '9–11 am',
+  '11:00-13:00': '11 am–1 pm',
+  '13:00-15:00': '1–3 pm',
+  '15:00-17:00': '3–5 pm',
+}
+function whenText(r: { pickup_date?: string | null; pickup_window?: string | null }) {
+  if (!r.pickup_date) return ''
+  const d = new Date(r.pickup_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+  return `${d}, ${WINDOW_LABELS[r.pickup_window || 'asap'] || ''}`
+}
+
+// Sends the "booked" email to the customer and the alert to you, exactly once
+// (whichever function flips confirmation_sent first does the sending).
+async function sendBookingEmails(admin: any, id: string) {
+  const { data: r } = await admin.from('courier_requests').select('*').eq('id', id).maybeSingle()
+  if (!r || r.status === 'pending_payment' || r.status === 'cancelled' || r.confirmation_sent) return
+  const { data: claimed } = await admin
+    .from('courier_requests').update({ confirmation_sent: true }).eq('id', r.id).eq('confirmation_sent', false).select('id')
+  if (!claimed || claimed.length === 0) return
+  const siteUrl = Deno.env.get('SITE_URL') || 'https://truedocpros.com'
+  const link = `${siteUrl}/track/${r.tracking_token}`
+  const price = `$${(r.quote_cents / 100).toFixed(2)}`
+  const when = whenText(r)
+  if (r.notify_email) {
+    await sendEmail(r.contact_email, 'Your courier is booked — track it here', `
+      <h2 style="font-family:Georgia,serif;">Courier booked</h2>
+      <p>Hi ${esc(r.contact_name.split(' ')[0])}, we received your payment of <strong>${price}</strong>.</p>
+      ${when ? `<p><strong>Pickup time:</strong> ${esc(when)}</p>` : ''}
+      <p><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/><strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
+      <p>We'll email you as your courier is assigned, picks up, and delivers.</p>
+      <p><a href="${link}" style="background:#9A6B0F;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">Track your package</a></p>`)
+  }
+  await sendEmail(Deno.env.get('ADMIN_NOTIFY_EMAIL') || 'info@truedocpros.com', `New paid courier request — ${price}${when ? ' — ' + when : ''}`, `
+    <h2 style="font-family:Georgia,serif;">New courier request</h2>
+    <p>${esc(r.contact_name)} (${esc(r.contact_email)}${r.contact_phone ? ', ' + esc(r.contact_phone) : ''}) — ${price}${r.rush ? ' — RUSH' : ''}</p>
+    ${when ? `<p><strong>Pickup time:</strong> ${esc(when)}</p>` : ''}
+    <p><strong>Item:</strong> ${esc(r.item_description)}<br/><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/><strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
+    <p><a href="${siteUrl}/staff/courier-requests">Assign a courier</a></p>`)
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
@@ -53,7 +97,12 @@ Deno.serve(async (req) => {
         if (session.payment_status === 'paid') {
           await admin
             .from('courier_requests')
-            .update({ status: 'paid', paid_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+            .update({
+              status: 'paid',
+              paid_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+              ...(typeof session.payment_intent === 'string' ? { stripe_payment_intent_id: session.payment_intent } : {}),
+            })
             .eq('id', r.id)
             .eq('status', 'pending_payment')
           r = { ...r, status: 'paid', paid_at: new Date().toISOString() }
@@ -61,33 +110,8 @@ Deno.serve(async (req) => {
       } catch (_) { /* leave as pending */ }
     }
 
-    // Send the confirmation email exactly once (whoever flips the flag first)
-    if (r.status !== 'pending_payment' && !r.confirmation_sent) {
-      const { data: claimed } = await admin
-        .from('courier_requests')
-        .update({ confirmation_sent: true })
-        .eq('id', r.id)
-        .eq('confirmation_sent', false)
-        .select('id')
-      if (claimed && claimed.length > 0) {
-        const siteUrl = Deno.env.get('SITE_URL') || 'https://truedocpros.com'
-        const link = `${siteUrl}/track/${r.tracking_token}`
-        const price = `$${(r.quote_cents / 100).toFixed(2)}`
-        if (r.notify_email) {
-          await sendEmail(r.contact_email, 'Your courier is booked — track it here', `
-            <h2 style="font-family:Georgia,serif;">Courier booked</h2>
-            <p>Hi ${r.contact_name.split(' ')[0]}, we received your payment of <strong>${price}</strong>.</p>
-            <p><strong>Pickup:</strong> ${r.pickup_address}<br/><strong>Drop-off:</strong> ${r.dropoff_address}</p>
-            <p>We'll email you as your courier is assigned, picks up, and delivers.</p>
-            <p><a href="${link}" style="background:#9A6B0F;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">Track your package</a></p>`)
-        }
-        await sendEmail(Deno.env.get('ADMIN_NOTIFY_EMAIL') || 'info@truedocpros.com', `New paid courier request — ${price}`, `
-          <h2 style="font-family:Georgia,serif;">New courier request</h2>
-          <p>${r.contact_name} (${r.contact_email}${r.contact_phone ? ', ' + r.contact_phone : ''}) — ${price}${r.rush ? ' — RUSH' : ''}</p>
-          <p><strong>Item:</strong> ${r.item_description}<br/><strong>Pickup:</strong> ${r.pickup_address}<br/><strong>Drop-off:</strong> ${r.dropoff_address}</p>
-          <p><a href="${siteUrl}/staff/courier-requests">Assign a courier</a></p>`)
-      }
-    }
+    // Make sure the booking emails went out (no-op if the webhook already sent them)
+    try { await sendBookingEmails(admin, r.id) } catch (_) { /* ignore */ }
 
     const { data: jobs } = await admin.from('courier_jobs').select('id, created_at').eq('request_id', r.id).neq('status', 'cancelled').order('created_at')
     const { data: events } = await admin
@@ -109,6 +133,10 @@ Deno.serve(async (req) => {
         notify_email: r.notify_email,
         created_at: r.created_at,
         paid_at: r.paid_at,
+        pickup_date: r.pickup_date,
+        pickup_window: r.pickup_window,
+        cancelled_at: r.cancelled_at,
+        refunded: Boolean(r.refunded_at),
         assigned_at: jobs && jobs.length ? jobs[0].created_at : null,
       },
       events: events ?? [],

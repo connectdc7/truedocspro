@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import CourierRates from '../components/CourierRates'
 import { supabase } from '../lib/supabaseClient'
-import { JOB_TYPES, usd, fmt } from '../lib/courier'
+import { usd, fmt, fmtPickup, fmtDay, easternNow, addDays, routeUrl, PICKUP_WINDOWS } from '../lib/courier'
 
 const STATUS_TEXT = {
   pending_payment: 'Awaiting payment',
@@ -21,6 +21,9 @@ function RequestCard({ r, couriers, onChanged }) {
   const [scheduled, setScheduled] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
+  const [refund, setRefund] = useState(true)
 
   async function assign() {
     setBusy(true)
@@ -60,12 +63,20 @@ function RequestCard({ r, couriers, onChanged }) {
   }
 
   async function cancel() {
-    const { error } = await supabase
-      .from('courier_requests')
-      .update({ status: 'cancelled', updated_at: new Date().toISOString() })
-      .eq('id', r.id)
-    if (error) setError(error.message)
-    else onChanged()
+    setBusy(true)
+    setError('')
+    const { data, error } = await supabase.functions.invoke('courier-cancel', {
+      body: { request_id: r.id, reason: cancelReason, refund: r.status !== 'pending_payment' ? refund : false },
+    })
+    let msg = data?.error
+    if (!msg && error) {
+      try { msg = (await error.context?.json())?.error } catch { /* ignore */ }
+      msg = msg || error.message
+    }
+    setBusy(false)
+    if (msg) return setError(msg)
+    setConfirming(false)
+    onChanged()
   }
 
   const input = 'mt-1 w-full rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2 text-sm outline-none focus:border-[var(--wax)]'
@@ -75,7 +86,8 @@ function RequestCard({ r, couriers, onChanged }) {
         <div>
           <p className="font-medium text-[var(--ink)]">{r.contact_name} · {usd(r.quote_cents)}{r.rush ? ' · RUSH' : ''}</p>
           <p className="text-sm text-[var(--slate)]">{r.pickup_address} → {r.dropoff_address}</p>
-          <p className="font-mono text-[11px] text-[var(--slate)]">{r.distance_miles} mi · {fmt(r.created_at)}</p>
+          {r.pickup_date && <p className="text-sm font-medium text-[var(--ink)]">Pickup: {fmtPickup(r.pickup_date, r.pickup_window)}</p>}
+          <p className="font-mono text-[11px] text-[var(--slate)]">{r.distance_miles} mi · booked {fmt(r.created_at)}</p>
         </div>
         <span className="shrink-0 rounded-full bg-[var(--ink)] px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-[var(--parchment)]">
           {STATUS_TEXT[r.status]}
@@ -86,7 +98,13 @@ function RequestCard({ r, couriers, onChanged }) {
           <p><strong>Item:</strong> {r.item_description}</p>
           <p><strong>Contact:</strong> {r.contact_email}{r.contact_phone ? ` · ${r.contact_phone}` : ''}</p>
           {r.notes && <p><strong>Notes:</strong> {r.notes}</p>}
-          <p><a className="text-[var(--wax)] underline" href={`/track/${r.tracking_token}`} target="_blank" rel="noreferrer">Open customer tracking page</a></p>
+          <p className="flex flex-wrap gap-x-5 gap-y-1">
+            <a className="text-[var(--wax)] underline" href={`/track/${r.tracking_token}`} target="_blank" rel="noreferrer">Customer tracking page</a>
+            <a className="text-[var(--wax)] underline" href={routeUrl(r.pickup_address, r.dropoff_address)} target="_blank" rel="noreferrer">Open route in Maps</a>
+          </p>
+          {r.status === 'cancelled' && (
+            <p className="text-[var(--slate)]">Cancelled{r.cancel_reason ? `: ${r.cancel_reason}` : ''}{r.refunded_at ? ' · refunded' : ''}</p>
+          )}
           {r.status === 'paid' && (
             <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <div>
@@ -105,8 +123,27 @@ function RequestCard({ r, couriers, onChanged }) {
               </button>
             </div>
           )}
-          {['paid', 'pending_payment'].includes(r.status) && (
-            <button type="button" onClick={cancel} className="text-xs text-[var(--wax)] underline">Cancel request (refund in Stripe if paid)</button>
+          {['paid', 'pending_payment', 'assigned', 'en_route', 'picked_up'].includes(r.status) && !confirming && (
+            <button type="button" onClick={() => setConfirming(true)} className="text-xs text-[var(--wax)] underline">
+              {r.status === 'pending_payment' ? 'Cancel request' : 'Cancel and refund…'}
+            </button>
+          )}
+          {confirming && (
+            <div className="space-y-2 rounded-lg border border-[var(--wax)]/40 bg-[var(--wax)]/5 p-3">
+              <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Reason (optional, shown in your records)</label>
+              <input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} className={input} />
+              {r.status !== 'pending_payment' && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} /> Refund {usd(r.quote_cents)} to the customer’s card via Stripe
+                </label>
+              )}
+              <div className="flex gap-3">
+                <button type="button" disabled={busy} onClick={cancel} className="rounded-full bg-[var(--wax)] px-4 py-2 text-xs font-medium text-[var(--parchment)] disabled:opacity-50">
+                  {busy ? 'Cancelling…' : 'Confirm cancel'}
+                </button>
+                <button type="button" onClick={() => setConfirming(false)} className="text-xs underline">Keep it</button>
+              </div>
+            </div>
           )}
           {error && <p className="text-[var(--wax)]">{error}</p>}
         </div>
@@ -134,10 +171,37 @@ export default function StaffCourierRequests() {
     supabase.rpc('list_couriers').then(({ data }) => setCouriers(data || []))
   }, [load])
 
-  const needs = requests.filter((r) => r.status === 'paid')
-  const active = requests.filter((r) => ['assigned', 'en_route', 'picked_up'].includes(r.status))
+  const today = easternNow().date
+  const winOrder = (w) => PICKUP_WINDOWS.findIndex((x) => x.value === w)
+  const bySchedule = (a, b) =>
+    (a.pickup_date || '9999').localeCompare(b.pickup_date || '9999') ||
+    winOrder(a.pickup_window) - winOrder(b.pickup_window) ||
+    new Date(a.created_at) - new Date(b.created_at)
+
+  const needs = requests.filter((r) => r.status === 'paid').sort(bySchedule)
+  const active = requests.filter((r) => ['assigned', 'en_route', 'picked_up'].includes(r.status)).sort(bySchedule)
   const done = requests.filter((r) => ['completed', 'cancelled'].includes(r.status))
   const unpaid = requests.filter((r) => r.status === 'pending_payment')
+  const todayCount = [...needs, ...active].filter((r) => r.pickup_date === today).length
+  const overdue = [...needs, ...active].filter((r) => r.pickup_date && r.pickup_date < today).length
+
+  const dayLabel = (d) => (!d ? 'No date' : d === today ? `Today · ${fmtDay(d)}` : d === addDays(today, 1) ? `Tomorrow · ${fmtDay(d)}` : d < today ? `Overdue · ${fmtDay(d)}` : fmtDay(d))
+  const groupByDay = (list) => {
+    const groups = []
+    list.forEach((r) => {
+      const last = groups[groups.length - 1]
+      if (last && last.date === r.pickup_date) last.items.push(r)
+      else groups.push({ date: r.pickup_date, items: [r] })
+    })
+    return groups
+  }
+  const renderBoard = (list) =>
+    groupByDay(list).map((g) => (
+      <div key={g.date || 'none'} className="space-y-3">
+        <p className={`font-mono text-[11px] uppercase tracking-widest ${g.date && g.date < today ? 'text-[var(--wax)]' : 'text-[var(--slate)]'}`}>{dayLabel(g.date)}</p>
+        {g.items.map((r) => <RequestCard key={r.id} r={r} couriers={couriers} onChanged={load} />)}
+      </div>
+    ))
 
   return (
     <Layout>
@@ -156,12 +220,21 @@ export default function StaffCourierRequests() {
           <p className="rounded-lg bg-[var(--wax)]/10 p-3 text-sm text-[var(--ink)]">No couriers yet — add one on the <Link to="/staff/team" className="underline">Team page</Link>.</p>
         )}
 
-        <p className="pt-2 font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Needs a courier ({needs.length})</p>
+        <div className="grid grid-cols-3 gap-3 pt-2 text-center">
+          {[['Needs a courier', needs.length, needs.length > 0], ['Scheduled today', todayCount, false], ['Overdue', overdue, overdue > 0]].map(([label, n, hot]) => (
+            <div key={label} className={`rounded-2xl border p-4 ${hot ? 'border-[var(--wax)]/60 bg-[var(--wax)]/5' : 'border-[var(--line)] bg-white/40'}`}>
+              <p className="font-display text-3xl font-semibold text-[var(--ink)]">{n}</p>
+              <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">{label}</p>
+            </div>
+          ))}
+        </div>
+
+        <p className="pt-4 font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Needs a courier ({needs.length})</p>
         {needs.length === 0 && <p className="text-sm text-[var(--slate)]">Nothing waiting.</p>}
-        {needs.map((r) => <RequestCard key={r.id} r={r} couriers={couriers} onChanged={load} />)}
+        {renderBoard(needs)}
 
         {active.length > 0 && <p className="pt-4 font-mono text-xs uppercase tracking-widest text-[var(--slate)]">In progress ({active.length})</p>}
-        {active.map((r) => <RequestCard key={r.id} r={r} couriers={couriers} onChanged={load} />)}
+        {renderBoard(active)}
 
         {done.length > 0 && <p className="pt-4 font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Completed / cancelled</p>}
         {done.map((r) => <RequestCard key={r.id} r={r} couriers={couriers} onChanged={load} />)}

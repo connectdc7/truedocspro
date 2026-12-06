@@ -4,7 +4,7 @@ import SignaturePad from '../components/SignaturePad'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import CourierRates from '../components/CourierRates'
-import { JOB_TYPES, STATUS_LABELS, nextStep, eventLabel, fmt } from '../lib/courier'
+import { JOB_TYPES, STATUS_LABELS, nextStep, eventLabel, fmt, fmtPickup, mapsUrl as mapsLink, routeUrl } from '../lib/courier'
 
 function JobCard({ job, userId, onChanged }) {
   const [open, setOpen] = useState(false)
@@ -89,7 +89,7 @@ function JobCard({ job, userId, onChanged }) {
     setBusy(false)
   }
 
-  const mapsUrl = job.address ? `https://maps.google.com/?q=${encodeURIComponent(job.address)}` : null
+  const mapsUrl = job.address ? mapsLink(job.address) : null
 
   return (
     <div className={`rounded-2xl border bg-white/40 p-5 ${closed ? 'border-[var(--line)] opacity-75' : 'border-[var(--wax)]/40'}`}>
@@ -98,6 +98,7 @@ function JobCard({ job, userId, onChanged }) {
           <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--wax)]">{JOB_TYPES[job.job_type]}</p>
           <p className="font-display mt-1 text-lg font-semibold text-[var(--ink)]">{job.location_name || job.document_name}</p>
           <p className="text-sm text-[var(--slate)]">{job.document_name}</p>
+          {job.pickup_date && <p className="mt-1 text-sm font-medium text-[var(--ink)]">Pickup: {fmtPickup(job.pickup_date, job.pickup_window)}</p>}
           {job.scheduled_for && <p className="mt-1 text-xs text-[var(--slate)]">By {fmt(job.scheduled_for)}</p>}
         </div>
         <span className={`shrink-0 rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-wide ${closed ? 'bg-[var(--complete)] text-white' : 'bg-[var(--ink)] text-[var(--parchment)]'}`}>
@@ -107,6 +108,16 @@ function JobCard({ job, userId, onChanged }) {
 
       {open && (
         <div className="mt-4 space-y-4 border-t border-[var(--line)] pt-4 text-sm text-[var(--ink)]">
+          {job.address && job.dropoff_address && !closed && (
+            <a
+              href={routeUrl(job.address, job.dropoff_address)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)]"
+            >
+              Directions: pickup → drop-off
+            </a>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {job.address && (
               <div>
@@ -119,7 +130,7 @@ function JobCard({ job, userId, onChanged }) {
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Drop-off address</p>
                 <p>{job.dropoff_address}</p>
-                <a href={`https://maps.google.com/?q=${encodeURIComponent(job.dropoff_address)}`} target="_blank" rel="noreferrer" className="text-xs text-[var(--wax)] underline">Open in Maps</a>
+                <a href={mapsLink(job.dropoff_address)} target="_blank" rel="noreferrer" className="text-xs text-[var(--wax)] underline">Open in Maps</a>
                 {(job.dropoff_contact_name || job.dropoff_contact_phone) && (
                   <p className="mt-1 text-xs">{job.dropoff_contact_name} {job.dropoff_contact_phone && <a href={`tel:${job.dropoff_contact_phone}`} className="text-[var(--wax)] underline">{job.dropoff_contact_phone}</a>}</p>
                 )}

@@ -4,12 +4,24 @@ import Layout from '../components/Layout'
 import Turnstile from '../components/Turnstile'
 import useDocumentHead from '../lib/useDocumentHead'
 import { supabase } from '../lib/supabaseClient'
-import { usd } from '../lib/courier'
+import AddressInput from '../components/AddressInput'
+import { usd, easternNow, addDays, windowsFor, fmtDay, MAX_DAYS_AHEAD } from '../lib/courier'
 
 const EMPTY = {
   contact_name: '', contact_email: '', contact_phone: '', item_description: '',
   pickup_address: '', dropoff_address: '', dropoff_contact_name: '', dropoff_contact_phone: '',
-  notes: '', rush: false, notify_email: true,
+  notes: '', rush: false, notify_email: true, pickup_date: '', pickup_window: '',
+}
+
+function initialForm() {
+  const now = easternNow()
+  const w = windowsFor(now.date)
+  // After the same-day cutoff, default to tomorrow
+  if (w.length === 0) {
+    const d = addDays(now.date, 1)
+    return { ...EMPTY, pickup_date: d, pickup_window: windowsFor(d)[0].value }
+  }
+  return { ...EMPTY, pickup_date: now.date, pickup_window: w[0].value }
 }
 
 export default function CourierService() {
@@ -19,7 +31,7 @@ export default function CourierService() {
       'Same-day courier for documents and small packages in the Washington, DC area. Get an instant quote by distance, pay online, and track your delivery.',
     path: '/courier-service',
   })
-  const [form, setForm] = useState(EMPTY)
+  const [form, setForm] = useState(initialForm)
   const [quote, setQuote] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -28,7 +40,15 @@ export default function CourierService() {
   const cancelled = new URLSearchParams(window.location.search).get('cancelled')
 
   const set = (k) => (e) => {
-    setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
+    const val = e.target.type === 'checkbox' ? e.target.checked : e.target.value
+    setForm((f) => {
+      const next = { ...f, [k]: val }
+      if (k === 'pickup_date') {
+        const ok = windowsFor(val)
+        if (!ok.some((w) => w.value === next.pickup_window)) next.pickup_window = ok[0]?.value || ''
+      }
+      return next
+    })
     if (['pickup_address', 'dropoff_address', 'rush'].includes(k)) setQuote(null)
   }
 
@@ -105,11 +125,24 @@ export default function CourierService() {
             </div>
             <div>
               <label className={lab}>Pickup address</label>
-              <input required value={form.pickup_address} onChange={set('pickup_address')} placeholder="Street, city (e.g. 1200 K St NW, Washington, DC)" className={input} />
+              <AddressInput required value={form.pickup_address} onChange={set('pickup_address')} placeholder="Start typing a street address…" className={input} label="Pickup address" />
             </div>
             <div>
               <label className={lab}>Drop-off address</label>
-              <input required value={form.dropoff_address} onChange={set('dropoff_address')} placeholder="Street, city" className={input} />
+              <AddressInput required value={form.dropoff_address} onChange={set('dropoff_address')} placeholder="Start typing a street address…" className={input} label="Drop-off address" />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className={lab}>Pickup date</label>
+                <input type="date" required value={form.pickup_date} min={easternNow().date} max={addDays(easternNow().date, MAX_DAYS_AHEAD)} onChange={set('pickup_date')} className={input} />
+              </div>
+              <div>
+                <label className={lab}>Pickup time</label>
+                <select required value={form.pickup_window} onChange={set('pickup_window')} className={input}>
+                  {windowsFor(form.pickup_date).length === 0 && <option value="">No windows left today — pick another day</option>}
+                  {windowsFor(form.pickup_date).map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
+                </select>
+              </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label className={lab}>Recipient name (optional)</label><input value={form.dropoff_contact_name} onChange={set('dropoff_contact_name')} className={input} /></div>
@@ -150,7 +183,7 @@ export default function CourierService() {
                 {quote.breakdown.rush_cents > 0 && <li>Rush surcharge: {usd(quote.breakdown.rush_cents)}</li>}
               </ul>
               <p className="mt-4 text-xs text-[var(--slate)]">
-                Pickup: {quote.pickup_label}<br />Drop-off: {quote.dropoff_label}
+                Pickup: {quote.pickup_label}<br />Drop-off: {quote.dropoff_label}<br />When: {fmtDay(form.pickup_date)}, {windowsFor(form.pickup_date).find((w) => w.value === form.pickup_window)?.label}
               </p>
               <Turnstile onVerify={setCaptchaToken} />
               <div className="mt-4 flex flex-wrap gap-3">
