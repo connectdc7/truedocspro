@@ -23,7 +23,7 @@ export default function Navbar() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-5 whitespace-nowrap lg:gap-8 md:flex">
+        <nav className="hidden items-center gap-5 whitespace-nowrap xl:flex xl:gap-7">
           <NavLink to="/services" className={navLink}>Services</NavLink>
           <NavLink to="/countries" className={navLink}>Countries</NavLink>
           <NavLink to="/courier-service" className={navLink}>Courier</NavLink>
@@ -45,7 +45,7 @@ export default function Navbar() {
           )}
         </nav>
 
-        <div className="flex items-center gap-3 md:hidden">
+        <div className="flex items-center gap-3 xl:hidden">
           {user && <SealMenu />}
           <button type="button"
             className="text-[var(--ink)]"
@@ -61,7 +61,7 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <nav className="flex flex-col gap-1 border-t border-[var(--line)] px-6 py-4 md:hidden">
+        <nav className="flex flex-col gap-1 border-t border-[var(--line)] px-6 py-4 xl:hidden">
           <NavLink to="/services" className="py-2" onClick={() => setOpen(false)}>Services</NavLink>
           <NavLink to="/countries" className="py-2" onClick={() => setOpen(false)}>Countries</NavLink>
           <NavLink to="/courier-service" className="py-2" onClick={() => setOpen(false)}>Courier</NavLink>
