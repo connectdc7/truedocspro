@@ -25,6 +25,23 @@ Deno.serve(async (req) => {
       })
     }
 
+    // Abuse guard: only ever send one welcome, and only to a real subscriber row.
+    const supabaseGuard = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    )
+    const { data: claimed } = await supabaseGuard
+      .from('subscribers')
+      .update({ welcome_sent_at: new Date().toISOString() })
+      .eq('email', email)
+      .is('welcome_sent_at', null)
+      .select('id')
+    if (!claimed || claimed.length === 0) {
+      return new Response(JSON.stringify({ skipped: true }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
     const resendKey = Deno.env.get('RESEND_API_KEY')
     if (!resendKey) {
       return new Response(JSON.stringify({ error: 'Email is not configured yet (missing RESEND_API_KEY)' }), {

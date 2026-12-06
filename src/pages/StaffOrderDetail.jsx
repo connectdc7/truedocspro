@@ -6,6 +6,7 @@ import { supabase, DOCUMENTS_BUCKET } from '../lib/supabaseClient'
 import ProcessingQueue, { isProcessingComplete } from '../components/ProcessingQueue'
 import OrderMessages from '../components/OrderMessages'
 import CourierJobsPanel from '../components/CourierJobsPanel'
+import { checkUpload } from '../lib/uploadCheck'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
 const SERVICES = [
@@ -211,7 +212,9 @@ export default function StaffOrderDetail() {
     setUploadingCompletedFile(true)
     setCompletedUploadResult(null)
     try {
-      const ext = completedFile.name.split('.').pop()
+      const bad = await checkUpload(completedFile)
+      if (bad) throw new Error(bad)
+      const ext = completedFile.name.split('.').pop().toLowerCase()
       const path = `${order.user_id}/attachments/${crypto.randomUUID()}.${ext}`
       const { error: uploadError } = await supabase.storage.from(DOCUMENTS_BUCKET).upload(path, completedFile)
       if (uploadError) throw uploadError

@@ -18,6 +18,10 @@ export default function Footer() {
             <li><Link to="/services#notary" className="hover:text-[var(--wax)]">Notary</Link></li>
             <li><Link to="/services#apostille" className="hover:text-[var(--wax)]">Apostille</Link></li>
             <li><Link to="/services#embassy" className="hover:text-[var(--wax)]">Embassy legalization</Link></li>
+            <li><Link to="/courier-service" className="hover:text-[var(--wax)]">Local courier</Link></li>
+            <li><Link to="/guide" className="hover:text-[var(--wax)]">What do I need?</Link></li>
+            <li><Link to="/pricing" className="hover:text-[var(--wax)]">Pricing &amp; FAQ</Link></li>
+            <li><Link to="/countries" className="hover:text-[var(--wax)]">By country</Link></li>
             <li><Link to="/blog" className="hover:text-[var(--wax)]">Blog &amp; updates</Link></li>
           </ul>
         </div>
@@ -35,6 +39,9 @@ export default function Footer() {
           <ul className="mt-3 space-y-2 text-sm text-[var(--slate)]">
             <li><a href="mailto:info@truedocpros.com" className="hover:text-[var(--wax)]">info@truedocpros.com</a></li>
             <li><Link to="/contact" className="hover:text-[var(--wax)]">Contact form</Link></li>
+            <li><Link to="/about" className="hover:text-[var(--wax)]">About us</Link></li>
+            <li><Link to="/privacy" className="hover:text-[var(--wax)]">Privacy policy</Link></li>
+            <li><Link to="/terms" className="hover:text-[var(--wax)]">Terms of service</Link></li>
           </ul>
         </div>
       </div>

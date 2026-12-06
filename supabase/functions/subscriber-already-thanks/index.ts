@@ -33,9 +33,17 @@ Deno.serve(async (req) => {
 
     const { data: subscriber } = await supabaseAdmin
       .from('subscribers')
-      .select('created_at')
+      .select('created_at, thanks_sent_at')
       .eq('email', email)
-      .single()
+      .maybeSingle()
+
+    // Abuse guard: only for real subscribers, and at most once a day per address.
+    if (!subscriber || (subscriber.thanks_sent_at && Date.now() - new Date(subscriber.thanks_sent_at).getTime() < 24 * 3600 * 1000)) {
+      return new Response(JSON.stringify({ skipped: true }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    await supabaseAdmin.from('subscribers').update({ thanks_sent_at: new Date().toISOString() }).eq('email', email)
 
     const since = subscriber?.created_at
       ? new Date(subscriber.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })

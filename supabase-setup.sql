@@ -403,10 +403,13 @@ create policy "Admins can delete posts"
 -- 3c. Newsletter subscribers — anyone can subscribe, only admins can view the list
 alter table subscribers enable row level security;
 
+-- Subscribing now goes through the subscribe-newsletter function (with bot
+-- protection), so the browser no longer needs direct insert access.
 drop policy if exists "Anyone can subscribe" on subscribers;
-create policy "Anyone can subscribe"
-  on subscribers for insert
-  with check (true);
+alter table subscribers add column if not exists welcome_sent_at timestamptz;
+alter table subscribers add column if not exists thanks_sent_at timestamptz;
+update subscribers set welcome_sent_at = created_at
+  where welcome_sent_at is null and created_at < now() - interval '1 hour';
 
 drop policy if exists "Staff can view subscribers" on subscribers;
 drop policy if exists "Admins can view subscribers" on subscribers;
@@ -1312,6 +1315,18 @@ create policy "Staff can read proof for their orders"
       )
     )
   );
+
+-- ============================================================
+-- Upload hardening: size and type limits on private file buckets
+update storage.buckets
+set file_size_limit = 26214400,
+    allowed_mime_types = array['application/pdf', 'image/jpeg', 'image/png']
+where id = 'client-documents';
+
+update storage.buckets
+set file_size_limit = 10485760,
+    allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/heic']
+where id = 'courier-proof';
 
 -- ============================================================
 -- Done. One more manual step: make yourself an ADMIN so you can

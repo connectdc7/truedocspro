@@ -1,28 +1,36 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import Turnstile from './Turnstile'
 
 export default function SubscribeForm({ compact = false }) {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState('idle') // idle | sending | done | already | error
   const [errorMsg, setErrorMsg] = useState('')
+  const [captchaToken, setCaptchaToken] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setStatus('sending')
     setErrorMsg('')
-    const { error } = await supabase.from('subscribers').insert({ email })
+    const { data, error } = await supabase.functions.invoke('subscribe-newsletter', {
+      body: { email, captchaToken },
+    })
 
-    if (error && error.code === '23505') {
+    if (error || data?.error) {
+      let msg = data?.error
+      if (!msg && error) {
+        try { msg = (await error.context?.json())?.error } catch { /* ignore */ }
+      }
+      setStatus('error')
+      setErrorMsg(msg || 'Something went wrong. Please try again.')
+      return
+    }
+
+    if (data?.status === 'already') {
       // Already on the list — thank them instead of re-welcoming them
       supabase.functions.invoke('subscriber-already-thanks', { body: { email } })
       setStatus('already')
       setEmail('')
-      return
-    }
-
-    if (error) {
-      setStatus('error')
-      setErrorMsg(error.message)
       return
     }
 
@@ -48,9 +56,11 @@ export default function SubscribeForm({ compact = false }) {
   }
 
   return (
+    <div>
     <form onSubmit={handleSubmit} className={compact ? 'flex gap-2' : 'flex flex-col gap-3 sm:flex-row'}>
       <input
         type="email"
+        aria-label="Email address"
         required
         placeholder="you@example.com"
         value={email}
@@ -66,5 +76,7 @@ export default function SubscribeForm({ compact = false }) {
       </button>
       {status === 'error' && <p className="text-xs text-[var(--wax)]">{errorMsg}</p>}
     </form>
+    <Turnstile onVerify={setCaptchaToken} />
+    </div>
   )
 }

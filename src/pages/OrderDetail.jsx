@@ -7,6 +7,7 @@ import OrderMessages from '../components/OrderMessages'
 import { HAGUE_COUNTRIES } from '../lib/countries'
 import { useAuth } from '../lib/AuthContext'
 import { supabase, DOCUMENTS_BUCKET } from '../lib/supabaseClient'
+import { checkUpload } from '../lib/uploadCheck'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
 const RETENTION_DAYS = 30
@@ -155,7 +156,9 @@ export default function OrderDetail() {
     setUploadingResponse(true)
     setError('')
     try {
-      const ext = responseFile.name.split('.').pop()
+      const bad = await checkUpload(responseFile)
+      if (bad) throw new Error(bad)
+      const ext = responseFile.name.split('.').pop().toLowerCase()
       const path = `${user.id}/attachments/${crypto.randomUUID()}.${ext}`
       const { error: uploadError } = await supabase.storage.from(DOCUMENTS_BUCKET).upload(path, responseFile)
       if (uploadError) throw uploadError
@@ -205,7 +208,9 @@ export default function OrderDetail() {
     setUploadingReturnLabel(true)
     setError('')
     try {
-      const ext = returnLabelFile.name.split('.').pop()
+      const bad = await checkUpload(returnLabelFile)
+      if (bad) throw new Error(bad)
+      const ext = returnLabelFile.name.split('.').pop().toLowerCase()
       const path = `${user.id}/return-labels/${crypto.randomUUID()}.${ext}`
       const { error: uploadError } = await supabase.storage.from(DOCUMENTS_BUCKET).upload(path, returnLabelFile)
       if (uploadError) throw uploadError

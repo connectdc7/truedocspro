@@ -1,0 +1,86 @@
+import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import Layout from '../components/Layout'
+import useDocumentHead from '../lib/useDocumentHead'
+import useJsonLd from '../lib/jsonLd'
+import { FAQ } from '../lib/faq'
+import { SERVICE_PRICING, usd } from '../lib/pricing'
+
+export default function Pricing() {
+  useDocumentHead({
+    title: 'Pricing & FAQ — Notary, Apostille, Embassy Legalization, Courier',
+    description:
+      'Transparent pricing: notary $25, apostille $85, embassy legalization $150 per document, plus government fees at cost. Answers to common questions.',
+    path: '/pricing',
+  })
+  const ld = useMemo(() => ({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  }), [])
+  useJsonLd('faq', ld)
+
+  return (
+    <Layout>
+      <section className="border-b border-[var(--line)] px-6 py-14 text-center">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Pricing</p>
+        <h1 className="font-display mx-auto mt-3 max-w-2xl text-4xl font-semibold text-[var(--ink)]">Clear prices, no surprises.</h1>
+        <p className="mx-auto mt-4 max-w-xl text-[var(--slate)]">
+          Our service fee is fixed. Government fees and shipping are passed through at cost and shown before you pay.
+        </p>
+      </section>
+
+      <section className="mx-auto max-w-4xl px-6 py-12">
+        <div className="overflow-x-auto rounded-2xl border border-[var(--line)] bg-white/40">
+          <table className="w-full text-left text-sm text-[var(--ink)]">
+            <caption className="sr-only">Service fees per document</caption>
+            <thead>
+              <tr className="border-b border-[var(--line)] font-mono text-[11px] uppercase tracking-widest text-[var(--slate)]">
+                <th scope="col" className="px-5 py-3">Service</th>
+                <th scope="col" className="px-5 py-3">Service fee</th>
+                <th scope="col" className="px-5 py-3">Expedited</th>
+                <th scope="col" className="px-5 py-3">Standard time</th>
+                <th scope="col" className="px-5 py-3">Expedited time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.values(SERVICE_PRICING).map((s) => (
+                <tr key={s.label} className="border-b border-[var(--line)] last:border-0">
+                  <th scope="row" className="px-5 py-3 font-medium">{s.label}</th>
+                  <td className="px-5 py-3">{usd(s.price)}</td>
+                  <td className="px-5 py-3">+{usd(s.expedite)}</td>
+                  <td className="px-5 py-3">{s.standard}</td>
+                  <td className="px-5 py-3">{s.expedited}</td>
+                </tr>
+              ))}
+              <tr>
+                <th scope="row" className="px-5 py-3 font-medium">Local courier (DC area)</th>
+                <td className="px-5 py-3" colSpan={4}>Instant quote by distance — <Link to="/courier-service" className="text-[var(--wax)] underline">get a price</Link></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-4 text-sm text-[var(--slate)]">
+          Not sure what you need or what the government fees will be? <Link to="/guide" className="text-[var(--wax)] underline">Use the guide</Link> for an itemized price for your exact document.
+        </p>
+      </section>
+
+      <section className="mx-auto max-w-3xl px-6 pb-16">
+        <h2 className="font-display text-3xl font-semibold text-[var(--ink)]">Frequently asked questions</h2>
+        <div className="mt-6 divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-white/40">
+          {FAQ.map((f) => (
+            <details key={f.q} className="group px-5 py-4">
+              <summary className="cursor-pointer list-none font-medium text-[var(--ink)] marker:content-none">
+                <span className="flex items-start justify-between gap-4">
+                  {f.q}
+                  <span aria-hidden="true" className="text-[var(--wax)] transition-transform group-open:rotate-45">+</span>
+                </span>
+              </summary>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--slate)]">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </Layout>
+  )
+}

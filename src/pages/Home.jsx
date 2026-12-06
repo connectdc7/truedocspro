@@ -75,10 +75,10 @@ export default function Home() {
                 Submit a document
               </Link>
               <Link
-                to="/services"
+                to="/guide"
                 className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
               >
-                See services
+                What do I need?
               </Link>
             </div>
           </div>

@@ -5,6 +5,7 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase, DOCUMENTS_BUCKET } from '../lib/supabaseClient'
 import { HAGUE_COUNTRIES, US_STATES } from '../lib/countries'
 import LegalizationPath from '../components/LegalizationPath'
+import { checkUpload } from '../lib/uploadCheck'
 
 const SERVICES = [
   { value: 'notary', label: 'Notary', price: 25, expedite: 15, standardTurnaround: '2–3 business days', expeditedTurnaround: 'At least 1 business day' },
@@ -121,7 +122,9 @@ export default function NewOrder() {
       for (const doc of documents) {
         let path = null
         if (!doc.mailIn) {
-          const ext = doc.file.name.split('.').pop()
+          const bad = await checkUpload(doc.file)
+          if (bad) throw new Error(`${doc.name || 'Document'}: ${bad}`)
+          const ext = doc.file.name.split('.').pop().toLowerCase()
           path = `${user.id}/${crypto.randomUUID()}.${ext}`
 
           const { error: uploadError } = await supabase.storage

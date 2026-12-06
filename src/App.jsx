@@ -1,14 +1,6 @@
 import { Suspense, lazy } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home'
-import Services from './pages/Services'
-import HowItWorks from './pages/HowItWorks'
-import Contact from './pages/Contact'
-import Login from './pages/Login'
-import Signup from './pages/Signup'
-import ForgotPassword from './pages/ForgotPassword'
-import ResetPassword from './pages/ResetPassword'
-import InstallApp from './pages/InstallApp'
 import ProtectedRoute from './components/ProtectedRoute'
 import StaffRoute from './components/StaffRoute'
 import AdminRoute from './components/AdminRoute'
@@ -17,6 +9,21 @@ import CourierRoute from './components/CourierRoute'
 // Lazy-loaded: everything behind a login wall. Keeping these out of the
 // main bundle means public marketing pages (the ones search engines and
 // first-time visitors hit) load faster.
+const Services = lazy(() => import('./pages/Services'))
+const HowItWorks = lazy(() => import('./pages/HowItWorks'))
+const Contact = lazy(() => import('./pages/Contact'))
+const Login = lazy(() => import('./pages/Login'))
+const Signup = lazy(() => import('./pages/Signup'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const InstallApp = lazy(() => import('./pages/InstallApp'))
+const Guide = lazy(() => import('./pages/Guide'))
+const CountryPage = lazy(() => import('./pages/CountryPage'))
+const Countries = lazy(() => import('./pages/Countries'))
+const Pricing = lazy(() => import('./pages/Pricing'))
+const About = lazy(() => import('./pages/About'))
+const Privacy = lazy(() => import('./pages/Privacy'))
+const Terms = lazy(() => import('./pages/Terms'))
 const Portal = lazy(() => import('./pages/Portal'))
 const Account = lazy(() => import('./pages/Account'))
 const NewOrder = lazy(() => import('./pages/NewOrder'))
@@ -57,6 +64,13 @@ export default function App() {
         <Route path="/blog" element={<BlogList />} />
         <Route path="/blog/:slug" element={<BlogPost />} />
         <Route path="/app" element={<InstallApp />} />
+        <Route path="/guide" element={<Guide />} />
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/countries" element={<Countries />} />
+        <Route path="/countries/:slug" element={<CountryPage />} />
         <Route path="/courier-service" element={<CourierService />} />
         <Route path="/track/:token" element={<CourierTrack />} />
         <Route
