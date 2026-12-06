@@ -82,7 +82,8 @@ export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier }) {
         { to: '/staff/embassy-fees', label: 'Embassy fees' },
         { to: '/staff/shipping-fees', label: 'Shipping fees' },
         { to: '/staff/blog', label: 'Manage blog' },
-        { to: '/staff/team', label: 'Team Members' }
+        { to: '/staff/team', label: 'Team Members' },
+        { to: '/staff/team', label: 'Couriers' }
       )
     }
     items.push({ to: '/portal', label: 'My documents' })
