@@ -149,7 +149,7 @@ export default function Account() {
               <button
                 type="submit"
                 disabled={savingContact}
-                className="rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
+                className="rounded-full bg-[var(--navy)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
               >
                 {savingContact ? 'Saving…' : 'Save contact info'}
               </button>
@@ -184,7 +184,7 @@ export default function Account() {
               <button
                 type="submit"
                 disabled={savingNote}
-                className="rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
+                className="rounded-full bg-[var(--navy)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
               >
                 {savingNote ? 'Saving…' : 'Save note'}
               </button>
@@ -229,7 +229,7 @@ export default function Account() {
               <button
                 type="submit"
                 disabled={loading}
-                className="rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
+                className="rounded-full bg-[var(--navy)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
               >
                 {loading ? 'Saving…' : 'Update password'}
               </button>

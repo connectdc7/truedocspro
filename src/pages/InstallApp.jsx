@@ -74,7 +74,7 @@ export default function InstallApp() {
             <button
               type="button"
               onClick={handleQuickInstallClick}
-              className="rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
+              className="rounded-full bg-[var(--navy)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
             >
               {canInstallDirectly ? 'Install now' : 'Show me how to install'}
             </button>

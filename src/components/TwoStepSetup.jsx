@@ -165,7 +165,7 @@ export default function TwoStepSetup() {
         <button
           type="button"
           onClick={() => setNewBackupCodes(null)}
-          className="mt-4 rounded-full bg-[var(--ink)] px-6 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
+          className="mt-4 rounded-full bg-[var(--navy)] px-6 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
         >
           I've saved these codes
         </button>
@@ -203,7 +203,7 @@ export default function TwoStepSetup() {
                   type="button"
                   onClick={runConfirmedAction}
                   disabled={confirming || !confirmCode.trim()}
-                  className="rounded-full bg-[var(--ink)] px-5 py-2 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
+                  className="rounded-full bg-[var(--navy)] px-5 py-2 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
                 >
                   {confirming ? 'Confirming…' : 'Confirm'}
                 </button>
@@ -309,7 +309,7 @@ export default function TwoStepSetup() {
               type="button"
               onClick={confirmEnroll}
               disabled={verifying || !verifyCode.trim()}
-              className="rounded-full bg-[var(--ink)] px-6 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
+              className="rounded-full bg-[var(--navy)] px-6 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
             >
               {verifying ? 'Verifying…' : 'Turn on'}
             </button>
@@ -322,7 +322,7 @@ export default function TwoStepSetup() {
         <button
           type="button"
           onClick={startEnroll}
-          className="mt-4 rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
+          className="mt-4 rounded-full bg-[var(--navy)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
         >
           Set up two-step verification
         </button>

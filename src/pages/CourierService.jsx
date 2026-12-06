@@ -165,7 +165,7 @@ export default function CourierService() {
             </div>
             {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
             {!quote && (
-              <button type="submit" disabled={busy} className="rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] disabled:opacity-50">
+              <button type="submit" disabled={busy} className="rounded-full bg-[var(--navy)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] disabled:opacity-50">
                 {busy ? 'Calculating…' : 'Get my price'}
               </button>
             )}

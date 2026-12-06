@@ -10,13 +10,13 @@ export default function HeroGraphic({ className = '' }) {
       height="600"
       aria-hidden="true"
     >
-      <circle cx="420" cy="220" r="260" fill="none" stroke="#0F1B33" strokeWidth="1" opacity="0.06" />
-      <circle cx="420" cy="220" r="210" fill="none" stroke="#0F1B33" strokeWidth="1" opacity="0.05" />
+      <circle cx="420" cy="220" r="260" fill="none" stroke="#0B2E6B" strokeWidth="1" opacity="0.06" />
+      <circle cx="420" cy="220" r="210" fill="none" stroke="#0B2E6B" strokeWidth="1" opacity="0.05" />
       <circle cx="420" cy="220" r="160" fill="none" stroke="#C9A227" strokeWidth="1" strokeDasharray="2,10" opacity="0.15" />
-      <circle cx="420" cy="220" r="110" fill="none" stroke="#0F1B33" strokeWidth="1" opacity="0.05" />
+      <circle cx="420" cy="220" r="110" fill="none" stroke="#0B2E6B" strokeWidth="1" opacity="0.05" />
 
       {/* faint document-corner mark, top right */}
-      <path d="M540 40 h40 v40" fill="none" stroke="#0F1B33" strokeWidth="1.5" opacity="0.08" />
+      <path d="M540 40 h40 v40" fill="none" stroke="#0B2E6B" strokeWidth="1.5" opacity="0.08" />
       {/* faint document-corner mark, bottom left of the ring cluster */}
       <path d="M220 460 v40 h40" fill="none" stroke="#C9A227" strokeWidth="1.5" opacity="0.12" />
     </svg>

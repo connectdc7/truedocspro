@@ -266,7 +266,7 @@ export default function SealMenu() {
                   type="button"
                   onClick={(e) => { e.stopPropagation(); handleSaveNote() }}
                   disabled={savingNote}
-                  className="rounded-full bg-[var(--ink)] px-4 py-1.5 text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
+                  className="rounded-full bg-[var(--navy)] px-4 py-1.5 text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
                 >
                   {savingNote ? 'Saving…' : 'Save'}
                 </button>

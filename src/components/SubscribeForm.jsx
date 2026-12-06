@@ -70,7 +70,7 @@ export default function SubscribeForm({ compact = false }) {
       <button
         type="submit"
         disabled={status === 'sending'}
-        className="rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60 whitespace-nowrap"
+        className="rounded-full bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60 whitespace-nowrap"
       >
         {status === 'sending' ? 'Subscribing…' : 'Subscribe free'}
       </button>

@@ -153,7 +153,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={verifying || !code.trim()}
-              className="w-full rounded-full bg-[var(--ink)] px-6 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
+              className="w-full rounded-full bg-[var(--navy)] px-6 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
             >
               {verifying ? 'Verifying…' : 'Verify'}
             </button>
@@ -221,7 +221,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-full bg-[var(--ink)] px-6 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
+            className="w-full rounded-full bg-[var(--navy)] px-6 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
           >
             {loading ? 'Logging in…' : 'Log in'}
           </button>

@@ -475,7 +475,7 @@ export default function StaffOrderDetail() {
                   type="button"
                   onClick={saveDocumentName}
                   disabled={savingName || !nameDraft.trim()}
-                  className="rounded-full bg-[var(--ink)] px-4 py-2 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
+                  className="rounded-full bg-[var(--navy)] px-4 py-2 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
                 >
                   {savingName ? 'Saving…' : 'Save'}
                 </button>
@@ -636,7 +636,7 @@ export default function StaffOrderDetail() {
                 type="button"
                 onClick={sendRequest}
                 disabled={sendingRequest || !requestNote.trim()}
-                className="mt-3 rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
+                className="mt-3 rounded-full bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
               >
                 {sendingRequest ? 'Sending…' : 'Send email'}
               </button>
@@ -740,7 +740,7 @@ export default function StaffOrderDetail() {
                     <button
                       type="button"
                       onClick={() => saveEditFee(fee.id)}
-                      className="rounded-full bg-[var(--ink)] px-3 py-2 text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax)]"
+                      className="rounded-full bg-[var(--navy)] px-3 py-2 text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax)]"
                     >
                       Save
                     </button>
@@ -1009,7 +1009,7 @@ export default function StaffOrderDetail() {
               type="button"
               onClick={emailInvoice}
               disabled={sendingInvoice}
-              className="rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
+              className="rounded-full bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
             >
               {sendingInvoice ? 'Sending…' : 'Email preliminary invoice to client'}
             </button>

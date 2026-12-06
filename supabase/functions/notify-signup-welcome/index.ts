@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
         embassy legalization, and download completed copies once they're ready.</p>
         <p style="margin-top: 24px;">
           <a href="${siteUrl}/login"
-             style="background:#0F1B33;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
+             style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
             Log in to your portal
           </a>
         </p>

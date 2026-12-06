@@ -6,10 +6,10 @@ export default function SealGraphic({ size = 132, label, large = false }) {
     <svg viewBox="0 0 220 220" width={size} height={size} role="img" aria-hidden="true">
       <defs>
         <radialGradient id={`bSealNavy${uid}`} cx="32%" cy="26%" r="80%">
-          <stop offset="0%" stopColor="#33456E" />
-          <stop offset="45%" stopColor="#182B4D" />
-          <stop offset="80%" stopColor="#0B1526" />
-          <stop offset="100%" stopColor="#050A14" />
+          <stop offset="0%" stopColor="#3F68AD" />
+          <stop offset="45%" stopColor="#0B2E6B" />
+          <stop offset="80%" stopColor="#081F4A" />
+          <stop offset="100%" stopColor="#05153A" />
         </radialGradient>
         <linearGradient id={`bSealGold${uid}`} x1="15%" y1="10%" x2="85%" y2="90%">
           <stop offset="0%" stopColor="#F3E0A0" />

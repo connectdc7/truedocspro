@@ -114,7 +114,7 @@ export default function StaffBlogList() {
               onClick={() => setTab('posts')}
               className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wide transition-colors ${
                 tab === 'posts'
-                  ? 'bg-[var(--ink)] text-[var(--parchment)]'
+                  ? 'bg-[var(--navy)] text-[var(--parchment)]'
                   : 'border border-[var(--line)] text-[var(--slate)] hover:border-[var(--wax)]'
               }`}
             >
@@ -125,7 +125,7 @@ export default function StaffBlogList() {
               onClick={() => setTab('subscribers')}
               className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wide transition-colors ${
                 tab === 'subscribers'
-                  ? 'bg-[var(--ink)] text-[var(--parchment)]'
+                  ? 'bg-[var(--navy)] text-[var(--parchment)]'
                   : 'border border-[var(--line)] text-[var(--slate)] hover:border-[var(--wax)]'
               }`}
             >
@@ -159,7 +159,7 @@ export default function StaffBlogList() {
                 type="button"
                 onClick={publishSelected}
                 disabled={selectedDraftIds.length === 0 || publishing}
-                className="rounded-full bg-[var(--ink)] px-5 py-2 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
+                className="rounded-full bg-[var(--navy)] px-5 py-2 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
               >
                 {publishing ? 'Publishing…' : `Publish selected (${selectedDraftIds.length})`}
               </button>

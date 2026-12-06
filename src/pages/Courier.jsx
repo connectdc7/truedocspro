@@ -101,7 +101,7 @@ function JobCard({ job, userId, onChanged }) {
           {job.pickup_date && <p className="mt-1 text-sm font-medium text-[var(--ink)]">Pickup: {fmtPickup(job.pickup_date, job.pickup_window)}</p>}
           {job.scheduled_for && <p className="mt-1 text-xs text-[var(--slate)]">By {fmt(job.scheduled_for)}</p>}
         </div>
-        <span className={`shrink-0 rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-wide ${closed ? 'bg-[var(--complete)] text-white' : 'bg-[var(--ink)] text-[var(--parchment)]'}`}>
+        <span className={`shrink-0 rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-wide ${closed ? 'bg-[var(--complete)] text-white' : 'bg-[var(--navy)] text-[var(--parchment)]'}`}>
           {STATUS_LABELS[job.status]}
         </span>
       </button>
@@ -113,7 +113,7 @@ function JobCard({ job, userId, onChanged }) {
               href={routeUrl(job.address, job.dropoff_address)}
               target="_blank"
               rel="noreferrer"
-              className="inline-block rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)]"
+              className="inline-block rounded-full bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)]"
             >
               Directions: pickup → drop-off
             </a>

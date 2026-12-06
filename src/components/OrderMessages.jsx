@@ -82,7 +82,7 @@ export default function OrderMessages({ orderId, sender, title = 'Messages' }) {
             key={m.id}
             className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
               m.sender === sender
-                ? 'ml-auto bg-[var(--ink)] text-[var(--parchment)]'
+                ? 'ml-auto bg-[var(--navy)] text-[var(--parchment)]'
                 : 'bg-[var(--parchment-dim)] text-[var(--ink)]'
             }`}
           >

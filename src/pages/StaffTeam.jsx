@@ -322,7 +322,7 @@ export default function StaffTeam() {
                   </div>
                   <div className="flex items-center gap-3">
                     {p.is_admin && (
-                      <span className="rounded-full bg-[var(--ink)] px-3 py-1 font-mono text-xs uppercase tracking-wide text-[var(--parchment)]">
+                      <span className="rounded-full bg-[var(--navy)] px-3 py-1 font-mono text-xs uppercase tracking-wide text-[var(--parchment)]">
                         Admin
                       </span>
                     )}
@@ -387,7 +387,7 @@ export default function StaffTeam() {
                       type="button"
                       onClick={() => saveDetails(p.id)}
                       disabled={!dirty || savingId === p.id}
-                      className="rounded-full bg-[var(--ink)] px-4 py-2 text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-40"
+                      className="rounded-full bg-[var(--navy)] px-4 py-2 text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-40"
                     >
                       {savingId === p.id ? 'Saving…' : 'Save'}
                     </button>

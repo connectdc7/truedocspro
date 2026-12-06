@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
           </p>
         </div>`
       const button = (href: string, label: string) =>
-        `<p style="margin-top:24px;"><a href="${href}" style="background:#0F1B33;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">${label}</a></p>`
+        `<p style="margin-top:24px;"><a href="${href}" style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">${label}</a></p>`
       const howItWorks = `
         <p>Once you're in, open <strong>Courier jobs</strong> from the menu. You'll see the pickups and deliveries assigned to you.
         Tap each status as you go (on my way, picked up, delivered) and add a photo or signature as proof when you hand off.</p>`

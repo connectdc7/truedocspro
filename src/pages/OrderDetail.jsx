@@ -341,7 +341,7 @@ export default function OrderDetail() {
         )}
 
         {isFirstOrder && paymentResult === 'success' && (
-          <div className="mt-6 rounded-xl border border-[var(--ink)]/20 bg-[var(--ink)] p-6 text-[var(--parchment)]">
+          <div className="mt-6 rounded-xl border border-[var(--ink)]/20 bg-[var(--navy)] p-6 text-[var(--parchment)]">
             <p className="font-display text-lg font-semibold">Get the True Doc Pros app.</p>
             <p className="mt-1 text-sm opacity-80">
               Track this document, upload your next one, and download completed copies straight from your phone.
@@ -363,7 +363,7 @@ export default function OrderDetail() {
               <input
                 type="file"
                 onChange={(e) => setResponseFile(e.target.files?.[0] ?? null)}
-                className="flex-1 text-xs text-[var(--slate)] file:mr-3 file:rounded-full file:border-0 file:bg-[var(--ink)] file:px-3 file:py-1.5 file:text-[var(--parchment)] file:text-xs"
+                className="flex-1 text-xs text-[var(--slate)] file:mr-3 file:rounded-full file:border-0 file:bg-[var(--navy)] file:px-3 file:py-1.5 file:text-[var(--parchment)] file:text-xs"
               />
               <button
                 type="button"
@@ -397,7 +397,7 @@ export default function OrderDetail() {
                 type="button"
                 onClick={handlePayNow}
                 disabled={retrying}
-                className="rounded-full bg-[var(--ink)] px-4 py-2 text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
+                className="rounded-full bg-[var(--navy)] px-4 py-2 text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-60"
               >
                 {retrying ? 'Loading…' : 'Pay now'}
               </button>
@@ -572,7 +572,7 @@ export default function OrderDetail() {
             <input
               type="file"
               onChange={(e) => setReturnLabelFile(e.target.files?.[0] ?? null)}
-              className="flex-1 text-xs text-[var(--slate)] file:mr-3 file:rounded-full file:border-0 file:bg-[var(--ink)] file:px-3 file:py-1.5 file:text-[var(--parchment)] file:text-xs"
+              className="flex-1 text-xs text-[var(--slate)] file:mr-3 file:rounded-full file:border-0 file:bg-[var(--navy)] file:px-3 file:py-1.5 file:text-[var(--parchment)] file:text-xs"
             />
             <button
               type="button"
@@ -600,7 +600,7 @@ export default function OrderDetail() {
                 href={downloadUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-block rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
+                className="inline-block rounded-full bg-[var(--navy)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
               >
                 Download document
               </a>

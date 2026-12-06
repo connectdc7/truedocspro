@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
           You are an asset to the team — don't hesitate to reach out with any questions.</p>
           <p style="margin-top: 24px;">
             <a href="${setupLink}"
-               style="background:#0F1B33;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
+               style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
               Set up your account
             </a>
           </p>
@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
           ${requiredBlock}
           <p style="margin-top: 24px;">
             <a href="${siteUrl}/login"
-               style="background:#0F1B33;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
+               style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
               Log in
             </a>
           </p>

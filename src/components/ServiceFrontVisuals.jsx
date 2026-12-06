@@ -8,9 +8,9 @@ export function NotaryFrontVisual() {
     <svg viewBox="0 0 200 200" className="w-full h-full" role="img" aria-label="Notary seal">
       <defs>
         <radialGradient id="nfNavy" cx="32%" cy="26%" r="80%">
-          <stop offset="0%" stopColor="#33456E" />
-          <stop offset="55%" stopColor="#182B4D" />
-          <stop offset="100%" stopColor="#0B1526" />
+          <stop offset="0%" stopColor="#3F68AD" />
+          <stop offset="55%" stopColor="#0B2E6B" />
+          <stop offset="100%" stopColor="#081F4A" />
         </radialGradient>
         <linearGradient id="nfGold" x1="15%" y1="10%" x2="85%" y2="90%">
           <stop offset="0%" stopColor="#F3E0A0" />
@@ -40,9 +40,9 @@ export function ApostilleFrontVisual() {
     <svg viewBox="0 0 200 200" className="w-full h-full" role="img" aria-label="Apostille certificate seal">
       <defs>
         <radialGradient id="afNavy" cx="32%" cy="26%" r="80%">
-          <stop offset="0%" stopColor="#33456E" />
-          <stop offset="55%" stopColor="#182B4D" />
-          <stop offset="100%" stopColor="#0B1526" />
+          <stop offset="0%" stopColor="#3F68AD" />
+          <stop offset="55%" stopColor="#0B2E6B" />
+          <stop offset="100%" stopColor="#081F4A" />
         </radialGradient>
         <linearGradient id="afGold" x1="15%" y1="10%" x2="85%" y2="90%">
           <stop offset="0%" stopColor="#F3E0A0" />
@@ -70,9 +70,9 @@ export function EmbassyFrontVisual() {
     <svg viewBox="0 0 200 200" className="w-full h-full" role="img" aria-label="Embassy legalization seal">
       <defs>
         <radialGradient id="efNavy" cx="32%" cy="26%" r="80%">
-          <stop offset="0%" stopColor="#33456E" />
-          <stop offset="55%" stopColor="#182B4D" />
-          <stop offset="100%" stopColor="#0B1526" />
+          <stop offset="0%" stopColor="#3F68AD" />
+          <stop offset="55%" stopColor="#0B2E6B" />
+          <stop offset="100%" stopColor="#081F4A" />
         </radialGradient>
         <linearGradient id="efGold" x1="15%" y1="10%" x2="85%" y2="90%">
           <stop offset="0%" stopColor="#F3E0A0" />
@@ -108,9 +108,9 @@ export function CourierFrontVisual() {
     <svg viewBox="0 0 200 200" className="w-full h-full" role="img" aria-label="Courier route seal">
       <defs>
         <radialGradient id="cfNavy" cx="32%" cy="26%" r="80%">
-          <stop offset="0%" stopColor="#33456E" />
-          <stop offset="55%" stopColor="#182B4D" />
-          <stop offset="100%" stopColor="#0B1526" />
+          <stop offset="0%" stopColor="#3F68AD" />
+          <stop offset="55%" stopColor="#0B2E6B" />
+          <stop offset="100%" stopColor="#081F4A" />
         </radialGradient>
         <linearGradient id="cfGold" x1="15%" y1="10%" x2="85%" y2="90%">
           <stop offset="0%" stopColor="#F3E0A0" />
@@ -125,10 +125,10 @@ export function CourierFrontVisual() {
       <path d="M58 128 C 78 70, 124 140, 142 76" fill="none" stroke="#E4C766" strokeWidth="3" strokeDasharray="2,7" strokeLinecap="round" />
       {/* pickup pin */}
       <circle cx="58" cy="128" r="9" fill="#E4C766" />
-      <circle cx="58" cy="128" r="3.5" fill="#182B4D" />
+      <circle cx="58" cy="128" r="3.5" fill="#0B2E6B" />
       {/* drop-off pin */}
       <path d="M142 54 a16 16 0 0 1 16 16 c0 12 -16 28 -16 28 s-16 -16 -16 -28 a16 16 0 0 1 16 -16z" fill="#E4C766" />
-      <circle cx="142" cy="70" r="5.5" fill="#182B4D" />
+      <circle cx="142" cy="70" r="5.5" fill="#0B2E6B" />
       <text x="100" y="164" textAnchor="middle" fontFamily="Georgia, serif" fontWeight="700" fontSize="17" fill="#E4C766">COURIER</text>
     </svg>
   )

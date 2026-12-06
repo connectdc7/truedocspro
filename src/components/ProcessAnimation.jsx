@@ -11,9 +11,9 @@ export default function ProcessAnimation() {
 
         {/* Desk (static, right side) */}
         <g>
-          <rect x="620" y="190" width="150" height="10" rx="2" fill="#0F1B33" opacity="0.85" />
-          <rect x="635" y="200" width="10" height="34" fill="#0F1B33" opacity="0.6" />
-          <rect x="745" y="200" width="10" height="34" fill="#0F1B33" opacity="0.6" />
+          <rect x="620" y="190" width="150" height="10" rx="2" fill="#0B2E6B" opacity="0.85" />
+          <rect x="635" y="200" width="10" height="34" fill="#0B2E6B" opacity="0.6" />
+          <rect x="745" y="200" width="10" height="34" fill="#0B2E6B" opacity="0.6" />
         </g>
 
         {/* Document */}
@@ -30,7 +30,7 @@ export default function ProcessAnimation() {
         {/* Seal medallion that stamps down */}
         <g className="pa-seal">
           <circle cx="0" cy="0" r="46" fill="url(#paGold)" />
-          <circle cx="0" cy="0" r="38" fill="#0F1B33" />
+          <circle cx="0" cy="0" r="38" fill="#0B2E6B" />
           <circle cx="0" cy="0" r="32" fill="none" stroke="#C9A227" strokeWidth="1.5" opacity="0.9" />
           <text x="0" y="7" textAnchor="middle" fontFamily="'Merriweather', Georgia, serif" fontSize="20" fontWeight="600" fill="#E4C766">TDP</text>
         </g>

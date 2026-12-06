@@ -71,7 +71,7 @@ export default function Home() {
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
                 to="/signup"
-                className="rounded-full bg-[var(--ink)] px-7 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
+                className="rounded-full bg-[var(--navy)] px-7 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
               >
                 Submit a document
               </Link>
@@ -160,7 +160,7 @@ export default function Home() {
       </section>
 
       {/* Country finder */}
-      <section className="border-y border-[#081F4A] bg-[#0B2E6B]">
+      <section className="border-y border-[var(--navy-dark)] bg-[var(--navy)]">
         <div className="mx-auto max-w-4xl px-6 py-16 text-center">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#E4C766]">Requirements by country</p>
           <h2 className="font-display mt-3 text-3xl font-semibold text-white">Where is your document going?</h2>

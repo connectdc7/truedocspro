@@ -404,7 +404,7 @@ export default function NewOrder() {
                         accept=".pdf,.jpg,.jpeg,.png"
                         required={!doc.mailIn}
                         onChange={(e) => updateDoc(i, { file: e.target.files?.[0] ?? null })}
-                        className="mt-2 w-full rounded-lg border border-[var(--line)] bg-white/60 px-3 py-2.5 text-xs outline-none file:mr-3 file:rounded-full file:border-0 file:bg-[var(--ink)] file:px-3 file:py-1.5 file:text-[var(--parchment)] file:text-xs"
+                        className="mt-2 w-full rounded-lg border border-[var(--line)] bg-white/60 px-3 py-2.5 text-xs outline-none file:mr-3 file:rounded-full file:border-0 file:bg-[var(--navy)] file:px-3 file:py-1.5 file:text-[var(--parchment)] file:text-xs"
                       />
                     </div>
                   )}

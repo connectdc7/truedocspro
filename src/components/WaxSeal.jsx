@@ -4,10 +4,10 @@ export default function WaxSeal({ label = 'CERTIFIED', className = '' }) {
       <svg viewBox="0 0 220 220" width="220" height="220" role="img" aria-label={`${label} seal`}>
         <defs>
           <radialGradient id="navyGrad" cx="32%" cy="26%" r="80%">
-            <stop offset="0%" stopColor="#33456E" />
-            <stop offset="45%" stopColor="#182B4D" />
-            <stop offset="80%" stopColor="#0B1526" />
-            <stop offset="100%" stopColor="#050A14" />
+            <stop offset="0%" stopColor="#3F68AD" />
+            <stop offset="45%" stopColor="#0B2E6B" />
+            <stop offset="80%" stopColor="#081F4A" />
+            <stop offset="100%" stopColor="#05153A" />
           </radialGradient>
           {/* beveled gold ring: bright highlight upper-left, deep shadow lower-right */}
           <linearGradient id="goldRing" x1="15%" y1="10%" x2="85%" y2="90%">

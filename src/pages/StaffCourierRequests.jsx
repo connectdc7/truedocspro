@@ -89,7 +89,7 @@ function RequestCard({ r, couriers, onChanged }) {
           {r.pickup_date && <p className="text-sm font-medium text-[var(--ink)]">Pickup: {fmtPickup(r.pickup_date, r.pickup_window)}</p>}
           <p className="font-mono text-[11px] text-[var(--slate)]">{r.distance_miles} mi · booked {fmt(r.created_at)}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-[var(--ink)] px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-[var(--parchment)]">
+        <span className="shrink-0 rounded-full bg-[var(--navy)] px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-[var(--parchment)]">
           {STATUS_TEXT[r.status]}
         </span>
       </button>

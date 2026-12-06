@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
         </table>
         <p style="margin-top: 24px;">
           <a href="${orderUrl}"
-             style="background:#0F1B33;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
+             style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
             Log in to pay
           </a>
         </p>

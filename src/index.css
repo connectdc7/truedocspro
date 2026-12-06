@@ -3,6 +3,9 @@
 :root {
   --ink: #0F1B33;        /* rich deep navy - primary */
   --ink-soft: #24365C;   /* lighter navy for hover states */
+  --navy: #0B2E6B;       /* brand blue - surfaces, buttons, seal */
+  --navy-dark: #081F4A;  /* darker brand blue for hover and borders */
+  --navy-soft: #2D5399;  /* lighter brand blue */
   --parchment: #FFFFFF;  /* page background */
   --parchment-dim: #FAFAFB;
   --wax: #9A6B0F;        /* rich gold - primary accent */
@@ -284,7 +287,7 @@ body {
 :focus-visible { outline: 2px solid var(--wax); outline-offset: 2px; }
 .skip-link {
   position: absolute; left: 8px; top: -48px; z-index: 100;
-  background: var(--ink); color: var(--parchment); padding: 10px 16px; border-radius: 9999px;
+  background: var(--navy); color: var(--parchment); padding: 10px 16px; border-radius: 9999px;
   font-size: 14px; transition: top 0.15s;
 }
 .skip-link:focus { top: 8px; }

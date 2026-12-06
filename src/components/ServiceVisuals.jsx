@@ -13,11 +13,11 @@ export function NotaryVisual() {
       <text x="20" y="82" fontFamily="Georgia, serif" fontStyle="italic" fontSize="11" fill="#57616F">Signature</text>
       {/* notary seal stamp, slightly rotated like a real ink stamp */}
       <g transform="translate(150,95) rotate(-12)">
-        <circle cx="0" cy="0" r="30" fill="none" stroke="#0F1B33" strokeWidth="2" opacity="0.85" />
-        <circle cx="0" cy="0" r="24" fill="none" stroke="#0F1B33" strokeWidth="1" strokeDasharray="1,3" opacity="0.7" />
-        <text x="0" y="-6" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="6.5" fontWeight="700" fill="#0F1B33" letterSpacing="0.5">NOTARY</text>
-        <text x="0" y="2" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="6.5" fontWeight="700" fill="#0F1B33" letterSpacing="0.5">PUBLIC</text>
-        <text x="0" y="12" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="5" fill="#0F1B33">STATE OF __</text>
+        <circle cx="0" cy="0" r="30" fill="none" stroke="#0B2E6B" strokeWidth="2" opacity="0.85" />
+        <circle cx="0" cy="0" r="24" fill="none" stroke="#0B2E6B" strokeWidth="1" strokeDasharray="1,3" opacity="0.7" />
+        <text x="0" y="-6" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="6.5" fontWeight="700" fill="#0B2E6B" letterSpacing="0.5">NOTARY</text>
+        <text x="0" y="2" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="6.5" fontWeight="700" fill="#0B2E6B" letterSpacing="0.5">PUBLIC</text>
+        <text x="0" y="12" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="5" fill="#0B2E6B">STATE OF __</text>
       </g>
     </svg>
   )
@@ -28,7 +28,7 @@ export function ApostilleVisual() {
   return (
     <svg viewBox="0 0 200 150" className="w-full h-auto" role="img" aria-label="Example apostille certificate layout">
       <rect x="4" y="4" width="192" height="142" rx="6" fill="#FFFFFF" stroke="#C9A227" strokeWidth="2" />
-      <text x="100" y="20" textAnchor="middle" fontFamily="Georgia, serif" fontWeight="700" fontSize="11" fill="#0F1B33">
+      <text x="100" y="20" textAnchor="middle" fontFamily="Georgia, serif" fontWeight="700" fontSize="11" fill="#0B2E6B">
         APOSTILLE
       </text>
       <text x="100" y="30" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="5.5" fill="#57616F">
@@ -57,16 +57,16 @@ export function EmbassyVisual() {
   return (
     <svg viewBox="0 0 200 140" className="w-full h-auto" role="img" aria-label="Example embassy legalization chain of stamps">
       <rect x="4" y="4" width="192" height="132" rx="6" fill="#FFFFFF" stroke="#E1E4EA" strokeWidth="2" />
-      <text x="100" y="20" textAnchor="middle" fontFamily="Georgia, serif" fontWeight="700" fontSize="10" fill="#0F1B33">
+      <text x="100" y="20" textAnchor="middle" fontFamily="Georgia, serif" fontWeight="700" fontSize="10" fill="#0B2E6B">
         Chain of Authentication
       </text>
       {steps.map((s, i) => {
         const x = 30 + i * 47
         return (
           <g key={s}>
-            <circle cx={x} cy="70" r="20" fill="none" stroke={i < 3 ? '#0F1B33' : '#C9A227'} strokeWidth="2" opacity="0.85" />
-            <circle cx={x} cy="70" r="15" fill="none" stroke={i < 3 ? '#0F1B33' : '#C9A227'} strokeWidth="1" strokeDasharray="1,3" opacity="0.6" />
-            <text x={x} y="73" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="6" fontWeight="700" fill={i < 3 ? '#0F1B33' : '#C9A227'}>
+            <circle cx={x} cy="70" r="20" fill="none" stroke={i < 3 ? '#0B2E6B' : '#C9A227'} strokeWidth="2" opacity="0.85" />
+            <circle cx={x} cy="70" r="15" fill="none" stroke={i < 3 ? '#0B2E6B' : '#C9A227'} strokeWidth="1" strokeDasharray="1,3" opacity="0.6" />
+            <text x={x} y="73" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="6" fontWeight="700" fill={i < 3 ? '#0B2E6B' : '#C9A227'}>
               {s}
             </text>
             {i < steps.length - 1 && (
@@ -93,10 +93,10 @@ export function EmbassyVisual() {
 export function CourierVisual() {
   return (
     <svg viewBox="0 0 300 90" className="w-full" role="img" aria-label="Pickup to drop-off route">
-      <circle cx="40" cy="45" r="11" fill="#0F1B33" />
+      <circle cx="40" cy="45" r="11" fill="#0B2E6B" />
       <text x="40" y="49" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="11" fill="#E4C766">A</text>
       <path d="M58 45 H 238" stroke="#9A6B0F" strokeWidth="2.5" strokeDasharray="2,7" strokeLinecap="round" />
-      <circle cx="260" cy="45" r="11" fill="#0F1B33" />
+      <circle cx="260" cy="45" r="11" fill="#0B2E6B" />
       <text x="260" y="49" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="11" fill="#E4C766">B</text>
       <text x="40" y="76" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="9" fill="#5C6470">Pickup</text>
       <text x="150" y="36" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="9" fill="#5C6470">tracked + logged</text>

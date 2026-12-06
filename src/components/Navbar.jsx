@@ -37,7 +37,7 @@ export default function Navbar() {
               <NavLink to="/login" className={navLink}>Log in</NavLink>
               <Link
                 to="/signup"
-                className="rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
+                className="rounded-full bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
               >
                 Submit a document
               </Link>

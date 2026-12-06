@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
         ${postsHtml}
         <p style="margin-top: 24px;">
           <a href="${siteUrl}/blog"
-             style="background:#0F1B33;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
+             style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
             Read on the blog
           </a>
         </p>

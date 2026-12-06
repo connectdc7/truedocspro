@@ -91,7 +91,7 @@ export default function StaffDashboard() {
                 onClick={() => setTab(t)}
                 className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wide transition-colors ${
                   tab === t
-                    ? 'bg-[var(--ink)] text-[var(--parchment)]'
+                    ? 'bg-[var(--navy)] text-[var(--parchment)]'
                     : 'border border-[var(--line)] text-[var(--slate)] hover:border-[var(--wax)]'
                 }`}
               >
@@ -209,7 +209,7 @@ function StatusBadge({ status }) {
     received: 'bg-[var(--line)] text-[var(--ink)]',
     in_process: 'bg-[var(--brass)]/25 text-[var(--brass)]',
     ready: 'bg-[var(--wax)]/15 text-[var(--wax)]',
-    shipped: 'bg-[var(--ink)]/10 text-[var(--ink)]',
+    shipped: 'bg-[var(--navy)]/10 text-[var(--ink)]',
   }
   return (
     <span className={`rounded-full px-3 py-1 font-mono text-xs uppercase tracking-wide ${colors[status]}`}>

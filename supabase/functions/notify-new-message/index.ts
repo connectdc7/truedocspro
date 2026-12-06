@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
         <p style="padding: 14px 16px; background: #F2F4F7; border-radius: 10px; white-space: pre-wrap;">${message}</p>
         <p style="margin-top: 24px;">
           <a href="${link}"
-             style="background:#0F1B33;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
+             style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">
             View and reply
           </a>
         </p>

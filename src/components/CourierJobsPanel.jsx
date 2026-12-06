@@ -80,7 +80,7 @@ export default function CourierJobsPanel({ orderId }) {
     <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
       <div className="flex items-center justify-between gap-3">
         <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Courier &amp; chain of custody</p>
-        <button type="button" onClick={() => setAdding((a) => !a)} className="rounded-full bg-[var(--ink)] px-4 py-2 text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax)]">
+        <button type="button" onClick={() => setAdding((a) => !a)} className="rounded-full bg-[var(--navy)] px-4 py-2 text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax)]">
           {adding ? 'Cancel' : '+ Assign courier job'}
         </button>
       </div>
