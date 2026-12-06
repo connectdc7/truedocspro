@@ -62,7 +62,7 @@ export default function CountryFinder({ compact = false, exclude, onGold = false
           <Link
             key={c}
             to={`/countries/${slugify(c)}`}
-            className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${onGold ? 'border-white/60 bg-white/10 text-white hover:bg-white hover:text-[var(--ink)]' : 'border-[var(--line)] bg-white/60 text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)]'}`}
+            className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${onGold ? 'border-white/60 bg-white/10 text-white hover:bg-white hover:text-[#0B2E6B]' : 'border-[var(--line)] bg-white/60 text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)]'}`}
           >
             {c}
           </Link>
