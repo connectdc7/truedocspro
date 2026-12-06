@@ -53,19 +53,33 @@ export default function StaffTeam() {
     loadCouriers()
   }, [])
 
+  const [courierName, setCourierName] = useState('')
+  const [courierBusy, setCourierBusy] = useState(false)
+
   const addCourier = async (e) => {
     e.preventDefault()
     setCourierMsg(null)
+    setCourierBusy(true)
     const email = courierEmail.trim().toLowerCase()
-    const { data, error } = await supabase.from('profiles').select('id').ilike('email', email).maybeSingle()
-    if (error || !data) {
-      setCourierMsg({ ok: false, message: 'No account with that email. Ask them to sign up at the website first, then add them here.' })
-      return
+    const { data, error } = await supabase.functions.invoke('invite-courier', {
+      body: { email, full_name: courierName.trim() || undefined },
+    })
+    setCourierBusy(false)
+    let msg = data?.error
+    if (!msg && error) {
+      try { msg = (await error.context?.json())?.error } catch { /* ignore */ }
+      msg = msg || error.message
     }
-    const { error: upErr } = await supabase.from('profiles').update({ is_courier: true }).eq('id', data.id)
-    if (upErr) return setCourierMsg({ ok: false, message: upErr.message })
-    setCourierMsg({ ok: true, message: `${email} is now a courier. They'll see "Courier jobs" in their menu (2-step verification is required).` })
+    if (msg) return setCourierMsg({ ok: false, message: msg })
+    const sent = data.emailed ? 'We emailed them' : 'We could not send the email, so tell them yourself'
+    setCourierMsg({
+      ok: true,
+      message: data.new_account
+        ? `Invite sent to ${email}. ${sent} a link to set up their login. They need two-step verification before their first job.`
+        : `${email} is now a courier. ${sent}. They'll see "Courier jobs" in their menu.`,
+    })
     setCourierEmail('')
+    setCourierName('')
     loadCouriers()
   }
 
@@ -249,6 +263,12 @@ export default function StaffTeam() {
           </p>
           <form onSubmit={addCourier} className="mt-4 flex flex-wrap gap-3">
             <input
+              value={courierName}
+              onChange={(e) => setCourierName(e.target.value)}
+              placeholder="Full name (optional)"
+              className="w-full max-w-[200px] rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2.5 text-sm outline-none focus:border-[var(--wax)]"
+            />
+            <input
               type="email"
               required
               value={courierEmail}
@@ -256,8 +276,8 @@ export default function StaffTeam() {
               placeholder="courier@example.com"
               className="w-full max-w-xs rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2.5 text-sm outline-none focus:border-[var(--wax)]"
             />
-            <button type="submit" className="rounded-full bg-[var(--wax)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)]">
-              Add courier
+            <button type="submit" disabled={courierBusy} className="rounded-full bg-[var(--wax)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] disabled:opacity-50">
+              {courierBusy ? 'Sending…' : 'Invite courier'}
             </button>
           </form>
           {courierMsg && <p className={`mt-3 text-sm ${courierMsg.ok ? 'text-[var(--brass)]' : 'text-[var(--wax)]'}`}>{courierMsg.message}</p>}
