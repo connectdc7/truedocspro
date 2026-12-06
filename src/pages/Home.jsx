@@ -3,8 +3,8 @@ import Layout from '../components/Layout'
 import HeroGraphic from '../components/HeroGraphic'
 import ServiceFlipCard from '../components/ServiceFlipCard'
 import CountryChecker from '../components/CountryChecker'
-import { NotaryVisual, ApostilleVisual, EmbassyVisual } from '../components/ServiceVisuals'
-import { NotaryFrontVisual, ApostilleFrontVisual, EmbassyFrontVisual } from '../components/ServiceFrontVisuals'
+import { NotaryVisual, ApostilleVisual, EmbassyVisual, CourierVisual } from '../components/ServiceVisuals'
+import { NotaryFrontVisual, ApostilleFrontVisual, EmbassyFrontVisual, CourierFrontVisual } from '../components/ServiceFrontVisuals'
 import useDocumentHead from '../lib/useDocumentHead'
 
 const SERVICES = [
@@ -31,6 +31,14 @@ const SERVICES = [
     turnaround: '4–6 weeks',
     definition:
       'For countries that haven\'t joined the Hague Convention, a document needs a full chain of authentication instead of a single apostille: notarization, then state-level authentication, then U.S. State Department authentication, and finally legalization by the destination country\'s own embassy or consulate.',
+  },
+  {
+    id: 'courier',
+    name: 'Local courier',
+    desc: 'Pickup and delivery across the Washington, DC area.',
+    turnaround: 'same-day available',
+    definition:
+      'Our courier picks up documents or small packages from any DC-area address and delivers them to another — to a client, an office, a Secretary of State, or an embassy. Get an instant price by distance, pay online, and track every step. You don\'t need a notary service to use it.',
   },
 ]
 
@@ -86,7 +94,7 @@ export default function Home() {
           </Link>
         </div>
         <p className="mt-3 text-sm text-[var(--slate)]">Tap any card to see what it actually means.</p>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
+        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {SERVICES.map((s) => (
             <div key={s.id} id={s.id}>
               <ServiceFlipCard
@@ -94,16 +102,24 @@ export default function Home() {
                 turnaround={s.turnaround}
                 definition={s.definition}
                 frontVisual={
-                  s.id === 'notary' ? <NotaryFrontVisual /> : s.id === 'apostille' ? <ApostilleFrontVisual /> : <EmbassyFrontVisual />
+                  s.id === 'notary' ? <NotaryFrontVisual /> : s.id === 'apostille' ? <ApostilleFrontVisual /> : s.id === 'courier' ? <CourierFrontVisual /> : <EmbassyFrontVisual />
                 }
                 visual={
-                  s.id === 'notary' ? <NotaryVisual /> : s.id === 'apostille' ? <ApostilleVisual /> : <EmbassyVisual />
+                  s.id === 'notary' ? <NotaryVisual /> : s.id === 'apostille' ? <ApostilleVisual /> : s.id === 'courier' ? <CourierVisual /> : <EmbassyVisual />
                 }
                 checker={
                   s.id === 'apostille' ? (
                     <CountryChecker mode="hague" datalistId="home-country-list-apostille" />
                   ) : s.id === 'embassy' ? (
                     <CountryChecker mode="non-hague" datalistId="home-country-list-embassy" />
+                  ) : s.id === 'courier' ? (
+                    <Link
+                      to="/courier-service"
+                      onClick={(e) => e.stopPropagation()}
+                      className="block rounded-full bg-[var(--wax)] px-4 py-2 text-center text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)]"
+                    >
+                      Get a courier quote
+                    </Link>
                   ) : null
                 }
               />

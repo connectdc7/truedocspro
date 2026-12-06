@@ -89,3 +89,18 @@ export function EmbassyVisual() {
     </svg>
   )
 }
+
+export function CourierVisual() {
+  return (
+    <svg viewBox="0 0 300 90" className="w-full" role="img" aria-label="Pickup to drop-off route">
+      <circle cx="40" cy="45" r="11" fill="#0F1B33" />
+      <text x="40" y="49" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="11" fill="#E4C766">A</text>
+      <path d="M58 45 H 238" stroke="#9A6B0F" strokeWidth="2.5" strokeDasharray="2,7" strokeLinecap="round" />
+      <circle cx="260" cy="45" r="11" fill="#0F1B33" />
+      <text x="260" y="49" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="11" fill="#E4C766">B</text>
+      <text x="40" y="76" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="9" fill="#5C6470">Pickup</text>
+      <text x="150" y="36" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="9" fill="#5C6470">tracked + logged</text>
+      <text x="260" y="76" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="9" fill="#5C6470">Drop-off</text>
+    </svg>
+  )
+}

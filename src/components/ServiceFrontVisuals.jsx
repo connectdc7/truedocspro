@@ -102,3 +102,34 @@ export function EmbassyFrontVisual() {
     </svg>
   )
 }
+
+export function CourierFrontVisual() {
+  return (
+    <svg viewBox="0 0 200 200" className="w-full h-full" role="img" aria-label="Courier route seal">
+      <defs>
+        <radialGradient id="cfNavy" cx="32%" cy="26%" r="80%">
+          <stop offset="0%" stopColor="#33456E" />
+          <stop offset="55%" stopColor="#182B4D" />
+          <stop offset="100%" stopColor="#0B1526" />
+        </radialGradient>
+        <linearGradient id="cfGold" x1="15%" y1="10%" x2="85%" y2="90%">
+          <stop offset="0%" stopColor="#F3E0A0" />
+          <stop offset="50%" stopColor="#C9A227" />
+          <stop offset="100%" stopColor="#6E5416" />
+        </linearGradient>
+      </defs>
+      <circle cx="100" cy="100" r="88" fill="url(#cfGold)" />
+      <circle cx="100" cy="100" r="78" fill="url(#cfNavy)" />
+      <circle cx="100" cy="100" r="68" fill="none" stroke="#C9A227" strokeWidth="1.5" opacity="0.9" />
+      {/* route */}
+      <path d="M58 128 C 78 70, 124 140, 142 76" fill="none" stroke="#E4C766" strokeWidth="3" strokeDasharray="2,7" strokeLinecap="round" />
+      {/* pickup pin */}
+      <circle cx="58" cy="128" r="9" fill="#E4C766" />
+      <circle cx="58" cy="128" r="3.5" fill="#182B4D" />
+      {/* drop-off pin */}
+      <path d="M142 54 a16 16 0 0 1 16 16 c0 12 -16 28 -16 28 s-16 -16 -16 -28 a16 16 0 0 1 16 -16z" fill="#E4C766" />
+      <circle cx="142" cy="70" r="5.5" fill="#182B4D" />
+      <text x="100" y="164" textAnchor="middle" fontFamily="Georgia, serif" fontWeight="700" fontSize="17" fill="#E4C766">COURIER</text>
+    </svg>
+  )
+}
