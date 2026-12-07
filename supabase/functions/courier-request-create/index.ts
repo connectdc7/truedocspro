@@ -14,7 +14,7 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
-const VIEWBOX = '-77.75,39.35,-76.65,38.50'
+const VIEWBOX = '-83.70,39.75,-75.00,36.50' // DC + Maryland + Virginia
 const UA = 'TrueDocPros-Courier/1.0 (info@truedocpros.com)'
 
 // US Census geocoder: free, no key, and made for server-side use (primary)
@@ -29,8 +29,8 @@ async function geocodeCensus(address: string) {
   if (!m) return null
   const lng = Number(m.coordinates.x)
   const lat = Number(m.coordinates.y)
-  const [w, n, e, s] = VIEWBOX.split(',').map(Number)
-  if (lng < w || lng > e || lat < s || lat > n) return null // outside the DC area
+  const state = String(m.addressComponents?.state ?? '').toUpperCase()
+  if (!['DC', 'MD', 'VA'].includes(state)) return null // outside DC, Maryland and Virginia
   return { lat, lng, label: String(m.matchedAddress) }
 }
 
@@ -163,10 +163,10 @@ Deno.serve(async (req) => {
     if (!rates) return json({ error: 'Courier pricing is not set up yet.' }, 500)
 
     const pickup = await geocode(pickup_address)
-    if (!pickup) return json({ error: 'We couldn’t find the pickup address in the DC area. Include the street number, street, city and state.' }, 400)
+    if (!pickup) return json({ error: 'We couldn’t find the pickup address in DC, Maryland or Virginia. Include the street number, street, city and state.' }, 400)
     await new Promise((r) => setTimeout(r, 1100))
     const dropoff = await geocode(dropoff_address)
-    if (!dropoff) return json({ error: 'We couldn’t find the drop-off address in the DC area. Include the street number, street, city and state.' }, 400)
+    if (!dropoff) return json({ error: 'We couldn’t find the drop-off address in DC, Maryland or Virginia. Include the street number, street, city and state.' }, 400)
 
     const miles = Math.round((await drivingMiles(pickup, dropoff)) * 10) / 10
     if (miles > Number(rates.max_miles)) {

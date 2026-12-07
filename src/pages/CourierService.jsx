@@ -211,7 +211,7 @@ export default function CourierService() {
           </div>
           <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6 text-sm text-[var(--ink)]">
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Coverage</p>
-            <p className="mt-2">Washington, DC and the surrounding Maryland and Northern Virginia area. Farther trips? <Link to="/contact" className="text-[var(--wax)] underline">Contact us</Link>.</p>
+            <p className="mt-2">Washington, DC, Maryland and Virginia. Farther trips? <Link to="/contact" className="text-[var(--wax)] underline">Contact us</Link>.</p>
           </div>
           {lastToken && (
             <Link to={`/track/${lastToken}`} className="block rounded-2xl border border-[var(--wax)]/40 p-5 text-sm text-[var(--wax)] hover:bg-[var(--wax)]/5">

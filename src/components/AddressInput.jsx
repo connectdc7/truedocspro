@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
-// Free address suggestions (Photon, built on OpenStreetMap), limited to the DC area.
-const BBOX = '-77.75,38.50,-76.65,39.35'
+// Free address suggestions (Photon, built on OpenStreetMap), limited to DC, Maryland and Virginia.
+const BBOX = '-83.70,36.50,-75.00,39.75'
 const STATES = {
   'District of Columbia': 'DC', Maryland: 'MD', Virginia: 'VA', 'West Virginia': 'WV', Delaware: 'DE', Pennsylvania: 'PA',
 }
@@ -43,7 +43,7 @@ export default function AddressInput({ value, onChange, className, placeholder, 
         const data = await res.json()
         const seen = new Set()
         const list = (data.features || [])
-          .filter((f) => f.properties?.countrycode === 'US')
+          .filter((f) => f.properties?.countrycode === 'US' && ['District of Columbia', 'Maryland', 'Virginia'].includes(f.properties?.state))
           .map((f) => label(f.properties))
           .filter((l) => l && !seen.has(l) && seen.add(l))
         setItems(list)
