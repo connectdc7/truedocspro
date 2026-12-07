@@ -48,11 +48,11 @@ async function geocode(address: string) {
   try {
     const r = await geocodeNominatim(address)
     if (r) return r
-  } catch (_) { failed = true }
+  } catch (e) { failed = true; console.error('geocode nominatim failed:', String(e)) }
   try {
     const r = await geocodePhoton(address)
     if (r) return r
-  } catch (_) { failed = true }
+  } catch (e) { failed = true; console.error('geocode photon failed:', String(e)) }
   if (failed) throw new Error('Address lookup is busy — please try again in a moment.')
   return null
 }
