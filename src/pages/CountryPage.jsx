@@ -70,7 +70,7 @@ export default function CountryPage() {
               If you’re unsure which documents qualify, <Link to="/contact" className="text-[var(--wax)] underline">ask us</Link> before you order.
             </p>
             <p className="mt-3 text-[var(--slate)]">
-              Need it picked up locally in the DC area? Try our <Link to="/courier-service" className="text-[var(--wax)] underline">courier service</Link>.
+              Need it picked up locally in DC, Maryland or Virginia? Try our <Link to="/courier-service" className="text-[var(--wax)] underline">courier service</Link>.
             </p>
           </div>
         </div>

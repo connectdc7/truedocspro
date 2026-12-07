@@ -44,18 +44,18 @@ const SERVICES = [
   {
     id: 'courier',
     name: 'Local courier',
-    desc: 'Pickup and delivery across the Washington, DC area.',
+    desc: 'Pickup and delivery across DC, Maryland and Virginia.',
     turnaround: 'same-day available',
     definition:
-      'Our courier picks up documents or small packages from any DC-area address and delivers them to another — to a client, an office, a Secretary of State, or an embassy. Get an instant price by distance, pay online, and track every step. You don\'t need a notary service to use it.',
+      'Our courier picks up documents or small packages from any address in DC, Maryland or Virginia and delivers them to another — to a client, an office, a Secretary of State, or an embassy. Get an instant price by distance, pay online, and track every step. You don\'t need a notary service to use it.',
   },
 ]
 
 export default function Home() {
   useDocumentHead({
-    title: 'Notary, Apostille & Embassy Legalization',
+    title: 'Notary, Apostille & Courier in DC, Maryland & Virginia',
     description:
-      'Submit notary, apostille, and embassy legalization documents securely online. Track every step and download certified copies from your portal.',
+      'Notary, online notary, apostille, embassy legalization and courier service for Washington, DC, Maryland and Virginia. Submit documents securely online and track every step.',
     path: '/',
   })
   return (
@@ -149,7 +149,7 @@ export default function Home() {
       <section className="border-y border-[var(--line)] bg-[var(--parchment-dim)]">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-16 md:grid-cols-[1.3fr_1fr]">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">New · Washington, DC area</p>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">New · DC, Maryland &amp; Virginia</p>
             <h2 className="font-display mt-3 text-3xl font-semibold text-[var(--ink)]">Need it picked up and delivered?</h2>
             <p className="mt-3 max-w-lg text-[var(--slate)]">
               Our local courier service moves documents and small packages across DC, Maryland, and Northern

@@ -40,6 +40,7 @@ const CourierService = lazy(() => import('./pages/CourierService'))
 const CourierTrack = lazy(() => import('./pages/CourierTrack'))
 const StaffCourierRequests = lazy(() => import('./pages/StaffCourierRequests'))
 const Courier = lazy(() => import('./pages/Courier'))
+const ServiceArea = lazy(() => import('./pages/ServiceArea'))
 const OnlineNotary = lazy(() => import('./pages/OnlineNotary'))
 const RonTrack = lazy(() => import('./pages/RonTrack'))
 const NotaryDashboard = lazy(() => import('./pages/NotaryDashboard'))
@@ -79,6 +80,7 @@ export default function App() {
         <Route path="/courier-service" element={<CourierService />} />
         <Route path="/track/:token" element={<CourierTrack />} />
         <Route path="/online-notary" element={<OnlineNotary />} />
+        <Route path="/areas/:slug" element={<ServiceArea />} />
         <Route path="/ron/:token" element={<RonTrack />} />
         <Route
           path="/notary"

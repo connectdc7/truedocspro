@@ -26,9 +26,9 @@ function initialForm() {
 
 export default function CourierService() {
   useDocumentHead({
-    title: 'Local Courier Service — Washington, DC Document & Package Delivery',
+    title: 'Document Courier in Washington, DC, Maryland & Virginia',
     description:
-      'Same-day courier for documents and small packages in the Washington, DC area. Get an instant quote by distance, pay online, and track your delivery.',
+      'Same-day courier for documents and small packages across Washington, DC, Maryland and Virginia. Get an instant quote by distance, pay online, and track your delivery.',
     path: '/courier-service',
   })
   const [form, setForm] = useState(initialForm)
@@ -95,7 +95,7 @@ export default function CourierService() {
   return (
     <Layout>
       <section className="border-b border-[var(--line)] px-6 py-16 text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Courier service · Washington, DC area</p>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Courier service · DC, Maryland &amp; Virginia</p>
         <h1 className="font-display mx-auto mt-3 max-w-2xl text-4xl font-semibold text-[var(--ink)]">
           Documents and packages, picked up and delivered locally.
         </h1>

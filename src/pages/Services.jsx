@@ -96,7 +96,7 @@ export default function Services() {
           <div>
             <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Local courier</h2>
             <p className="mt-2 font-mono text-sm text-[var(--brass)]">Instant quote by distance</p>
-            <p className="mt-1 font-mono text-xs text-[var(--slate)]">Washington, DC area · Rush option available</p>
+            <p className="mt-1 font-mono text-xs text-[var(--slate)]">DC, Maryland &amp; Virginia · Rush option available</p>
             <Link
               to="/courier-service"
               className="mt-6 inline-block rounded-full border border-[var(--ink)]/25 px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"

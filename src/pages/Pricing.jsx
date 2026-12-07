@@ -54,7 +54,7 @@ export default function Pricing() {
                 </tr>
               ))}
               <tr>
-                <th scope="row" className="px-5 py-3 font-medium">Local courier (DC area)</th>
+                <th scope="row" className="px-5 py-3 font-medium">Local courier (DC, MD &amp; VA)</th>
                 <td className="px-5 py-3" colSpan={4}>Instant quote by distance — <Link to="/courier-service" className="text-[var(--wax)] underline">get a price</Link></td>
               </tr>
             </tbody>

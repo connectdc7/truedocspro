@@ -6,7 +6,7 @@ import { SITE_INFO } from '../lib/siteInfo'
 export default function About() {
   useDocumentHead({
     title: 'About True Doc Pros',
-    description: 'True Doc Pros is a Washington, DC-area notary, apostille, embassy legalization and courier service built around transparency and tracking.',
+    description: 'True Doc Pros is a notary, apostille, embassy legalization and courier service for DC, Maryland and Virginia, built around transparency and tracking.',
     path: '/about',
   })
   const credentials = [SITE_INFO.notaryCommission, SITE_INFO.bonded, SITE_INFO.insurance].filter(Boolean)
@@ -46,7 +46,7 @@ export default function About() {
         <div className="space-y-5 text-[15px] leading-relaxed text-[var(--ink)]">
           <p>
             True Doc Pros handles notarization, apostilles and embassy legalization for individuals and businesses, and runs a
-            local courier service across the Washington, DC area.
+            local courier service across Washington, DC, Maryland and Virginia.
           </p>
           <p>
             Getting a document authenticated for use abroad is usually opaque: you send papers away and wait. We built the

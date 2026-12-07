@@ -29,6 +29,6 @@ export const FAQ = [
   },
   {
     q: 'Do you offer local delivery?',
-    a: 'Yes. Our courier service picks up and delivers documents and small packages across the Washington, DC area, with an instant price based on distance and step-by-step tracking.',
+    a: 'Yes. Our courier service picks up and delivers documents and small packages across Washington, DC, Maryland and Virginia, with an instant price based on distance and step-by-step tracking.',
   },
 ]

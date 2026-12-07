@@ -24,6 +24,9 @@ export default function Footer() {
             <li><Link to="/pricing" className="hover:text-[var(--wax)]">Pricing &amp; FAQ</Link></li>
             <li><Link to="/countries" className="hover:text-[var(--wax)]">By country</Link></li>
             <li><Link to="/blog" className="hover:text-[var(--wax)]">Blog &amp; updates</Link></li>
+            <li><Link to="/areas/washington-dc" className="hover:text-[var(--wax)]">Washington, DC</Link></li>
+            <li><Link to="/areas/maryland" className="hover:text-[var(--wax)]">Maryland</Link></li>
+            <li><Link to="/areas/virginia" className="hover:text-[var(--wax)]">Virginia</Link></li>
           </ul>
         </div>
         <div>
