@@ -69,10 +69,10 @@ export default function ServiceArea() {
   const others = AREAS.filter((a) => a.slug !== area.slug)
   const cards = [
     ['Notary', 'In-person and mobile notarization for signatures, acknowledgments and jurat certificates.', '/services#notary'],
-    ['Online notary', 'Sign by live video with a Maryland-commissioned remote notary. Book a time and pay online.', '/online-notary'],
+    ['Online notary', 'Sign by live video with a Maryland-commissioned remote notary. Book a time and pay online.', `/online-notary/${area.slug}`],
     ['Apostille', 'State and federal apostilles for use in Hague Convention countries.', '/services#apostille'],
-    ['Embassy legalization', 'Full-chain legalization for countries outside the Hague Convention.', '/services#embassy'],
-    ['Local courier', `Pickup and delivery across ${area.short} and the DC, Maryland and Virginia region.`, '/courier-service'],
+    ['Embassy legalization', 'Full-chain legalization for countries outside the Hague Convention.', `/embassy-legalization/${area.slug}`],
+    ['Local courier', `Same-day pickup and delivery across ${area.short} and the DC, Maryland and Virginia region.`, `/courier/${area.slug}`],
   ]
 
   return (

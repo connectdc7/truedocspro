@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import Turnstile from '../components/Turnstile'
 import useDocumentHead from '../lib/useDocumentHead'
+import useJsonLd from '../lib/jsonLd'
+import { COURIER_AREAS } from '../lib/courierAreas'
 import { supabase } from '../lib/supabaseClient'
 import AddressInput from '../components/AddressInput'
 import { usd, easternNow, addDays, windowsFor, fmtDay, MAX_DAYS_AHEAD } from '../lib/courier'
@@ -30,6 +32,16 @@ export default function CourierService() {
     description:
       'Same-day courier for documents and small packages across Washington, DC, Maryland and Virginia. Get an instant quote by distance, pay online, and track your delivery.',
     path: '/courier-service',
+  })
+  useJsonLd('courier-service', {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: 'Document and package courier',
+    serviceType: 'Courier service',
+    description: 'Same-day courier for documents and small packages across Washington, DC, Maryland and Northern Virginia, with instant pricing, online payment and tracking.',
+    url: 'https://truedocpros.com/courier-service',
+    provider: { '@type': 'ProfessionalService', name: 'True Doc Pros', url: 'https://truedocpros.com' },
+    areaServed: COURIER_AREAS.map((a) => ({ '@type': a.kind === 'city' ? 'City' : 'AdministrativeArea', name: a.name })),
   })
   const [form, setForm] = useState(initialForm)
   const [quote, setQuote] = useState(null)
@@ -212,6 +224,14 @@ export default function CourierService() {
           <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6 text-sm text-[var(--ink)]">
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Coverage</p>
             <p className="mt-2">Washington, DC, Maryland and Virginia. Farther trips? <Link to="/contact" className="text-[var(--wax)] underline">Contact us</Link>.</p>
+          </div>
+          <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6 text-sm text-[var(--ink)]">
+            <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Courier by area</p>
+            <ul className="mt-3 space-y-1.5">
+              {COURIER_AREAS.map((a) => (
+                <li key={a.slug}><Link to={`/courier/${a.slug}`} className="text-[var(--wax)] underline">Courier in {a.name}</Link></li>
+              ))}
+            </ul>
           </div>
           {lastToken && (
             <Link to={`/track/${lastToken}`} className="block rounded-2xl border border-[var(--wax)]/40 p-5 text-sm text-[var(--wax)] hover:bg-[var(--wax)]/5">
