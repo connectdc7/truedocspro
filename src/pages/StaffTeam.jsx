@@ -333,7 +333,7 @@ export default function StaffTeam() {
             {couriers.length === 0 && <p className="text-sm text-[var(--slate)]">No couriers yet.</p>}
             {couriers.map((c) => (
               <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--line)] bg-white/60 px-4 py-2.5 text-sm">
-                <span>{c.full_name ? `${c.full_name} · ` : ''}{c.email}</span>
+                <Link to={`/staff/team/${c.id}`} className="text-[var(--ink)] hover:text-[var(--wax)] hover:underline">{c.full_name ? `${c.full_name} · ` : ''}{c.email}</Link>
                 <button type="button" onClick={() => removeCourier(c.id)} className="text-xs text-[var(--wax)] underline">Remove</button>
               </div>
             ))}
@@ -369,7 +369,7 @@ export default function StaffTeam() {
             {notaries.length === 0 && <p className="text-sm text-[var(--slate)]">No online notary yet.</p>}
             {notaries.map((c) => (
               <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--line)] bg-white/60 px-4 py-2.5 text-sm">
-                <span>{c.full_name ? `${c.full_name} · ` : ''}{c.email}</span>
+                <Link to={`/staff/team/${c.id}`} className="text-[var(--ink)] hover:text-[var(--wax)] hover:underline">{c.full_name ? `${c.full_name} · ` : ''}{c.email}</Link>
                 <button type="button" onClick={() => removeNotary(c.id)} className="text-xs text-[var(--wax)] underline">Remove</button>
               </div>
             ))}
@@ -401,7 +401,7 @@ export default function StaffTeam() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-medium text-[var(--ink)]">
-                      {p.email} {isSelf && <span className="font-mono text-xs text-[var(--slate)]">(you)</span>}
+                      <Link to={`/staff/team/${p.id}`} className="hover:text-[var(--wax)] hover:underline">{p.email}</Link> {isSelf && <span className="font-mono text-xs text-[var(--slate)]">(you)</span>}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
