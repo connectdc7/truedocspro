@@ -7,7 +7,7 @@ const DETAIL = [
   {
     id: 'notary',
     name: 'Notary',
-    price: 'From $25 / document',
+    price: 'From $30 / document',
     expedited: 'Expedited (at least 1 business day): +$15',
     desc: 'A licensed notary public witnesses your signature and verifies your identity — in person at a partner location or remotely online, depending on your state.',
     good: ['Powers of attorney', 'Affidavits', 'Loan and property documents', 'Consent letters'],
@@ -34,7 +34,7 @@ export default function Services() {
   useDocumentHead({
     title: 'Services & Pricing — Notary, Online Notary, Apostille, Courier',
     description:
-      'Notary from $25, apostille from $85, embassy legalization from $150, plus online notary by live video and local courier across DC, Maryland and Virginia. See pricing and turnaround times.',
+      'Notary from $30, apostille from $85, embassy legalization from $150, plus online notary by live video and local courier across DC, Maryland and Virginia. See pricing and turnaround times.',
     path: '/services',
   })
   return (

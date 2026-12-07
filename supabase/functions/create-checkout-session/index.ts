@@ -8,7 +8,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 import Stripe from 'npm:stripe@17'
 
 const PRICE_CENTS: Record<string, number> = {
-  notary: 2500,
+  notary: 3000,
   apostille: 8500,
   embassy: 15000,
 }

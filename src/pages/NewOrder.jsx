@@ -8,7 +8,7 @@ import LegalizationPath from '../components/LegalizationPath'
 import { checkUpload } from '../lib/uploadCheck'
 
 const SERVICES = [
-  { value: 'notary', label: 'Notary', price: 25, expedite: 15, standardTurnaround: '2–3 business days', expeditedTurnaround: 'At least 1 business day' },
+  { value: 'notary', label: 'Notary', price: 30, expedite: 15, standardTurnaround: '2–3 business days', expeditedTurnaround: 'At least 1 business day' },
   { value: 'apostille', label: 'Apostille', price: 85, expedite: 40, standardTurnaround: '3–7 business days', expeditedTurnaround: '1–2 business days' },
   { value: 'embassy', label: 'Embassy legalization', price: 150, expedite: 75, standardTurnaround: '4–6 weeks', expeditedTurnaround: '2–4 weeks' },
 ]

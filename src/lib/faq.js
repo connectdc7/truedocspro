@@ -13,7 +13,7 @@ export const FAQ = [
   },
   {
     q: 'What does it cost?',
-    a: 'Our service fees are $25 for notary, $85 for apostille and $150 for embassy legalization, per document. Government fees (state, State Department, embassy) and shipping are passed through at cost and shown before you pay. The guide gives an itemized price for your case.',
+    a: 'Our service fees are $30 for notary, $85 for apostille and $150 for embassy legalization, per document. Government fees (state, State Department, embassy) and shipping are passed through at cost and shown before you pay. The guide gives an itemized price for your case.',
   },
   {
     q: 'Do I have to send the original document?',

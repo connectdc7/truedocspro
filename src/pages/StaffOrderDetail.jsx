@@ -10,7 +10,7 @@ import { checkUpload } from '../lib/uploadCheck'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
 const SERVICES = [
-  { value: 'notary', label: 'Notary', price: 25, expedite: 15 },
+  { value: 'notary', label: 'Notary', price: 30, expedite: 15 },
   { value: 'apostille', label: 'Apostille', price: 85, expedite: 40 },
   { value: 'embassy', label: 'Embassy legalization', price: 150, expedite: 75 },
 ]
