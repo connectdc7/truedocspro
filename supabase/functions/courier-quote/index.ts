@@ -19,15 +19,42 @@ const json = (body: unknown, status = 200) =>
 const VIEWBOX = '-77.75,39.35,-76.65,38.50'
 const UA = 'TrueDocPros-Courier/1.0 (info@truedocpros.com)'
 
-async function geocode(address: string) {
+async function geocodeNominatim(address: string) {
   const url =
     'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&bounded=1' +
     `&viewbox=${VIEWBOX}&q=${encodeURIComponent(address)}`
   const res = await fetch(url, { headers: { 'User-Agent': UA } })
-  if (!res.ok) throw new Error('Address lookup is busy — please try again in a moment.')
+  if (!res.ok) throw new Error(`nominatim ${res.status}`)
   const data = await res.json()
   if (!Array.isArray(data) || data.length === 0) return null
   return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), label: String(data[0].display_name) }
+}
+
+// Backup geocoder (Photon) in case the public Nominatim server is busy or blocks us
+async function geocodePhoton(address: string) {
+  const [w, n, e, s] = VIEWBOX.split(',')
+  const url = `https://photon.komoot.io/api/?limit=1&bbox=${w},${s},${e},${n}&q=${encodeURIComponent(address)}`
+  const res = await fetch(url, { headers: { 'User-Agent': UA } })
+  if (!res.ok) throw new Error(`photon ${res.status}`)
+  const data = await res.json()
+  const f = data?.features?.[0]
+  if (!f) return null
+  const [lng, lat] = f.geometry.coordinates
+  return { lat, lng, label: [f.properties?.name, f.properties?.street, f.properties?.city].filter(Boolean).join(', ') }
+}
+
+async function geocode(address: string) {
+  let failed = false
+  try {
+    const r = await geocodeNominatim(address)
+    if (r) return r
+  } catch (_) { failed = true }
+  try {
+    const r = await geocodePhoton(address)
+    if (r) return r
+  } catch (_) { failed = true }
+  if (failed) throw new Error('Address lookup is busy — please try again in a moment.')
+  return null
 }
 
 function haversineMiles(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
