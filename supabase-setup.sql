@@ -1380,7 +1380,7 @@ $$ language sql security definer stable;
 
 create table if not exists ron_settings (
   id integer primary key default 1 check (id = 1),
-  notary_fee_cents integer not null default 2500 check (notary_fee_cents >= 0),
+  notary_fee_cents integer not null default 3000 check (notary_fee_cents >= 0),
   service_fee_cents integer not null default 0 check (service_fee_cents >= 0),
   max_notary_fee_cents integer not null default 3000,
   min_notice_minutes integer not null default 120 check (min_notice_minutes >= 0),
