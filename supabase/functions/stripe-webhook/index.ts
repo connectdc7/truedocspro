@@ -67,6 +67,44 @@ async function sendBookingEmails(admin: any, id: string) {
     <p><a href="${siteUrl}/staff/courier-requests">Assign a courier</a></p>`)
 }
 
+// If the business has exactly one courier, a paid request is offered to them
+// automatically. With several couriers it stays on the board for manual dispatch.
+async function autoOfferCourier(admin: any, id: string) {
+  const { data: r } = await admin.from('courier_requests').select('*').eq('id', id).maybeSingle()
+  if (!r || r.status !== 'paid') return
+  const { data: existing } = await admin.from('courier_jobs').select('id').eq('request_id', id).in('status', ['offered', 'assigned', 'en_route', 'picked_up']).limit(1)
+  if (existing && existing.length > 0) return
+  const { data: couriers } = await admin.from('profiles').select('id, full_name').eq('is_courier', true)
+  if (!couriers || couriers.length !== 1) return
+  const c = couriers[0]
+  const { error } = await admin.from('courier_jobs').insert({
+    request_id: id,
+    courier_id: c.id,
+    job_type: 'courier_run',
+    location_name: r.contact_name,
+    address: r.pickup_address,
+    contact_name: r.contact_name,
+    contact_phone: r.contact_phone,
+    dropoff_address: r.dropoff_address,
+    dropoff_contact_name: r.dropoff_contact_name,
+    dropoff_contact_phone: r.dropoff_contact_phone,
+    instructions: [r.rush ? 'RUSH' : null, r.notes].filter(Boolean).join(' — ') || null,
+    status: 'offered',
+  })
+  if (error) { console.error('auto offer failed', error.message); return }
+  const { data: cu } = await admin.auth.admin.getUserById(c.id)
+  const to = cu?.user?.email
+  if (!to) return
+  const siteUrl = Deno.env.get('SITE_URL') || 'https://truedocpros.com'
+  const when = whenText(r)
+  await sendEmail(to, 'New courier job offer', `
+    <h2 style="font-family:Georgia,serif;">New job offer</h2>
+    <p>Hi ${esc((c.full_name || '').split(' ')[0] || 'there')}, a new courier job just came in. Open your courier page to accept or decline it.</p>
+    ${when ? `<p><strong>Pickup time:</strong> ${esc(when)}${r.rush ? ' — RUSH' : ''}</p>` : ''}
+    <p><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/><strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
+    <p><a href="${siteUrl}/courier" style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">View the offer</a></p>`)
+}
+
 // ---- Online notary booking emails ----
 const ronWhen = (iso: string) =>
   new Date(iso).toLocaleString('en-US', {
@@ -165,6 +203,7 @@ Deno.serve(async (req) => {
         .eq('status', 'pending_payment')
       // Email the customer and you right away, even if they close the tab after paying
       try { await sendBookingEmails(supabaseAdmin, courierRequestId) } catch (e) { console.error('courier email failed', e) }
+      try { await autoOfferCourier(supabaseAdmin, courierRequestId) } catch (e) { console.error('courier auto-offer failed', e) }
     }
 
     const ronRequestId = session.metadata?.ron_request_id
