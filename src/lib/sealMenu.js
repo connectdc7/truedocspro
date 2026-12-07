@@ -1,4 +1,4 @@
-export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier }) {
+export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier, isNotary }) {
   // Admin courier dispatch
   if (pathname === '/staff/courier-requests') {
     return {
@@ -6,6 +6,16 @@ export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier }) {
       items: [
         { to: '/staff', label: '← Staff dashboard' },
         { to: '/staff/team', label: 'Team Members (add couriers)' },
+      ],
+    }
+  }
+  // Online notary dashboard
+  if (pathname === '/notary') {
+    return {
+      section: 'Online notary',
+      items: [
+        { to: '/online-notary', label: 'Public booking page' },
+        { to: '/portal', label: 'My documents' },
       ],
     }
   }
@@ -128,6 +138,7 @@ export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier }) {
     const items = [{ to: '/portal/new', label: '+ Submit a document' }]
     if (isStaff) items.push({ to: '/staff', label: 'Staff dashboard' })
     if (isCourier) items.push({ to: '/courier', label: 'Courier jobs' })
+    if (isNotary || isAdmin) items.push({ to: '/notary', label: 'Online notary dashboard' })
     items.push({ to: '/app', label: 'Get the app' }, { to: '/blog', label: 'Blog & updates' })
     return { section: 'Your documents', items }
   }
@@ -146,10 +157,12 @@ export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier }) {
   const items = [
     { to: '/portal/new', label: 'Submit a document' },
     { to: '/courier-service', label: 'Courier service' },
+    { to: '/online-notary', label: 'Online notary' },
     { to: '/portal', label: 'My documents' },
   ]
   if (isStaff) items.push({ to: '/staff', label: 'Staff dashboard' })
   if (isCourier) items.push({ to: '/courier', label: 'Courier jobs' })
+  if (isNotary || isAdmin) items.push({ to: '/notary', label: 'Online notary dashboard' })
   items.push({ to: '/app', label: 'Get the app' }, { to: '/blog', label: 'Blog & updates' })
   return { section: 'Quick links', items }
 }

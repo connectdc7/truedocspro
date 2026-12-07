@@ -1359,3 +1359,292 @@ where id = 'courier-proof';
 -- admin-only. Regular staff (is_staff = true, is_admin = false)
 -- only ever see orders assigned to them; admins see everything.
 -- ============================================================
+
+
+-- =====================================================================
+-- Online notary (RON): notary role, settings, availability, requests, payouts
+-- Customers book and pay on the site; the notary then runs the session in
+-- their own remote-notarization platform (e.g. Proof) via an EasyLink.
+-- All public access goes through edge functions (service role); the
+-- notary and admins use the RPCs/policies below.
+-- =====================================================================
+alter table profiles add column if not exists is_notary boolean not null default false;
+
+create or replace function is_notary()
+returns boolean as $$
+  select coalesce(
+    (select p.is_notary from public.profiles p where p.id = auth.uid()),
+    false
+  );
+$$ language sql security definer stable;
+
+create table if not exists ron_settings (
+  id integer primary key default 1 check (id = 1),
+  notary_fee_cents integer not null default 2500 check (notary_fee_cents >= 0),
+  service_fee_cents integer not null default 0 check (service_fee_cents >= 0),
+  max_notary_fee_cents integer not null default 3000,
+  min_notice_minutes integer not null default 120 check (min_notice_minutes >= 0),
+  max_days_ahead integer not null default 14 check (max_days_ahead between 1 and 60),
+  slot_minutes integer not null default 30 check (slot_minutes in (15, 20, 30, 45, 60)),
+  accepting_bookings boolean not null default false,
+  easylink_href text not null default 'https://proof.com',
+  easylink_api_key text,
+  easylink_host text not null default 'proof.com',
+  updated_at timestamptz not null default now()
+);
+insert into ron_settings (id) values (1) on conflict (id) do nothing;
+alter table ron_settings enable row level security;
+drop policy if exists "Admins manage RON settings" on ron_settings;
+create policy "Admins manage RON settings" on ron_settings for all using (is_admin()) with check (is_admin());
+
+create table if not exists ron_profile (
+  id integer primary key default 1 check (id = 1),
+  notary_user_id uuid references profiles(id) on delete set null,
+  display_name text,
+  bio text,
+  commission_number text,
+  commission_expires date,
+  remote_registered boolean not null default false,
+  platform text not null default 'Proof',
+  updated_at timestamptz not null default now()
+);
+insert into ron_profile (id) values (1) on conflict (id) do nothing;
+alter table ron_profile enable row level security;
+drop policy if exists "Admins manage RON profile" on ron_profile;
+create policy "Admins manage RON profile" on ron_profile for all using (is_admin()) with check (is_admin());
+
+create table if not exists ron_availability (
+  id uuid primary key default gen_random_uuid(),
+  day_of_week smallint not null check (day_of_week between 0 and 6),
+  start_time time not null,
+  end_time time not null,
+  created_at timestamptz not null default now(),
+  check (end_time > start_time)
+);
+alter table ron_availability enable row level security;
+drop policy if exists "Notary manages availability" on ron_availability;
+create policy "Notary manages availability" on ron_availability for all
+  using (is_notary() or is_admin()) with check (is_notary() or is_admin());
+
+create table if not exists ron_blackouts (
+  id uuid primary key default gen_random_uuid(),
+  day date not null unique,
+  note text,
+  created_at timestamptz not null default now()
+);
+alter table ron_blackouts enable row level security;
+drop policy if exists "Notary manages blackouts" on ron_blackouts;
+create policy "Notary manages blackouts" on ron_blackouts for all
+  using (is_notary() or is_admin()) with check (is_notary() or is_admin());
+
+create table if not exists ron_requests (
+  id uuid primary key default gen_random_uuid(),
+  tracking_token text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  contact_name text not null,
+  contact_email text not null,
+  contact_phone text,
+  document_description text not null,
+  signer_count integer not null default 1 check (signer_count between 1 and 10),
+  notes text,
+  slot_start timestamptz not null,
+  slot_minutes integer not null default 30,
+  notary_fee_cents integer not null default 0,
+  service_fee_cents integer not null default 0,
+  amount_cents integer not null default 0,
+  status text not null default 'pending_payment'
+    check (status in ('pending_payment', 'booked', 'completed', 'no_show', 'cancelled', 'expired')),
+  stripe_checkout_session_id text,
+  stripe_payment_intent_id text,
+  paid_at timestamptz,
+  confirmation_sent boolean not null default false,
+  completed_at timestamptz,
+  cancelled_at timestamptz,
+  cancel_reason text,
+  refunded_at timestamptz,
+  notary_notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+-- One live booking per time slot (pending holds are released by the functions after 35 minutes)
+create unique index if not exists ron_requests_slot_unique
+  on ron_requests (slot_start) where status in ('pending_payment', 'booked');
+create index if not exists ron_requests_slot_idx on ron_requests (slot_start);
+alter table ron_requests enable row level security;
+drop policy if exists "Notary and admins read RON requests" on ron_requests;
+create policy "Notary and admins read RON requests" on ron_requests for select
+  using (is_notary() or is_admin());
+
+create table if not exists ron_payouts (
+  id uuid primary key default gen_random_uuid(),
+  amount_cents integer not null check (amount_cents > 0),
+  paid_on date not null default current_date,
+  note text,
+  created_by uuid references profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table ron_payouts enable row level security;
+drop policy if exists "Notary and admins read payouts" on ron_payouts;
+create policy "Notary and admins read payouts" on ron_payouts for select
+  using (is_notary() or is_admin());
+drop policy if exists "Admins record payouts" on ron_payouts;
+create policy "Admins record payouts" on ron_payouts for insert with check (is_admin());
+drop policy if exists "Admins delete payouts" on ron_payouts;
+create policy "Admins delete payouts" on ron_payouts for delete using (is_admin());
+
+-- Open booking slots (Eastern time). Called by the edge functions only.
+create or replace function ron_open_slots()
+returns table (slot_start timestamptz) as $$
+declare
+  s public.ron_settings%rowtype;
+begin
+  select * into s from public.ron_settings where id = 1;
+  return query
+    with days as (
+      select d::date as day
+      from generate_series(
+        (now() at time zone 'America/New_York')::date,
+        (now() at time zone 'America/New_York')::date + s.max_days_ahead,
+        interval '1 day'
+      ) d
+    ),
+    windows as (
+      select days.day, a.start_time, a.end_time
+      from days
+      join public.ron_availability a on a.day_of_week = extract(dow from days.day)::int
+      where not exists (select 1 from public.ron_blackouts b where b.day = days.day)
+    ),
+    slots as (
+      select ((w.day + w.start_time) + (n * s.slot_minutes) * interval '1 minute') at time zone 'America/New_York' as st
+      from windows w,
+      lateral generate_series(
+        0,
+        greatest((extract(epoch from (w.end_time - w.start_time)) / 60)::int / s.slot_minutes - 1, -1)
+      ) n
+    )
+    select slots.st
+    from slots
+    where slots.st >= now() + (s.min_notice_minutes * interval '1 minute')
+      and not exists (
+        select 1 from public.ron_requests r
+        where r.slot_start = slots.st
+          and (r.status = 'booked'
+               or (r.status = 'pending_payment' and r.created_at > now() - interval '35 minutes'))
+      )
+    order by slots.st;
+end;
+$$ language plpgsql security definer;
+revoke execute on function ron_open_slots() from public, anon, authenticated;
+grant execute on function ron_open_slots() to service_role;
+
+-- Settings: the notary/admin read everything (incl. the EasyLink key) and may edit
+-- fees and the link; the fee cap itself can only be changed by an admin.
+create or replace function ron_get_settings()
+returns public.ron_settings as $$
+declare s public.ron_settings%rowtype;
+begin
+  if not (is_notary() or is_admin()) then raise exception 'Not allowed'; end if;
+  select * into s from public.ron_settings where id = 1;
+  return s;
+end;
+$$ language plpgsql security definer;
+grant execute on function ron_get_settings() to authenticated;
+
+create or replace function ron_save_settings(
+  p_notary_fee_cents integer, p_service_fee_cents integer, p_min_notice_minutes integer,
+  p_max_days_ahead integer, p_slot_minutes integer, p_accepting boolean,
+  p_href text, p_api_key text, p_host text
+) returns void as $$
+declare cap integer;
+begin
+  if not (is_notary() or is_admin()) then raise exception 'Not allowed'; end if;
+  select max_notary_fee_cents into cap from public.ron_settings where id = 1;
+  if p_notary_fee_cents > cap then
+    raise exception 'The notary fee cannot exceed the cap of % cents. An admin can change the cap.', cap;
+  end if;
+  if p_accepting and (coalesce(trim(p_api_key), '') = '' or coalesce(trim(p_href), '') = '') then
+    raise exception 'Add the EasyLink details before opening bookings.';
+  end if;
+  update public.ron_settings set
+    notary_fee_cents = p_notary_fee_cents,
+    service_fee_cents = p_service_fee_cents,
+    min_notice_minutes = p_min_notice_minutes,
+    max_days_ahead = p_max_days_ahead,
+    slot_minutes = p_slot_minutes,
+    accepting_bookings = p_accepting,
+    easylink_href = coalesce(nullif(trim(p_href), ''), 'https://proof.com'),
+    easylink_api_key = nullif(trim(p_api_key), ''),
+    easylink_host = coalesce(nullif(trim(p_host), ''), 'proof.com'),
+    updated_at = now()
+  where id = 1;
+end;
+$$ language plpgsql security definer;
+grant execute on function ron_save_settings(integer, integer, integer, integer, integer, boolean, text, text, text) to authenticated;
+
+create or replace function ron_get_profile()
+returns public.ron_profile as $$
+declare p public.ron_profile%rowtype;
+begin
+  if not (is_notary() or is_admin()) then raise exception 'Not allowed'; end if;
+  select * into p from public.ron_profile where id = 1;
+  return p;
+end;
+$$ language plpgsql security definer;
+grant execute on function ron_get_profile() to authenticated;
+
+create or replace function ron_save_profile(
+  p_display_name text, p_bio text, p_commission_number text,
+  p_commission_expires date, p_remote_registered boolean, p_platform text
+) returns void as $$
+begin
+  if not (is_notary() or is_admin()) then raise exception 'Not allowed'; end if;
+  update public.ron_profile set
+    notary_user_id = case when is_notary() then auth.uid() else notary_user_id end,
+    display_name = nullif(trim(p_display_name), ''),
+    bio = nullif(trim(p_bio), ''),
+    commission_number = nullif(trim(p_commission_number), ''),
+    commission_expires = p_commission_expires,
+    remote_registered = coalesce(p_remote_registered, false),
+    platform = coalesce(nullif(trim(p_platform), ''), 'Proof'),
+    updated_at = now()
+  where id = 1;
+end;
+$$ language plpgsql security definer;
+grant execute on function ron_save_profile(text, text, text, date, boolean, text) to authenticated;
+
+-- Notary/admin: mark a booked session completed or a no-show, and save notes.
+create or replace function ron_update_request(p_id uuid, p_status text default null, p_notes text default null)
+returns void as $$
+declare r public.ron_requests%rowtype;
+begin
+  if not (is_notary() or is_admin()) then raise exception 'Not allowed'; end if;
+  select * into r from public.ron_requests where id = p_id for update;
+  if not found then raise exception 'Request not found'; end if;
+  if p_status is not null then
+    if p_status not in ('completed', 'no_show', 'booked') then raise exception 'Invalid status'; end if;
+    if r.status not in ('booked', 'completed', 'no_show') then raise exception 'This request is not an active booking'; end if;
+    update public.ron_requests set
+      status = p_status,
+      completed_at = case when p_status = 'completed' then now() else null end,
+      updated_at = now()
+    where id = p_id;
+  end if;
+  if p_notes is not null then
+    update public.ron_requests set notary_notes = nullif(trim(p_notes), ''), updated_at = now() where id = p_id;
+  end if;
+end;
+$$ language plpgsql security definer;
+grant execute on function ron_update_request(uuid, text, text) to authenticated;
+
+-- Earnings summary (what the notary has earned vs. what you have paid out)
+create or replace function ron_earnings()
+returns table (completed_count bigint, notary_fees_cents bigint, service_fees_cents bigint, paid_out_cents bigint, balance_cents bigint) as $$
+declare nf bigint; sf bigint; cnt bigint; po bigint;
+begin
+  if not (is_notary() or is_admin()) then raise exception 'Not allowed'; end if;
+  select count(*), coalesce(sum(notary_fee_cents), 0), coalesce(sum(service_fee_cents), 0)
+    into cnt, nf, sf from public.ron_requests where status = 'completed';
+  select coalesce(sum(amount_cents), 0) into po from public.ron_payouts;
+  return query select cnt, nf, sf, po, nf - po;
+end;
+$$ language plpgsql security definer;
+grant execute on function ron_earnings() to authenticated;

@@ -67,6 +67,46 @@ async function sendBookingEmails(admin: any, id: string) {
     <p><a href="${siteUrl}/staff/courier-requests">Assign a courier</a></p>`)
 }
 
+// ---- Online notary booking emails ----
+const ronWhen = (iso: string) =>
+  new Date(iso).toLocaleString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York',
+  }) + ' ET'
+
+// Sends the booking confirmation to the customer and an alert to the notary and you,
+// exactly once (whichever function flips confirmation_sent first does the sending).
+async function sendRonBookingEmails(admin: any, id: string) {
+  const { data: r } = await admin.from('ron_requests').select('*').eq('id', id).maybeSingle()
+  if (!r || r.status !== 'booked' || r.confirmation_sent) return
+  const { data: claimed } = await admin
+    .from('ron_requests').update({ confirmation_sent: true }).eq('id', r.id).eq('confirmation_sent', false).select('id')
+  if (!claimed || claimed.length === 0) return
+  const siteUrl = Deno.env.get('SITE_URL') || 'https://truedocpros.com'
+  const link = `${siteUrl}/ron/${r.tracking_token}`
+  const price = `$${(r.amount_cents / 100).toFixed(2)}`
+  const when = ronWhen(r.slot_start)
+
+  await sendEmail(r.contact_email, `Your online notary appointment — ${when}`, `
+    <h2 style="font-family:Georgia,serif;">You're booked</h2>
+    <p>Hi ${esc(r.contact_name.split(' ')[0])}, we received your payment of <strong>${price}</strong>.</p>
+    <p><strong>Appointment:</strong> ${esc(when)}<br/><strong>Document:</strong> ${esc(r.document_description)}</p>
+    <p>At your appointment time, open your private page and click <strong>Start your notarization</strong>. Have ready:</p>
+    <ul style="line-height:1.7;"><li>A valid government-issued photo ID for every signer</li><li>A computer or phone with a camera, microphone and internet</li><li>Your document as a PDF or clear photo</li></ul>
+    <p><a href="${link}" style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">Open my appointment</a></p>
+    <p style="font-size:12px;color:#57616F;">Do not sign the document ahead of time. You will sign it during the video session.</p>`)
+
+  const { data: notaries } = await admin.from('profiles').select('email').eq('is_notary', true)
+  const to = new Set<string>([Deno.env.get('ADMIN_NOTIFY_EMAIL') || 'info@truedocpros.com'])
+  for (const n of notaries ?? []) if (n.email) to.add(n.email)
+  for (const addr of to) {
+    await sendEmail(addr, `New online notary booking — ${when}`, `
+      <h2 style="font-family:Georgia,serif;">New online notary booking</h2>
+      <p><strong>${esc(when)}</strong> · ${price} · ${r.signer_count} signer${r.signer_count === 1 ? '' : 's'}</p>
+      <p>${esc(r.contact_name)} (${esc(r.contact_email)}${r.contact_phone ? ', ' + esc(r.contact_phone) : ''})<br/><strong>Document:</strong> ${esc(r.document_description)}${r.notes ? '<br/><strong>Notes:</strong> ' + esc(r.notes) : ''}</p>
+      <p><a href="${siteUrl}/notary" style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">Open the notary dashboard</a></p>`)
+  }
+}
+
 Deno.serve(async (req) => {
   const signature = req.headers.get('Stripe-Signature')
   const body = await req.text()
@@ -125,6 +165,31 @@ Deno.serve(async (req) => {
         .eq('status', 'pending_payment')
       // Email the customer and you right away, even if they close the tab after paying
       try { await sendBookingEmails(supabaseAdmin, courierRequestId) } catch (e) { console.error('courier email failed', e) }
+    }
+
+    const ronRequestId = session.metadata?.ron_request_id
+    if (ronRequestId) {
+      const pi = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id
+      const { error: ronErr } = await supabaseAdmin
+        .from('ron_requests')
+        .update({
+          status: 'booked',
+          paid_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          ...(pi ? { stripe_payment_intent_id: pi } : {}),
+        })
+        .eq('id', ronRequestId)
+        .in('status', ['pending_payment', 'expired'])
+      if (ronErr) {
+        // Paid, but the time slot was taken meanwhile: tell you so you can refund or rebook
+        console.error('ron booking conflict', ronErr)
+        await sendEmail(Deno.env.get('ADMIN_NOTIFY_EMAIL') || 'info@truedocpros.com', 'ACTION NEEDED: paid online notary booking conflict', `
+          <h2 style="font-family:Georgia,serif;">Booking conflict</h2>
+          <p>A customer paid for an online notary appointment, but the time slot was already taken. Please refund or reschedule them.</p>
+          <p>Booking id: ${esc(ronRequestId)}<br/>Stripe session: ${esc(session.id)}</p>`)
+      } else {
+        try { await sendRonBookingEmails(supabaseAdmin, ronRequestId) } catch (e) { console.error('ron email failed', e) }
+      }
     }
 
     if (feeIds.length > 0) {

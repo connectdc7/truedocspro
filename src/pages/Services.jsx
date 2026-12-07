@@ -74,6 +74,24 @@ export default function Services() {
             </div>
           </div>
         ))}
+        <div id="online-notary" className="grid gap-8 pt-2 md:grid-cols-[1fr_1.4fr]">
+          <div>
+            <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Online notary</h2>
+            <p className="mt-2 font-mono text-sm text-[var(--brass)]">Remote notarization over live video</p>
+            <p className="mt-1 font-mono text-xs text-[var(--slate)]">Maryland-commissioned notary · Pay online, pick a time</p>
+            <Link
+              to="/online-notary"
+              className="mt-6 inline-block rounded-full border border-[var(--ink)]/25 px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
+            >
+              Book an online notary
+            </Link>
+          </div>
+          <p className="text-[15px] leading-relaxed text-[var(--slate)]">
+            Can’t make it in person? Choose a time, pay securely online, and meet our notary on a live video session
+            to verify your ID and sign. Acceptance of remote notarizations depends on the document and who receives it,
+            so check with them first.
+          </p>
+        </div>
         <div id="courier" className="grid gap-8 pt-2 md:grid-cols-[1fr_1.4fr]">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Local courier</h2>

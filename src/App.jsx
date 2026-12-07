@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import StaffRoute from './components/StaffRoute'
 import AdminRoute from './components/AdminRoute'
 import CourierRoute from './components/CourierRoute'
+import NotaryRoute from './components/NotaryRoute'
 
 // Lazy-loaded: everything behind a login wall. Keeping these out of the
 // main bundle means public marketing pages (the ones search engines and
@@ -39,6 +40,9 @@ const CourierService = lazy(() => import('./pages/CourierService'))
 const CourierTrack = lazy(() => import('./pages/CourierTrack'))
 const StaffCourierRequests = lazy(() => import('./pages/StaffCourierRequests'))
 const Courier = lazy(() => import('./pages/Courier'))
+const OnlineNotary = lazy(() => import('./pages/OnlineNotary'))
+const RonTrack = lazy(() => import('./pages/RonTrack'))
+const NotaryDashboard = lazy(() => import('./pages/NotaryDashboard'))
 const StaffTeam = lazy(() => import('./pages/StaffTeam'))
 const StaffEmbassyFees = lazy(() => import('./pages/StaffEmbassyFees'))
 const StaffSosFees = lazy(() => import('./pages/StaffSosFees'))
@@ -73,6 +77,16 @@ export default function App() {
         <Route path="/countries/:slug" element={<CountryPage />} />
         <Route path="/courier-service" element={<CourierService />} />
         <Route path="/track/:token" element={<CourierTrack />} />
+        <Route path="/online-notary" element={<OnlineNotary />} />
+        <Route path="/ron/:token" element={<RonTrack />} />
+        <Route
+          path="/notary"
+          element={
+            <NotaryRoute>
+              <NotaryDashboard />
+            </NotaryRoute>
+          }
+        />
         <Route
           path="/staff/courier-requests"
           element={

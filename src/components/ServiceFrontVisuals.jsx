@@ -133,3 +133,29 @@ export function CourierFrontVisual() {
     </svg>
   )
 }
+
+export function OnlineNotaryFrontVisual() {
+  return (
+    <svg viewBox="0 0 200 200" className="w-full h-full" role="img" aria-label="Online notary seal">
+      <defs>
+        <radialGradient id="onNavy" cx="32%" cy="26%" r="80%">
+          <stop offset="0%" stopColor="#3F68AD" />
+          <stop offset="55%" stopColor="#0B2E6B" />
+          <stop offset="100%" stopColor="#081F4A" />
+        </radialGradient>
+        <linearGradient id="onGold" x1="15%" y1="10%" x2="85%" y2="90%">
+          <stop offset="0%" stopColor="#F3E0A0" />
+          <stop offset="50%" stopColor="#C9A227" />
+          <stop offset="100%" stopColor="#6E5416" />
+        </linearGradient>
+      </defs>
+      <circle cx="100" cy="100" r="88" fill="url(#onGold)" />
+      <circle cx="100" cy="100" r="78" fill="url(#onNavy)" />
+      <circle cx="100" cy="100" r="68" fill="none" stroke="#C9A227" strokeWidth="1.5" opacity="0.9" />
+      <rect x="58" y="62" width="84" height="56" rx="6" fill="none" stroke="#E4C766" strokeWidth="3" />
+      <path d="M50 128 H150" stroke="#E4C766" strokeWidth="3" strokeLinecap="round" />
+      <path d="M78 98 l12 12 l32 -30" fill="none" stroke="#E4C766" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <text x="100" y="164" textAnchor="middle" fontFamily="Georgia, serif" fontWeight="700" fontSize="15" fill="#E4C766">ONLINE</text>
+    </svg>
+  )
+}

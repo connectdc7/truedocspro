@@ -25,12 +25,12 @@ function defaultPosition() {
 // as you navigate. Click opens the account menu (same contextual
 // links per page as always); hover grows it slightly for feedback.
 export default function SealMenu() {
-  const { user, isStaff, isAdmin, isCourier, profile, signOut, refreshProfile } = useAuth()
+  const { user, isStaff, isAdmin, isCourier, isNotary, profile, signOut, refreshProfile } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   // Regular clients get a quiet, static seal docked in the navbar. Staff,
   // admins and couriers keep the draggable floating seal.
-  const docked = !(isStaff || isAdmin || isCourier)
+  const docked = !(isStaff || isAdmin || isCourier || isNotary)
   const size = docked ? DOCKED_SIZE : SIZE
   const [open, setOpen] = useState(false)
   const [dropdownAlign, setDropdownAlign] = useState({ right: true, below: true })
@@ -92,7 +92,7 @@ export default function SealMenu() {
 
   if (!user) return null
 
-  const menu = getContextualMenu(location.pathname, { isStaff, isAdmin, isCourier })
+  const menu = getContextualMenu(location.pathname, { isStaff, isAdmin, isCourier, isNotary })
   const items = menu.items.filter((item) => item.to !== location.pathname && !(item.to === '/app' && isStandalone))
 
   const handleSignOut = async () => {

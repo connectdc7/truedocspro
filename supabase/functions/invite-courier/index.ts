@@ -23,6 +23,7 @@ Deno.serve(async (req) => {
     const body = await req.json()
     const email = String(body.email ?? '').trim().toLowerCase().slice(0, 200)
     const full_name = String(body.full_name ?? '').trim().slice(0, 120)
+    const role: 'courier' | 'notary' = body.role === 'notary' ? 'notary' : 'courier'
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: 'Please enter a valid email address.' }, 400)
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
@@ -30,7 +31,7 @@ Deno.serve(async (req) => {
     const { data: userData } = await admin.auth.getUser(authHeader.replace('Bearer ', ''))
     if (!userData?.user) return json({ error: 'Not authenticated' }, 401)
     const { data: caller } = await admin.from('profiles').select('is_admin').eq('id', userData.user.id).maybeSingle()
-    if (!caller?.is_admin) return json({ error: 'Only admins can add couriers.' }, 403)
+    if (!caller?.is_admin) return json({ error: 'Only admins can add team members.' }, 403)
 
     const siteUrl = Deno.env.get('SITE_URL') || 'https://truedocpros.com'
 
@@ -54,7 +55,8 @@ Deno.serve(async (req) => {
     for (let attempt = 0; attempt < 3; attempt++) {
       const { error } = await admin
         .from('profiles')
-        .update({ is_courier: true, ...(full_name && !existing?.full_name ? { full_name } : {}) })
+        
+        .update({ ...(role === 'notary' ? { is_notary: true } : { is_courier: true }), ...(full_name && !existing?.full_name ? { full_name } : {}) })
         .eq('id', profileId)
       updateError = error
       if (!error) break
@@ -70,7 +72,7 @@ Deno.serve(async (req) => {
       const required = `
         <div style="margin-top:20px;padding:16px 18px;background:#FDF6E3;border:1px solid #E4C766;border-radius:10px;">
           <p style="margin:0;font-family:monospace;text-transform:uppercase;font-size:11px;letter-spacing:1px;color:#8F6F1E;">Required before your first job</p>
-          <p style="margin:8px 0 0;font-size:14px;color:#0F1B33;">Two-step verification is required on every courier account.</p>
+          <p style="margin:8px 0 0;font-size:14px;color:#0F1B33;">Two-step verification is required on every ${role} account.</p>
           <p style="margin:12px 0 0;font-size:13px;color:#0F1B33;">
             1. Log in with your email and password.<br/>
             2. Open <strong>Account</strong> from the menu.<br/>
@@ -81,12 +83,14 @@ Deno.serve(async (req) => {
       const button = (href: string, label: string) =>
         `<p style="margin-top:24px;"><a href="${href}" style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">${label}</a></p>`
       const howItWorks = `
-        <p>Once you're in, open <strong>Courier jobs</strong> from the menu. You'll see the pickups and deliveries assigned to you.
-        Tap each status as you go (on my way, picked up, delivered) and add a photo or signature as proof when you hand off.</p>`
+        ${role === 'notary'
+          ? `<p>Once you're in, open <strong>Online notary dashboard</strong> from the menu. You'll see your bookings, set your availability, track earnings, and manage your profile and EasyLink.</p>`
+          : `<p>Once you're in, open <strong>Courier jobs</strong> from the menu. You'll see the pickups and deliveries assigned to you.
+        Tap each status as you go (on my way, picked up, delivered) and add a photo or signature as proof when you hand off.</p>`}`
       const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#0F1B33;">
-          <h2 style="font-family:Georgia,serif;">Welcome to the True Doc Pros courier team</h2>
+          <h2 style="font-family:Georgia,serif;">Welcome to the True Doc Pros ${role === 'notary' ? 'notary' : 'courier'} team</h2>
           <p>Hi ${first},</p>
-          <p>You've been added as a courier for <strong>True Doc Pros</strong>.</p>
+          <p>You've been added as ${role === 'notary' ? 'the online notary' : 'a courier'} for <strong>True Doc Pros</strong>.</p>
           ${setupLink ? button(setupLink, 'Set up your account') : button(`${siteUrl}/login`, 'Log in')}
           ${howItWorks}
           ${required}
@@ -98,14 +102,14 @@ Deno.serve(async (req) => {
         headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           from, to: email,
-          subject: setupLink ? "You've been invited to be a True Doc Pros courier" : "You've been added as a True Doc Pros courier",
+          subject: setupLink ? `You've been invited to be a True Doc Pros ${role}` : `You've been added as a True Doc Pros ${role}`,
           html,
         }),
       })
       emailed = res.ok
     }
 
-    return json({ success: true, new_account: !existing, emailed })
+    return json({ success: true, new_account: !existing, emailed, role })
   } catch (err) {
     return json({ error: String(err instanceof Error ? err.message : err) }, 500)
   }

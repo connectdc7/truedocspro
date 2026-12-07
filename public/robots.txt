@@ -4,5 +4,7 @@ Disallow: /portal
 Disallow: /staff
 Disallow: /login
 Disallow: /track/
+Disallow: /ron/
+Disallow: /notary
 
 Sitemap: https://truedocpros.com/sitemap.xml

@@ -4,8 +4,8 @@ import HeroGraphic from '../components/HeroGraphic'
 import ServiceFlipCard from '../components/ServiceFlipCard'
 import CountryChecker from '../components/CountryChecker'
 import CountryFinder from '../components/CountryFinder'
-import { NotaryVisual, ApostilleVisual, EmbassyVisual, CourierVisual } from '../components/ServiceVisuals'
-import { NotaryFrontVisual, ApostilleFrontVisual, EmbassyFrontVisual, CourierFrontVisual } from '../components/ServiceFrontVisuals'
+import { NotaryVisual, ApostilleVisual, EmbassyVisual, CourierVisual, OnlineNotaryVisual } from '../components/ServiceVisuals'
+import { NotaryFrontVisual, ApostilleFrontVisual, EmbassyFrontVisual, CourierFrontVisual, OnlineNotaryFrontVisual } from '../components/ServiceFrontVisuals'
 import useDocumentHead from '../lib/useDocumentHead'
 
 const SERVICES = [
@@ -32,6 +32,14 @@ const SERVICES = [
     turnaround: '4–6 weeks',
     definition:
       'For countries that haven\'t joined the Hague Convention, a document needs a full chain of authentication instead of a single apostille: notarization, then state-level authentication, then U.S. State Department authentication, and finally legalization by the destination country\'s own embassy or consulate.',
+  },
+  {
+    id: 'online',
+    name: 'Online notary',
+    desc: 'Notarize remotely over live video, from anywhere.',
+    turnaround: 'book a time slot',
+    definition:
+      'A remote online notarization (RON) lets you sign in front of a commissioned Maryland notary over a secure live video session, with identity verification and an electronic notarial record. Pick a time, pay online, and join from your phone or computer. Not every document or destination accepts RON, so check with the receiving party.',
   },
   {
     id: 'courier',
@@ -95,24 +103,32 @@ export default function Home() {
           </Link>
         </div>
         <p className="mt-3 text-sm text-[var(--slate)]">Tap any card to see what it actually means.</p>
-        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {SERVICES.map((s) => (
-            <div key={s.id} id={s.id}>
+        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-6">
+          {SERVICES.map((s, i) => (
+            <div key={s.id} id={s.id} className={i < 3 ? 'lg:col-span-2' : 'lg:col-span-3'}>
               <ServiceFlipCard
                 name={s.name}
                 turnaround={s.turnaround}
                 definition={s.definition}
                 frontVisual={
-                  s.id === 'notary' ? <NotaryFrontVisual /> : s.id === 'apostille' ? <ApostilleFrontVisual /> : s.id === 'courier' ? <CourierFrontVisual /> : <EmbassyFrontVisual />
+                  s.id === 'notary' ? <NotaryFrontVisual /> : s.id === 'apostille' ? <ApostilleFrontVisual /> : s.id === 'courier' ? <CourierFrontVisual /> : s.id === 'online' ? <OnlineNotaryFrontVisual /> : <EmbassyFrontVisual />
                 }
                 visual={
-                  s.id === 'notary' ? <NotaryVisual /> : s.id === 'apostille' ? <ApostilleVisual /> : s.id === 'courier' ? <CourierVisual /> : <EmbassyVisual />
+                  s.id === 'notary' ? <NotaryVisual /> : s.id === 'apostille' ? <ApostilleVisual /> : s.id === 'courier' ? <CourierVisual /> : s.id === 'online' ? <OnlineNotaryVisual /> : <EmbassyVisual />
                 }
                 checker={
                   s.id === 'apostille' ? (
                     <CountryChecker mode="hague" datalistId="home-country-list-apostille" />
                   ) : s.id === 'embassy' ? (
                     <CountryChecker mode="non-hague" datalistId="home-country-list-embassy" />
+                  ) : s.id === 'online' ? (
+                    <Link
+                      to="/online-notary"
+                      onClick={(e) => e.stopPropagation()}
+                      className="block rounded-full bg-[var(--wax)] px-4 py-2 text-center text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)]"
+                    >
+                      Book an online notary
+                    </Link>
                   ) : s.id === 'courier' ? (
                     <Link
                       to="/courier-service"

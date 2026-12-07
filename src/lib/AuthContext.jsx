@@ -8,6 +8,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [isStaff, setIsStaff] = useState(false)
   const [isCourier, setIsCourier] = useState(false)
+  const [isNotary, setIsNotary] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [profile, setProfile] = useState(null) // { full_name, phone, title, email }
   const [needsMfaVerification, setNeedsMfaVerification] = useState(false)
@@ -47,17 +48,19 @@ export function AuthProvider({ children }) {
     if (!userId) {
       setIsStaff(false)
       setIsCourier(false)
+      setIsNotary(false)
       setIsAdmin(false)
       setProfile(null)
       return
     }
     const { data } = await supabase
       .from('profiles')
-      .select('is_staff, is_admin, is_courier, full_name, phone, title, email, stripe_customer_id, card_brand, card_last4, card_exp_month, card_exp_year, mfa_exempt, quick_note')
+      .select('is_staff, is_admin, is_courier, is_notary, full_name, phone, title, email, stripe_customer_id, card_brand, card_last4, card_exp_month, card_exp_year, mfa_exempt, quick_note')
       .eq('id', userId)
       .maybeSingle()
     setIsStaff(Boolean(data?.is_staff))
     setIsCourier(Boolean(data?.is_courier))
+    setIsNotary(Boolean(data?.is_notary))
     setIsAdmin(Boolean(data?.is_admin))
     setProfile(data || null)
   }, [])
@@ -96,6 +99,7 @@ export function AuthProvider({ children }) {
     user: session?.user ?? null,
     isStaff,
     isCourier,
+    isNotary,
     isAdmin,
     profile,
     refreshProfile,

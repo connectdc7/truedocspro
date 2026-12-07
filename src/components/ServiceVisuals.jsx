@@ -104,3 +104,18 @@ export function CourierVisual() {
     </svg>
   )
 }
+
+export function OnlineNotaryVisual() {
+  return (
+    <svg viewBox="0 0 300 90" className="w-full" role="img" aria-label="Book, pay, sign on video">
+      {[['1', 'Book + pay', 45], ['2', 'Join video', 150], ['3', 'Signed', 255]].map(([n, t, x]) => (
+        <g key={n}>
+          <circle cx={x} cy="40" r="12" fill="#0B2E6B" />
+          <text x={x} y="44" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="12" fill="#E4C766">{n}</text>
+          <text x={x} y="72" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="9" fill="#5C6470">{t}</text>
+        </g>
+      ))}
+      <path d="M60 40 H 135 M165 40 H 240" stroke="#9A6B0F" strokeWidth="2.5" strokeDasharray="2,7" strokeLinecap="round" />
+    </svg>
+  )
+}

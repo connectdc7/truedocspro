@@ -26,6 +26,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://truedocpros.com/online-notary</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://truedocpros.com/countries</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

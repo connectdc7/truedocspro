@@ -23,10 +23,11 @@ export default function Navbar() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-4 whitespace-nowrap lg:flex xl:gap-7">
+        <nav className="hidden items-center gap-4 whitespace-nowrap lg:flex xl:gap-5 min-[1400px]:gap-7">
           <NavLink to="/services" className={navLink}>Services</NavLink>
           <NavLink to="/countries" className={navLink}>Countries</NavLink>
           <NavLink to="/courier-service" className={navLink}>Courier</NavLink>
+          <NavLink to="/online-notary" className={(a) => `${navLink(a)} max-xl:hidden`}>Online notary</NavLink>
           <NavLink to="/how-it-works" className={navLink}>How it works</NavLink>
           <NavLink to="/blog" className={navLink}>Blog</NavLink>
           <NavLink to="/contact" className={navLink}>Contact</NavLink>
@@ -65,6 +66,7 @@ export default function Navbar() {
           <NavLink to="/services" className="py-2" onClick={() => setOpen(false)}>Services</NavLink>
           <NavLink to="/countries" className="py-2" onClick={() => setOpen(false)}>Countries</NavLink>
           <NavLink to="/courier-service" className="py-2" onClick={() => setOpen(false)}>Courier</NavLink>
+          <NavLink to="/online-notary" className="py-2" onClick={() => setOpen(false)}>Online notary</NavLink>
           <NavLink to="/how-it-works" className="py-2" onClick={() => setOpen(false)}>How it works</NavLink>
           <NavLink to="/blog" className="py-2" onClick={() => setOpen(false)}>Blog</NavLink>
           <NavLink to="/contact" className="py-2" onClick={() => setOpen(false)}>Contact</NavLink>

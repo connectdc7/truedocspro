@@ -53,6 +53,54 @@ export default function StaffTeam() {
     loadCouriers()
   }, [])
 
+  // Online notaries
+  const [notaries, setNotaries] = useState([])
+  const [notaryEmail, setNotaryEmail] = useState('')
+  const [notaryName, setNotaryName] = useState('')
+  const [notaryBusy, setNotaryBusy] = useState(false)
+  const [notaryMsg, setNotaryMsg] = useState(null)
+
+  async function loadNotaries() {
+    const { data } = await supabase.from('profiles').select('id, email, full_name').eq('is_notary', true).order('email')
+    setNotaries(data || [])
+  }
+  useEffect(() => {
+    loadNotaries()
+  }, [])
+
+  const addNotary = async (e) => {
+    e.preventDefault()
+    setNotaryMsg(null)
+    setNotaryBusy(true)
+    const email = notaryEmail.trim().toLowerCase()
+    const { data, error } = await supabase.functions.invoke('invite-courier', {
+      body: { email, full_name: notaryName.trim() || undefined, role: 'notary' },
+    })
+    setNotaryBusy(false)
+    let msg = data?.error
+    if (!msg && error) {
+      try { msg = (await error.context?.json())?.error } catch { /* ignore */ }
+      msg = msg || error.message
+    }
+    if (msg) return setNotaryMsg({ ok: false, message: msg })
+    const sent = data.emailed ? 'We emailed them' : 'We could not send the email, so tell them yourself'
+    setNotaryMsg({
+      ok: true,
+      message: data.new_account
+        ? `Invite sent to ${email}. ${sent} a link to set up their login. They need two-step verification before using the dashboard.`
+        : `${email} is now the online notary. ${sent}. They'll see "Online notary dashboard" in their menu.`,
+    })
+    setNotaryEmail('')
+    setNotaryName('')
+    loadNotaries()
+  }
+
+  const removeNotary = async (id) => {
+    const { error } = await supabase.from('profiles').update({ is_notary: false }).eq('id', id)
+    if (!error) setNotaries((prev) => prev.filter((c) => c.id !== id))
+    else setNotaryMsg({ ok: false, message: error.message })
+  }
+
   const [courierName, setCourierName] = useState('')
   const [courierBusy, setCourierBusy] = useState(false)
 
@@ -287,6 +335,42 @@ export default function StaffTeam() {
               <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--line)] bg-white/60 px-4 py-2.5 text-sm">
                 <span>{c.full_name ? `${c.full_name} · ` : ''}{c.email}</span>
                 <button type="button" onClick={() => removeCourier(c.id)} className="text-xs text-[var(--wax)] underline">Remove</button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-10 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Online notary</p>
+          <p className="mt-1 text-xs text-[var(--slate)]">
+            The online notary sees only the remote-notarization dashboard: bookings, hours, earnings and settings.
+          </p>
+          <form onSubmit={addNotary} className="mt-4 flex flex-wrap gap-3">
+            <input
+              value={notaryName}
+              onChange={(e) => setNotaryName(e.target.value)}
+              placeholder="Full name (optional)"
+              className="w-full max-w-[200px] rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2.5 text-sm outline-none focus:border-[var(--wax)]"
+            />
+            <input
+              type="email"
+              required
+              value={notaryEmail}
+              onChange={(e) => setNotaryEmail(e.target.value)}
+              placeholder="notary@example.com"
+              className="w-full max-w-xs rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2.5 text-sm outline-none focus:border-[var(--wax)]"
+            />
+            <button type="submit" disabled={notaryBusy} className="rounded-full bg-[var(--wax)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] disabled:opacity-50">
+              {notaryBusy ? 'Sending…' : 'Invite notary'}
+            </button>
+          </form>
+          {notaryMsg && <p className={`mt-3 text-sm ${notaryMsg.ok ? 'text-[var(--brass)]' : 'text-[var(--wax)]'}`}>{notaryMsg.message}</p>}
+          <div className="mt-4 space-y-2">
+            {notaries.length === 0 && <p className="text-sm text-[var(--slate)]">No online notary yet.</p>}
+            {notaries.map((c) => (
+              <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--line)] bg-white/60 px-4 py-2.5 text-sm">
+                <span>{c.full_name ? `${c.full_name} · ` : ''}{c.email}</span>
+                <button type="button" onClick={() => removeNotary(c.id)} className="text-xs text-[var(--wax)] underline">Remove</button>
               </div>
             ))}
           </div>
