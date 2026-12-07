@@ -35,7 +35,17 @@ export default function TwoStepSetup() {
 
   const startEnroll = async () => {
     setError('')
-    const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: 'totp' })
+    // A setup that was started but never finished leaves an unverified factor
+    // behind, which makes the next attempt fail with "already exists". Clear those first.
+    const { data: existing } = await supabase.auth.mfa.listFactors()
+    const stale = (existing?.all || []).filter((f) => f.factor_type === 'totp' && f.status !== 'verified')
+    for (const f of stale) {
+      await supabase.auth.mfa.unenroll({ factorId: f.id })
+    }
+    const { data, error: enrollError } = await supabase.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: `Authenticator ${Date.now()}`,
+    })
     if (enrollError) {
       setError(enrollError.message)
       return
