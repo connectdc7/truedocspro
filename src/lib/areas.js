@@ -6,7 +6,7 @@ export const AREAS = [
     state: 'District of Columbia',
     title: 'Notary, Apostille & Courier in Washington, DC',
     description:
-      'Notary, apostille, embassy legalization and same-day courier service in Washington, DC. Submit documents online, track every step, and get certified copies back fast.',
+      'Notary, online notary, apostille, embassy legalization and same-day courier service in Washington, DC. Submit documents online, track every step, and get certified copies back fast.',
     places: ['Downtown', 'Dupont Circle', 'Georgetown', 'Capitol Hill', 'Foggy Bottom', 'Adams Morgan', 'Cleveland Park', 'Chevy Chase DC', 'Embassy Row', 'Navy Yard'],
     authority: {
       name: 'the Office of the Secretary of the District of Columbia',
@@ -53,5 +53,5 @@ export const AREAS = [
 export const AREA_FAQ = (a) => [
   [`Do you serve ${a.short}?`, `Yes. You can submit documents online from anywhere, and our courier covers pickups and deliveries in ${a.short} and the surrounding DC, Maryland and Virginia region. Longer trips are available by custom quote.`],
   [`Where are documents from ${a.short} apostilled?`, `${a.authority.detail}`],
-  ['How do I get started?', 'Create a free account, upload your document, and choose notary, apostille or embassy legalization. You will see the price up front and can track every step from your portal.'],
+  ['How do I get started?', 'Create a free account, upload your document, and choose notary, apostille or embassy legalization. You will see the price up front and can track every step from your portal. For an online notary appointment or a courier pickup, you can book directly without an account.'],
 ]

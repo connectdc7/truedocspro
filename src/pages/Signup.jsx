@@ -8,7 +8,7 @@ import useDocumentHead from '../lib/useDocumentHead'
 export default function Signup() {
   useDocumentHead({
     title: 'Create Your Account',
-    description: 'Create a free account to submit documents and track notary, apostille, and embassy legalization status.',
+    description: 'Create a free account to submit documents and track notary, apostille, and embassy legalization status. Online notary and courier can be booked without an account.',
     path: '/signup',
   })
   const [fullName, setFullName] = useState('')

@@ -9,7 +9,7 @@ export default function Footer() {
             True Doc <span className="text-[var(--wax)]" style={{ filter: 'drop-shadow(0px 0.6px 0.4px rgba(0,0,0,0.25))' }}>Pros</span>
           </span>
           <p className="mt-3 text-sm text-[var(--slate)] max-w-xs">
-            Notary, apostille, and embassy legalization, handled document by document, with a paper trail you can see.
+            Notary, online notary, apostille, embassy legalization and local courier, with a paper trail you can see.
           </p>
         </div>
         <div>

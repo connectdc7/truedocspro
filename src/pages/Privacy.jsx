@@ -4,7 +4,7 @@ export default function Privacy() {
   return (
     <LegalPage title="Privacy Policy" path="/privacy" updated="December 6, 2026">
       <p>
-        True Doc Pros (“we”, “us”) provides notary, apostille, embassy legalization and local courier services. This policy
+        True Doc Pros (“we”, “us”) provides notary, online notary, apostille, embassy legalization and local courier services. This policy
         explains what information we collect, how we use it, and the choices you have.
       </p>
 

@@ -32,9 +32,9 @@ const DETAIL = [
 
 export default function Services() {
   useDocumentHead({
-    title: 'Services & Pricing — Notary, Apostille, Embassy Legalization',
+    title: 'Services & Pricing — Notary, Online Notary, Apostille, Courier',
     description:
-      'Notary from $25, apostille from $85, embassy legalization from $150. See pricing and turnaround times for each document service.',
+      'Notary from $25, apostille from $85, embassy legalization from $150, plus online notary by live video and local courier across DC, Maryland and Virginia. See pricing and turnaround times.',
     path: '/services',
   })
   return (
@@ -42,7 +42,7 @@ export default function Services() {
       <section className="border-b border-[var(--line)] px-6 py-16 text-center">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Services &amp; pricing</p>
         <h1 className="font-display mt-3 text-4xl font-semibold text-[var(--ink)]">
-          Three ways to certify a document, plus local courier — one place to track it all.
+          Notarize in person or online, authenticate for use abroad, and have it delivered — one place to track it all.
         </h1>
       </section>
 

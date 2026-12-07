@@ -7,7 +7,7 @@ import Turnstile from '../components/Turnstile'
 export default function Contact() {
   useDocumentHead({
     title: 'Contact',
-    description: 'Questions about notary, apostille, or embassy legalization? Reach True Doc Pros — we usually reply within one business day.',
+    description: 'Questions about notary, online notary, apostille, embassy legalization or courier? Reach True Doc Pros — we usually reply within one business day.',
     path: '/contact',
   })
   const [form, setForm] = useState({ name: '', email: '', message: '' })

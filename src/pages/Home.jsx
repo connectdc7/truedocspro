@@ -66,15 +66,15 @@ export default function Home() {
         <div className="mx-auto max-w-3xl px-6 py-20 md:py-28">
           <div>
             <p className="ink-spread font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">
-              Notary · Apostille · Embassy Legalization
+              Notary · Online Notary · Apostille · Legalization · Courier
             </p>
             <h1 className="font-display mt-4 text-4xl font-semibold leading-[1.1] text-[var(--ink)] md:text-5xl">
-              Your documents, certified and accounted for —
-              <span className="text-[var(--wax)]"> at every stage.</span>
+              Notarized, certified and delivered —
+              <span className="text-[var(--wax)]"> with every step in view.</span>
             </h1>
             <p className="mt-6 max-w-md text-[17px] leading-relaxed text-[var(--slate)]">
-              Submit your documents securely online, watch each one move through notarization,
-              authentication, or embassy legalization, and pick up certified copies whenever you need them.
+              Notarize in person or online by live video, get apostilles and embassy legalization, and have documents
+              picked up and delivered across DC, Maryland and Virginia. Submit securely, then track every step.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
@@ -88,6 +88,18 @@ export default function Home() {
                 className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
               >
                 What do I need?
+              </Link>
+              <Link
+                to="/online-notary"
+                className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
+              >
+                Book an online notary
+              </Link>
+              <Link
+                to="/courier-service"
+                className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
+              >
+                Get a courier quote
               </Link>
             </div>
           </div>
@@ -149,15 +161,19 @@ export default function Home() {
       <section className="border-y border-[var(--line)] bg-[var(--parchment-dim)]">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-16 md:grid-cols-[1.3fr_1fr]">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">New · DC, Maryland &amp; Virginia</p>
-            <h2 className="font-display mt-3 text-3xl font-semibold text-[var(--ink)]">Need it picked up and delivered?</h2>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">New · Online notary &amp; local courier</p>
+            <h2 className="font-display mt-3 text-3xl font-semibold text-[var(--ink)]">Notarize from anywhere. Delivered across DC, MD &amp; VA.</h2>
             <p className="mt-3 max-w-lg text-[var(--slate)]">
-              Our local courier service moves documents and small packages across DC, Maryland, and Northern
-              Virginia — no notary service required. Get an instant price by distance, pay online, and track every handoff.
+              Sign in front of a Maryland-commissioned notary over live video, pick your time and pay online. Need it
+              picked up or delivered? Our local courier moves documents and small packages across DC, Maryland and
+              Northern Virginia, with an instant price and tracking at every handoff. Use either one on its own.
             </p>
             <div className="mt-6 flex flex-wrap gap-4">
               <Link to="/courier-service" className="rounded-full bg-[var(--wax)] px-7 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] transition-colors">
                 Get a courier quote
+              </Link>
+              <Link to="/online-notary" className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors">
+                Book an online notary
               </Link>
               <Link to="/services#courier" className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors">
                 Learn more
@@ -165,7 +181,7 @@ export default function Home() {
             </div>
           </div>
           <ul className="space-y-3 text-sm text-[var(--ink)]">
-            {['Instant quote from pickup and drop-off addresses', 'Pay securely online', 'Track pickup and delivery step by step', 'Email updates at every stage'].map((t) => (
+            {['Online notary by live video, with a time you choose', 'Instant courier quote from pickup and drop-off addresses', 'Pay securely online', 'Track every step, with email updates'].map((t) => (
               <li key={t} className="flex items-start gap-2">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--wax)]" />
                 {t}
@@ -213,10 +229,10 @@ export default function Home() {
       {/* CTA */}
       <section className="mx-auto max-w-6xl px-6 py-20 text-center">
         <h2 className="font-display text-3xl font-semibold text-[var(--ink)] md:text-4xl">
-          Every document gets a paper trail you can actually see.
+          Every document and delivery gets a paper trail you can actually see.
         </h2>
         <p className="mx-auto mt-4 max-w-lg text-[var(--slate)]">
-          Create a free account, upload your first document, and track it from received to returned.
+          Create a free account to submit a document, or book an online notary or courier in minutes. Track it all in one place.
         </p>
         <Link
           to="/signup"
