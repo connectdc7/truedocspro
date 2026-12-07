@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import Turnstile from '../components/Turnstile'
+import BookingCalendar from '../components/BookingCalendar'
 import useDocumentHead from '../lib/useDocumentHead'
 import { supabase } from '../lib/supabaseClient'
-import { usd, dayKey, fmtDayShort, fmtDayLong, fmtTime, fmtWhen } from '../lib/ron'
+import { usd, dayKey, fmtWhen } from '../lib/ron'
 
 const FAQ = [
   ['What do I need?', 'A valid government-issued photo ID for every signer, a computer or phone with a camera, microphone and internet, and your document as a PDF or clear photo. Do not sign it beforehand.'],
@@ -55,7 +56,6 @@ export default function OnlineNotary() {
   }, [days, day])
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
-  const slotsForDay = days.find(([k]) => k === day)?.[1] || []
 
   async function book(e) {
     e.preventDefault()
@@ -119,35 +119,11 @@ export default function OnlineNotary() {
             <form onSubmit={book} className="space-y-6">
               <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6">
                 <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">1. Choose a time (Eastern)</p>
-                {days.length === 0 ? (
+                {days.length === 0 && !(info.filled || []).length ? (
                   <p className="mt-3 text-sm text-[var(--slate)]">No times are open right now. Please check back soon or <Link to="/contact" className="text-[var(--wax)] underline">contact us</Link>.</p>
                 ) : (
                   <>
-                    <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Choose a day">
-                      {days.map(([k, list]) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => { setDay(k); setSlot('') }}
-                          className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${day === k ? 'border-[var(--navy)] bg-[var(--navy)] text-white' : 'border-[var(--line)] bg-white/60 text-[var(--ink)] hover:border-[var(--wax)]'}`}
-                        >
-                          {fmtDayShort(list[0])}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {slotsForDay.map((iso) => (
-                        <button
-                          key={iso}
-                          type="button"
-                          onClick={() => setSlot(iso)}
-                          aria-pressed={slot === iso}
-                          className={`rounded-lg border px-3.5 py-2 text-sm transition-colors ${slot === iso ? 'border-[var(--wax)] bg-[var(--wax)] text-white' : 'border-[var(--line)] bg-white/70 text-[var(--ink)] hover:border-[var(--wax)]'}`}
-                        >
-                          {fmtTime(iso)}
-                        </button>
-                      ))}
-                    </div>
+                    <BookingCalendar open={info.slots} filled={info.filled || []} day={day} onDay={setDay} slot={slot} onSlot={setSlot} />
                     {slot && <p className="mt-3 text-sm text-[var(--ink)]">Selected: <strong>{fmtWhen(slot)}</strong> · about {info.slot_minutes} minutes</p>}
                   </>
                 )}

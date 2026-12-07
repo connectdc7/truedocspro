@@ -1728,3 +1728,48 @@ end;
 $$ language plpgsql security definer;
 
 grant execute on function courier_respond_job(uuid, boolean, text) to authenticated;
+
+-- All bookable slots with a flag for ones already taken (for the booking calendar).
+create or replace function ron_slot_grid()
+returns table (slot_start timestamptz, taken boolean) as $$
+declare
+  s public.ron_settings%rowtype;
+begin
+  select * into s from public.ron_settings where id = 1;
+  return query
+    with days as (
+      select d::date as day
+      from generate_series(
+        (now() at time zone 'America/New_York')::date,
+        (now() at time zone 'America/New_York')::date + s.max_days_ahead,
+        interval '1 day'
+      ) d
+    ),
+    windows as (
+      select days.day, a.start_time, a.end_time
+      from days
+      join public.ron_availability a on a.day_of_week = extract(dow from days.day)::int
+      where not exists (select 1 from public.ron_blackouts b where b.day = days.day)
+    ),
+    slots as (
+      select ((w.day + w.start_time) + (n * s.slot_minutes) * interval '1 minute') at time zone 'America/New_York' as st
+      from windows w,
+      lateral generate_series(
+        0,
+        greatest((extract(epoch from (w.end_time - w.start_time)) / 60)::int / s.slot_minutes - 1, -1)
+      ) n
+    )
+    select slots.st,
+           exists (
+             select 1 from public.ron_requests r
+             where r.slot_start = slots.st
+               and (r.status = 'booked'
+                    or (r.status = 'pending_payment' and r.created_at > now() - interval '35 minutes'))
+           )
+    from slots
+    where slots.st >= now() + (s.min_notice_minutes * interval '1 minute')
+    order by slots.st;
+end;
+$$ language plpgsql security definer;
+revoke execute on function ron_slot_grid() from public, anon, authenticated;
+grant execute on function ron_slot_grid() to service_role;

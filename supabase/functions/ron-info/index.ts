@@ -1,7 +1,7 @@
 // supabase/functions/ron-info/index.ts
 //
 // Public (JWT verification OFF). Returns what the /online-notary page needs:
-// the notary's public profile, the price, and the open booking slots.
+// the notary's public profile, the price, the open booking slots and the filled ones.
 // Never returns the EasyLink key.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
@@ -26,9 +26,12 @@ Deno.serve(async (req) => {
     const accepting = Boolean(s.accepting_bookings && s.easylink_api_key && commissionOk)
 
     let slots: string[] = []
+    let filled: string[] = []
     if (accepting) {
-      const { data } = await admin.rpc('ron_open_slots')
-      slots = (data ?? []).map((r: { slot_start: string }) => r.slot_start).slice(0, 600)
+      const { data } = await admin.rpc('ron_slot_grid')
+      const grid = (data ?? []) as { slot_start: string; taken: boolean }[]
+      slots = grid.filter((r) => !r.taken).map((r) => r.slot_start).slice(0, 800)
+      filled = grid.filter((r) => r.taken).map((r) => r.slot_start).slice(0, 800)
     }
 
     return json({
@@ -48,6 +51,7 @@ Deno.serve(async (req) => {
           }
         : null,
       slots,
+      filled,
     })
   } catch (err) {
     return json({ error: String(err instanceof Error ? err.message : err) }, 500)
