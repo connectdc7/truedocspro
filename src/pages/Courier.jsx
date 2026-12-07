@@ -16,6 +16,9 @@ function JobCard({ job, userId, onChanged }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const step = nextStep(job)
+  const offered = job.status === 'offered'
+  const [declining, setDeclining] = useState(false)
+  const [reason, setReason] = useState('')
   const closed = job.status === 'completed'
 
   const loadEvents = useCallback(async () => {
@@ -65,6 +68,20 @@ function JobCard({ job, userId, onChanged }) {
       setError(e.message || 'Something went wrong. Try again.')
     }
     setBusy(false)
+  }
+
+  async function respond(accept) {
+    setBusy(true)
+    setError('')
+    const { error } = await supabase.rpc('courier_respond_job', { p_job: job.id, p_accept: accept, p_reason: accept ? null : reason.trim() || null })
+    if (error) {
+      setBusy(false)
+      return setError(error.message)
+    }
+    supabase.functions.invoke('courier-offer', { body: { job_id: job.id, event: accept ? 'accepted' : 'declined' } }).catch(() => {})
+    if (accept && job.request_id) supabase.functions.invoke('courier-notify', { body: { job_id: job.id } }).catch(() => {})
+    setBusy(false)
+    onChanged()
   }
 
   async function addNote() {
@@ -166,7 +183,27 @@ function JobCard({ job, userId, onChanged }) {
               {job.rush ? 'RUSH job. ' : ''}Notes you log on this job are visible to the customer on their tracking page.
             </p>
           )}
-          {!closed && (
+          {!closed && offered && (
+            <div className="space-y-3 rounded-xl border border-[var(--wax)]/40 bg-[var(--wax)]/5 p-4">
+              <p className="font-medium">Can you take this job?</p>
+              {declining ? (
+                <>
+                  <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="Reason (optional)" className="w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--wax)]" />
+                  <div className="flex gap-3">
+                    <button type="button" disabled={busy} onClick={() => respond(false)} className="rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50">{busy ? 'Sending…' : 'Confirm decline'}</button>
+                    <button type="button" onClick={() => setDeclining(false)} className="text-sm text-[var(--slate)] underline">Back</button>
+                  </div>
+                </>
+              ) : (
+                <div className="flex gap-3">
+                  <button type="button" disabled={busy} onClick={() => respond(true)} className="rounded-full bg-[var(--navy)] px-6 py-2.5 text-sm font-medium text-white disabled:opacity-50">{busy ? 'Saving…' : 'Accept'}</button>
+                  <button type="button" disabled={busy} onClick={() => setDeclining(true)} className="rounded-full border border-[var(--navy)] px-6 py-2.5 text-sm font-medium text-[var(--navy)]">Decline</button>
+                </div>
+              )}
+              {error && <p className="text-[var(--wax)]">{error}</p>}
+            </div>
+          )}
+          {!closed && !offered && (
             <div className="space-y-3 rounded-xl border border-[var(--line)] bg-white/60 p-4">
               {step?.needsProof && (
                 <>
@@ -260,7 +297,8 @@ export default function Courier() {
     load()
   }, [load])
 
-  const active = jobs.filter((j) => j.status !== 'completed')
+  const offers = jobs.filter((j) => j.status === 'offered')
+  const active = jobs.filter((j) => j.status !== 'completed' && j.status !== 'offered')
   const done = jobs.filter((j) => j.status === 'completed')
 
   return (
@@ -281,10 +319,16 @@ export default function Courier() {
         <CourierRates />
         {loading && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
         {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
-        {!loading && active.length === 0 && (
+        {!loading && active.length === 0 && offers.length === 0 && (
           <p className="rounded-xl border border-[var(--line)] bg-white/40 p-5 text-sm text-[var(--slate)]">
             No open jobs right now. New assignments appear here.
           </p>
+        )}
+        {offers.length > 0 && (
+          <>
+            <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">New offers ({offers.length})</p>
+            {offers.map((j) => <JobCard key={j.id} job={j} userId={user.id} onChanged={load} />)}
+          </>
         )}
         {active.map((j) => <JobCard key={j.id} job={j} userId={user.id} onChanged={load} />)}
         {done.length > 0 && (

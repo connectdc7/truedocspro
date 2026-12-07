@@ -1648,3 +1648,83 @@ begin
 end;
 $$ language plpgsql security definer;
 grant execute on function ron_earnings() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Courier job OFFERS: dispatch offers a job; the courier accepts or declines.
+-- ---------------------------------------------------------------------------
+alter table courier_jobs drop constraint if exists courier_jobs_status_check;
+alter table courier_jobs add constraint courier_jobs_status_check
+  check (status in ('offered', 'declined', 'assigned', 'en_route', 'picked_up', 'completed', 'cancelled'));
+alter table courier_jobs add column if not exists responded_at timestamptz;
+alter table courier_jobs add column if not exists decline_reason text;
+
+drop function if exists courier_my_jobs();
+create or replace function courier_my_jobs()
+returns table (
+  id uuid, order_id uuid, request_id uuid, job_type text, status text,
+  location_name text, address text, contact_name text, contact_phone text,
+  dropoff_address text, dropoff_contact_name text, dropoff_contact_phone text,
+  instructions text, scheduled_for timestamptz, completed_at timestamptz, created_at timestamptz,
+  document_name text, service text, destination_country text, order_notes text,
+  client_name text, client_phone text, rush boolean,
+  pickup_date date, pickup_window text
+) as $$
+begin
+  if not is_courier() then
+    raise exception 'Not a courier';
+  end if;
+  return query
+    select j.id, j.order_id, j.request_id, j.job_type, j.status,
+           j.location_name, j.address, j.contact_name, j.contact_phone,
+           j.dropoff_address, j.dropoff_contact_name, j.dropoff_contact_phone,
+           j.instructions, j.scheduled_for, j.completed_at, j.created_at,
+           coalesce(o.document_name, r.item_description),
+           case when r.id is not null then 'courier' else o.service end,
+           o.destination_country,
+           coalesce(o.notes, r.notes),
+           coalesce(o.contact_name, pr.full_name, r.contact_name),
+           coalesce(o.contact_phone, pr.phone, r.contact_phone),
+           coalesce(r.rush, false),
+           r.pickup_date, r.pickup_window
+    from public.courier_jobs j
+    left join public.orders o on o.id = j.order_id
+    left join public.profiles pr on pr.id = o.user_id
+    left join public.courier_requests r on r.id = j.request_id
+    where j.courier_id = auth.uid()
+      and j.status not in ('cancelled', 'declined')
+    order by (j.status = 'completed'), (j.status <> 'offered'), r.pickup_date nulls last, j.scheduled_for nulls last, j.created_at desc;
+end;
+$$ language plpgsql security definer;
+
+grant execute on function courier_my_jobs() to authenticated;
+
+create or replace function courier_respond_job(p_job uuid, p_accept boolean, p_reason text default null)
+returns void as $$
+declare
+  j public.courier_jobs;
+begin
+  if not is_courier() then
+    raise exception 'Not a courier';
+  end if;
+  select * into j from public.courier_jobs where id = p_job and courier_id = auth.uid() for update;
+  if not found then
+    raise exception 'Job not found';
+  end if;
+  if j.status <> 'offered' then
+    raise exception 'This offer is no longer open';
+  end if;
+  if p_accept then
+    update public.courier_jobs set status = 'assigned', responded_at = now(), updated_at = now() where id = p_job;
+    if j.request_id is not null then
+      update public.courier_requests set status = 'assigned' where id = j.request_id and status = 'paid';
+    end if;
+  else
+    update public.courier_jobs
+      set status = 'declined', responded_at = now(), updated_at = now(),
+          decline_reason = nullif(left(trim(coalesce(p_reason, '')), 300), '')
+      where id = p_job;
+  end if;
+end;
+$$ language plpgsql security definer;
+
+grant execute on function courier_respond_job(uuid, boolean, text) to authenticated;

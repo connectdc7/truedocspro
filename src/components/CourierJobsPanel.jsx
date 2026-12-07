@@ -48,7 +48,7 @@ export default function CourierJobsPanel({ orderId }) {
     e.preventDefault()
     setBusy(true)
     setError('')
-    const { error } = await supabase.from('courier_jobs').insert({
+    const { data: created, error } = await supabase.from('courier_jobs').insert({
       order_id: orderId,
       courier_id: form.courier_id,
       job_type: form.job_type,
@@ -58,10 +58,12 @@ export default function CourierJobsPanel({ orderId }) {
       contact_phone: form.contact_phone || null,
       instructions: form.instructions || null,
       scheduled_for: form.scheduled_for ? new Date(form.scheduled_for).toISOString() : null,
+      status: 'offered',
       created_by: user.id,
-    })
+    }).select('id').single()
     setBusy(false)
     if (error) return setError(error.message)
+    supabase.functions.invoke('courier-offer', { body: { job_id: created.id, event: 'offered' } }).catch(() => {})
     setForm(EMPTY)
     setAdding(false)
     load()
@@ -81,7 +83,7 @@ export default function CourierJobsPanel({ orderId }) {
       <div className="flex items-center justify-between gap-3">
         <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Courier &amp; chain of custody</p>
         <button type="button" onClick={() => setAdding((a) => !a)} className="rounded-full bg-[var(--navy)] px-4 py-2 text-xs font-medium text-[var(--parchment)] hover:bg-[var(--wax)]">
-          {adding ? 'Cancel' : '+ Assign courier job'}
+          {adding ? 'Cancel' : '+ Offer courier job'}
         </button>
       </div>
 
@@ -126,7 +128,7 @@ export default function CourierJobsPanel({ orderId }) {
             </span>
             <span className="flex items-center gap-3">
               <span className="font-mono text-[11px] uppercase text-[var(--slate)]">{STATUS_LABELS[j.status]}</span>
-              {['assigned', 'en_route'].includes(j.status) && (
+              {['offered', 'assigned', 'en_route'].includes(j.status) && (
                 <button type="button" onClick={() => cancel(j)} className="text-xs text-[var(--wax)] underline">Cancel job</button>
               )}
             </span>

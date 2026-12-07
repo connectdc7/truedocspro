@@ -9,6 +9,8 @@ export const JOB_TYPES = {
 }
 
 export const STATUS_LABELS = {
+  offered: 'New offer',
+  declined: 'Declined',
   assigned: 'Assigned',
   en_route: 'On the way',
   picked_up: 'Documents in hand',

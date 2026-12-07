@@ -15,7 +15,7 @@ const STATUS_TEXT = {
   cancelled: 'Cancelled',
 }
 
-function RequestCard({ r, couriers, onChanged }) {
+function RequestCard({ r, couriers, offers = [], onChanged }) {
   const [open, setOpen] = useState(r.status === 'paid')
   const [courierId, setCourierId] = useState('')
   const [scheduled, setScheduled] = useState('')
@@ -44,6 +44,7 @@ function RequestCard({ r, couriers, onChanged }) {
         dropoff_contact_phone: r.dropoff_contact_phone,
         instructions: [r.rush ? 'RUSH' : null, r.notes].filter(Boolean).join(' — ') || null,
         scheduled_for: scheduled ? new Date(scheduled).toISOString() : null,
+        status: 'offered',
         created_by: u?.user?.id,
       })
       .select('id')
@@ -52,15 +53,24 @@ function RequestCard({ r, couriers, onChanged }) {
       setBusy(false)
       return setError(e1.message)
     }
-    const { error: e2 } = await supabase
-      .from('courier_requests')
-      .update({ status: 'assigned', updated_at: new Date().toISOString() })
-      .eq('id', r.id)
     setBusy(false)
-    if (e2) return setError(e2.message)
-    supabase.functions.invoke('courier-notify', { body: { job_id: job.id } }).catch(() => {})
+    supabase.functions.invoke('courier-offer', { body: { job_id: job.id, event: 'offered' } }).catch(() => {})
+    setCourierId('')
     onChanged()
   }
+
+  async function withdraw(job) {
+    setBusy(true)
+    setError('')
+    const { error } = await supabase.from('courier_jobs').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', job.id)
+    setBusy(false)
+    if (error) return setError(error.message)
+    onChanged()
+  }
+
+  const nameOf = (id) => { const c = couriers.find((x) => x.id === id); return c ? (c.full_name || c.email) : 'a courier' }
+  const pending = offers.filter((o) => o.status === 'offered')
+  const declined = offers.filter((o) => o.status === 'declined')
 
   async function cancel() {
     setBusy(true)
@@ -105,7 +115,18 @@ function RequestCard({ r, couriers, onChanged }) {
           {r.status === 'cancelled' && (
             <p className="text-[var(--slate)]">Cancelled{r.cancel_reason ? `: ${r.cancel_reason}` : ''}{r.refunded_at ? ' · refunded' : ''}</p>
           )}
-          {r.status === 'paid' && (
+          {r.status === 'paid' && pending.map((o) => (
+            <p key={o.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--navy)]/30 bg-[var(--navy)]/5 p-3">
+              <span>Offer sent to <strong>{nameOf(o.courier_id)}</strong> — waiting for a reply.</span>
+              <button type="button" disabled={busy} onClick={() => withdraw(o)} className="text-xs text-[var(--wax)] underline">Withdraw offer</button>
+            </p>
+          ))}
+          {r.status === 'paid' && declined.map((o) => (
+            <p key={o.id} className="text-[var(--slate)]">
+              <strong>{nameOf(o.courier_id)}</strong> declined{o.decline_reason ? `: “${o.decline_reason}”` : ''}.
+            </p>
+          ))}
+          {r.status === 'paid' && pending.length === 0 && (
             <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <div>
                 <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Courier</label>
@@ -119,7 +140,7 @@ function RequestCard({ r, couriers, onChanged }) {
                 <input type="datetime-local" value={scheduled} onChange={(e) => setScheduled(e.target.value)} className={input} />
               </div>
               <button type="button" disabled={!courierId || busy} onClick={assign} className="rounded-full bg-[var(--wax)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] disabled:opacity-50">
-                {busy ? 'Assigning…' : 'Assign'}
+                {busy ? 'Sending…' : declined.length ? 'Offer again' : 'Offer job'}
               </button>
             </div>
           )}
@@ -155,6 +176,7 @@ function RequestCard({ r, couriers, onChanged }) {
 export default function StaffCourierRequests() {
   const [requests, setRequests] = useState([])
   const [couriers, setCouriers] = useState([])
+  const [offers, setOffers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [showUnpaid, setShowUnpaid] = useState(false)
@@ -163,6 +185,11 @@ export default function StaffCourierRequests() {
     const { data, error } = await supabase.from('courier_requests').select('*').order('created_at', { ascending: false })
     if (error) setError(error.message)
     else setRequests(data || [])
+    const ids = (data || []).filter((r) => r.status === 'paid').map((r) => r.id)
+    if (ids.length) {
+      const { data: o } = await supabase.from('courier_jobs').select('id,request_id,courier_id,status,decline_reason,created_at').in('request_id', ids).in('status', ['offered', 'declined']).order('created_at')
+      setOffers(o || [])
+    } else setOffers([])
     setLoading(false)
   }, [])
 
@@ -199,7 +226,7 @@ export default function StaffCourierRequests() {
     groupByDay(list).map((g) => (
       <div key={g.date || 'none'} className="space-y-3">
         <p className={`font-mono text-[11px] uppercase tracking-widest ${g.date && g.date < today ? 'text-[var(--wax)]' : 'text-[var(--slate)]'}`}>{dayLabel(g.date)}</p>
-        {g.items.map((r) => <RequestCard key={r.id} r={r} couriers={couriers} onChanged={load} />)}
+        {g.items.map((r) => <RequestCard key={r.id} r={r} couriers={couriers} offers={offers.filter((o) => o.request_id === r.id)} onChanged={load} />)}
       </div>
     ))
 

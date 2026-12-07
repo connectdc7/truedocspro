@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabaseClient'
 import { fmtPickup } from '../lib/courier'
 import { usdExact, fmtWhen, STATUS_TEXT } from '../lib/ron'
 
-const JOB_STATUS = { assigned: 'Assigned', en_route: 'On the way', picked_up: 'Picked up', completed: 'Delivered', cancelled: 'Cancelled' }
+const JOB_STATUS = { offered: 'Offered', declined: 'Declined', assigned: 'Assigned', en_route: 'On the way', picked_up: 'Picked up', completed: 'Delivered', cancelled: 'Cancelled' }
 const input = 'mt-1 w-full rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2.5 text-sm outline-none focus:border-[var(--wax)]'
 const lab = 'font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]'
 
