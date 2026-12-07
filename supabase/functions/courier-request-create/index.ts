@@ -17,6 +17,23 @@ const json = (body: unknown, status = 200) =>
 const VIEWBOX = '-77.75,39.35,-76.65,38.50'
 const UA = 'TrueDocPros-Courier/1.0 (info@truedocpros.com)'
 
+// US Census geocoder: free, no key, and made for server-side use (primary)
+async function geocodeCensus(address: string) {
+  const url =
+    'https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=' +
+    encodeURIComponent(address)
+  const res = await fetch(url, { headers: { 'User-Agent': UA } })
+  if (!res.ok) throw new Error(`census ${res.status}`)
+  const data = await res.json()
+  const m = data?.result?.addressMatches?.[0]
+  if (!m) return null
+  const lng = Number(m.coordinates.x)
+  const lat = Number(m.coordinates.y)
+  const [w, n, e, s] = VIEWBOX.split(',').map(Number)
+  if (lng < w || lng > e || lat < s || lat > n) return null // outside the DC area
+  return { lat, lng, label: String(m.matchedAddress) }
+}
+
 async function geocodeNominatim(address: string) {
   const url =
     'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&bounded=1' +
@@ -43,14 +60,12 @@ async function geocodePhoton(address: string) {
 
 async function geocode(address: string) {
   let failed = false
-  try {
-    const r = await geocodeNominatim(address)
-    if (r) return r
-  } catch (_) { failed = true }
-  try {
-    const r = await geocodePhoton(address)
-    if (r) return r
-  } catch (_) { failed = true }
+  for (const [name, fn] of [['census', geocodeCensus], ['nominatim', geocodeNominatim], ['photon', geocodePhoton]] as const) {
+    try {
+      const r = await fn(address)
+      if (r) return r
+    } catch (e) { failed = true; console.error(`geocode ${name} failed:`, String(e)) }
+  }
   if (failed) throw new Error('Address lookup is busy — please try again in a moment.')
   return null
 }
