@@ -62,13 +62,15 @@ async function geocodePhoton(address: string) {
 
 async function geocode(address: string) {
   let failed = false
+  let answered = false // at least one service replied (even with "no match")
   for (const [name, fn] of [['census', geocodeCensus], ['nominatim', geocodeNominatim], ['photon', geocodePhoton]] as const) {
     try {
       const r = await fn(address)
+      answered = true
       if (r) return r
     } catch (e) { failed = true; console.error(`geocode ${name} failed:`, String(e)) }
   }
-  if (failed) throw new Error('Address lookup is busy — please try again in a moment.')
+  if (failed && !answered) throw new Error('Address lookup is busy — please try again in a moment.')
   return null
 }
 
@@ -122,10 +124,10 @@ Deno.serve(async (req) => {
     if (!rates) return json({ error: 'Courier pricing is not set up yet.' }, 500)
 
     const pickup = await geocode(String(pickup_address))
-    if (!pickup) return json({ error: 'We couldn’t find the pickup address in the DC area. Include the street, number, and city (e.g. 1600 Pennsylvania Ave NW, Washington, DC).' }, 400)
+    if (!pickup) return json({ error: 'We couldn’t find the pickup address in the DC area. Include the street number, street, city and state (e.g. 1600 Pennsylvania Ave NW, Washington, DC).' }, 400)
     await new Promise((r) => setTimeout(r, 1100)) // be gentle with the lookup services
     const dropoff = await geocode(String(dropoff_address))
-    if (!dropoff) return json({ error: 'We couldn’t find the drop-off address in the DC area. Include the street, number, and city.' }, 400)
+    if (!dropoff) return json({ error: 'We couldn’t find the drop-off address in the DC area. Include the street number, street, city and state.' }, 400)
 
     const miles = Math.round((await drivingMiles(pickup, dropoff)) * 10) / 10
     if (miles > Number(rates.max_miles)) {
