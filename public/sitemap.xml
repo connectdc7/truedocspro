@@ -151,6 +151,36 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://truedocpros.com/online-notary/bethesda</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://truedocpros.com/online-notary/silver-spring</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://truedocpros.com/online-notary/rockville</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://truedocpros.com/online-notary/arlington</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://truedocpros.com/online-notary/alexandria</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://truedocpros.com/online-notary/fairfax</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://truedocpros.com/embassy-legalization/washington-dc</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -162,6 +192,36 @@
   </url>
   <url>
     <loc>https://truedocpros.com/embassy-legalization/virginia</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://truedocpros.com/embassy-legalization/bethesda</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://truedocpros.com/embassy-legalization/silver-spring</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://truedocpros.com/embassy-legalization/rockville</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://truedocpros.com/embassy-legalization/arlington</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://truedocpros.com/embassy-legalization/alexandria</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://truedocpros.com/embassy-legalization/fairfax</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

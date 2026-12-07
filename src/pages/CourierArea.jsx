@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import useDocumentHead from '../lib/useDocumentHead'
 import useJsonLd from '../lib/jsonLd'
-import { COURIER_AREAS, COURIER_FAQ, courierAreaBySlug } from '../lib/courierAreas'
+import { COURIER_AREAS, COURIER_FAQ, COURIER_FROM_PRICE, courierAreaBySlug } from '../lib/courierAreas'
 
 const BASE = 'https://truedocpros.com'
 
@@ -70,7 +70,8 @@ export default function CourierArea() {
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Courier · {area.name}</p>
           <h1 className="font-display mt-3 text-4xl font-semibold leading-tight text-[var(--ink)]">{area.h1}</h1>
           <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-[var(--slate)]">{area.intro}</p>
-          <div className="mt-8 flex flex-wrap gap-4">
+          <p className="mt-4 font-mono text-sm text-[var(--wax)]">Trips from {COURIER_FROM_PRICE} · exact price in seconds</p>
+          <div className="mt-6 flex flex-wrap gap-4">
             <Link to="/courier-service" className="rounded-full bg-[var(--wax)] px-7 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] transition-colors">Get an instant quote</Link>
             <Link to="/online-notary" className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors">Need a notary too?</Link>
           </div>

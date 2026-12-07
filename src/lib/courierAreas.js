@@ -186,12 +186,15 @@ export const COURIER_AREAS = [
   },
 ]
 
+// Update this if the minimum fee in the courier rate card changes (currently $30.00).
+export const COURIER_FROM_PRICE = '$30'
+
 export const courierAreaBySlug = (slug) => COURIER_AREAS.find((a) => a.slug === slug)
 
 export const COURIER_FAQ = (a) => [
   [
     `How much does a courier cost in ${a.name}?`,
-    `The price is based on the driving distance between the pickup and drop-off addresses. Enter both addresses and you see the exact price in seconds, before you pay. A rush option is available for priority pickup.`,
+    `Courier trips start at ${COURIER_FROM_PRICE}. The price is based on the driving distance between the pickup and drop-off addresses. Enter both addresses and you see the exact price in seconds, before you pay. A rush option is available for priority pickup.`,
   ],
   [
     `Do you offer same-day courier in ${a.name}?`,

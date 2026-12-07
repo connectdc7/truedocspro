@@ -1,9 +1,17 @@
 // Location landing pages for the online notary (/online-notary/:slug) and
 // embassy legalization (/embassy-legalization/:slug).
 const REGIONS = [
-  { slug: 'washington-dc', name: 'Washington, DC', short: 'DC' },
-  { slug: 'maryland', name: 'Maryland', short: 'Maryland' },
-  { slug: 'virginia', name: 'Virginia', short: 'Virginia' },
+  { slug: 'washington-dc', name: 'Washington, DC', short: 'DC', kind: 'region' },
+  { slug: 'maryland', name: 'Maryland', short: 'Maryland', kind: 'region' },
+  { slug: 'virginia', name: 'Virginia', short: 'Virginia', kind: 'region' },
+]
+const CITIES = [
+  { slug: 'bethesda', name: 'Bethesda, MD', short: 'Bethesda', state: 'MD', kind: 'city' },
+  { slug: 'silver-spring', name: 'Silver Spring, MD', short: 'Silver Spring', state: 'MD', kind: 'city' },
+  { slug: 'rockville', name: 'Rockville, MD', short: 'Rockville', state: 'MD', kind: 'city' },
+  { slug: 'arlington', name: 'Arlington, VA', short: 'Arlington', state: 'VA', kind: 'city' },
+  { slug: 'alexandria', name: 'Alexandria, VA', short: 'Alexandria', state: 'VA', kind: 'city' },
+  { slug: 'fairfax', name: 'Fairfax, VA', short: 'Fairfax', state: 'VA', kind: 'city' },
 ]
 
 export const RON_AREAS = [
@@ -35,6 +43,40 @@ export const RON_AREAS = [
     uses: ['Powers of attorney, affidavits and consent forms', 'Documents going on to a state apostille or embassy legalization', 'Business agreements and authorizations', 'Signers with a tight schedule or no nearby notary'],
   },
 ]
+
+const RON_CITY = {
+  bethesda: {
+    description: 'Online notary for Bethesda, MD: sign by live video with a commissioned Maryland remote online notary. Book a time, verify your ID and pay online. No trip downtown.',
+    intro: 'Between Bethesda offices, medical practices and school pickups, finding a notary during business hours is a chore. Book a video appointment, verify your identity and sign from your desk or your kitchen table.',
+    uses: ['Documents signed between meetings at a Bethesda office', 'Powers of attorney and healthcare directives', 'Paperwork that must be notarized before an apostille', 'Signers who are traveling but need a document notarized'],
+  },
+  'silver-spring': {
+    description: 'Online notary for Silver Spring, MD: notarize by live video with a commissioned Maryland remote online notary. Book a time slot, verify your ID and pay online.',
+    intro: 'Notarize without leaving Silver Spring. Pick a time that fits your day, join a secure video session from your phone or computer and sign in front of a commissioned notary.',
+    uses: ['Affidavits and consent forms', 'Immigration and school paperwork that needs a notary', 'Small business agreements and authorizations', 'Documents headed on to a state apostille'],
+  },
+  rockville: {
+    description: 'Online notary for Rockville, MD: sign by live video with a commissioned Maryland remote online notary. Choose a time, pay online and finish in one session.',
+    intro: 'Rockville offices and homes can notarize by video in a single appointment. Verify your identity, sign in front of a commissioned Maryland notary and receive your notarized document in the same session.',
+    uses: ['Real estate, estate and family documents', 'Business paperwork from Rockville and Gaithersburg offices', 'Signatures needed outside normal notary hours', 'Documents that continue to the Maryland Secretary of State'],
+  },
+  arlington: {
+    description: 'Online notary for Arlington, VA: notarize documents by live video with a commissioned Maryland remote online notary. Book a time, verify your ID and pay online.',
+    intro: 'Arlington schedules are tight. Book a video appointment, verify your identity and sign with a commissioned notary from your home or office, without crossing the river for a stamp.',
+    uses: ['Contractor and business authorizations', 'Powers of attorney and affidavits', 'Documents going to an apostille or embassy legalization', 'Signers with security-cleared or shift schedules who cannot visit a notary in business hours'],
+  },
+  alexandria: {
+    description: 'Online notary for Alexandria, VA: notarize by live video with a commissioned Maryland remote online notary. Choose a time slot, verify your ID and pay online.',
+    intro: 'From Old Town to Del Ray, you can get a document notarized without leaving home. Book a slot, join a secure video session and sign in front of a commissioned notary.',
+    uses: ['Family, estate and travel-consent documents', 'Small business agreements and authorizations', 'Paperwork that must be notarized before legalization', 'Signers who prefer not to travel into DC'],
+  },
+  fairfax: {
+    description: 'Online notary for Fairfax, VA: sign by live video with a commissioned Maryland remote online notary. Book a time, verify your ID and pay online.',
+    intro: 'Fairfax, Tysons and Reston signers can notarize by video in one appointment. Choose a time, verify your identity and sign in front of a commissioned notary, then move on with your day.',
+    uses: ['Powers of attorney, affidavits and consent forms', 'Business paperwork from Tysons and Reston offices', 'Documents going on to the Secretary of the Commonwealth or an embassy', 'Signers with no notary nearby after hours'],
+  },
+}
+RON_AREAS.push(...CITIES.map((c) => ({ ...c, h1: `Online Notary in ${c.name} — Notarize by Live Video`, ...RON_CITY[c.slug] })))
 
 export const RON_FAQ = (a) => [
   [`Can I get documents notarized online in ${a.name}?`, `Yes. Book a time, join a secure live video session and sign in front of a commissioned remote online notary. Not every document or receiving party accepts a remote notarization, so check with whoever will receive it.`],
@@ -94,3 +136,33 @@ export const LEGAL_FAQ = (a) => [
   ['How long does legalization take?', 'It varies by country and by each office’s processing time. Embassy legalization often takes several weeks. Your country page shows the typical timeline, and you can track every stage online.'],
   ['Can you pick up my documents?', 'Yes. Our local courier can pick up documents from your address in DC, Maryland or Virginia and carry them between the offices in the chain.'],
 ]
+
+const LEGAL_STEPS = {
+  MD: [
+    ['Notarization', 'The document is notarized by a Maryland notary, in person or online.'],
+    ['Maryland Secretary of State', 'The Secretary of State authenticates the notary’s signature and commission.'],
+    ['U.S. State Department', 'The Department of State authenticates the document for use abroad.'],
+    ['Embassy or consulate', 'The destination country’s embassy or consulate legalizes it.'],
+  ],
+  VA: [
+    ['Notarization', 'The document is notarized, in person or online by live video.'],
+    ['Secretary of the Commonwealth', 'The Virginia authentication office authenticates the notary.'],
+    ['U.S. State Department', 'The Department of State authenticates the document for use abroad.'],
+    ['Embassy or consulate', 'The destination country’s embassy or consulate legalizes it.'],
+  ],
+}
+const LEGAL_CITY = {
+  bethesda: 'Bethesda is a short drive from the embassies in Washington, but the Maryland authentication step is in Annapolis. We pick up your documents in Bethesda, take them through each office in the chain and bring them back with a status you can follow online.',
+  'silver-spring': 'Silver Spring documents follow the Maryland chain: notary, Maryland Secretary of State, U.S. Department of State, then the embassy. We collect your paperwork from your Silver Spring address and carry it from stop to stop.',
+  rockville: 'Rockville is the Montgomery County seat, and many documents start here with a notary or a county office. We take them from Rockville through Maryland authentication, the State Department and the embassy, and return them to you.',
+  arlington: 'Arlington documents are authenticated in Richmond, then continue to the State Department and the embassy in Washington. We pick up in Arlington and handle the trips, so you do not have to take a day off work.',
+  alexandria: 'For Alexandria clients, the chain runs through Richmond for Virginia authentication, then Washington for the State Department and the embassy. We pick up your paperwork in Alexandria and carry it through each stop.',
+  fairfax: 'Fairfax, Tysons and Reston documents go to the Secretary of the Commonwealth in Richmond, then to the State Department and the destination embassy in Washington. We handle every stop and keep you updated.',
+}
+LEGAL_AREAS.push(...CITIES.map((c) => ({
+  ...c,
+  h1: `Embassy Legalization in ${c.name}`,
+  description: `Embassy legalization for ${c.short}, ${c.state} documents: notarization, ${c.state === 'MD' ? 'Maryland Secretary of State' : 'Secretary of the Commonwealth'} authentication, U.S. State Department and embassy legalization. Courier pickup and online tracking.`,
+  intro: LEGAL_CITY[c.slug],
+  steps: LEGAL_STEPS[c.state],
+})))

@@ -65,7 +65,7 @@ for (const a of RON_AREAS) {
   render({
     path, title: a.h1, description: a.description, h1: a.h1, intro: a.intro, bullets: a.uses, faq,
     links: [['Book an online notary', '/online-notary'], ['Courier service', '/courier-service'], ['Services', '/services']],
-    ld: { '@context': 'https://schema.org', '@graph': [svc(a.h1, 'Remote online notarization', a.description, BASE + path, { '@type': 'AdministrativeArea', name: a.name }), faqLd(faq)] },
+    ld: { '@context': 'https://schema.org', '@graph': [svc(a.h1, 'Remote online notarization', a.description, BASE + path, { '@type': a.kind === 'city' ? 'City' : 'AdministrativeArea', name: a.name }), faqLd(faq)] },
   })
   n++
 }
@@ -75,7 +75,7 @@ for (const a of LEGAL_AREAS) {
   render({
     path, title: a.h1, description: a.description, h1: a.h1, intro: a.intro, bullets: a.steps.map(([t, d]) => `${t}: ${d}`), faq,
     links: [['Check your country', '/countries'], ['Courier service', '/courier-service'], ['Services', '/services']],
-    ld: { '@context': 'https://schema.org', '@graph': [svc(a.h1, 'Embassy legalization', a.description, BASE + path, { '@type': 'AdministrativeArea', name: a.name }), faqLd(faq)] },
+    ld: { '@context': 'https://schema.org', '@graph': [svc(a.h1, 'Embassy legalization', a.description, BASE + path, { '@type': a.kind === 'city' ? 'City' : 'AdministrativeArea', name: a.name }), faqLd(faq)] },
   })
   n++
 }

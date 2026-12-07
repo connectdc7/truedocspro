@@ -42,7 +42,7 @@ export default function ServiceLocation({ kind }) {
               description: area.description,
               url: `${BASE}${c.base}/${area.slug}`,
               provider: { '@type': 'ProfessionalService', '@id': `${BASE}/#business`, name: 'True Doc Pros', url: BASE },
-              areaServed: { '@type': 'AdministrativeArea', name: area.name },
+              areaServed: { '@type': area.kind === 'city' ? 'City' : 'AdministrativeArea', name: area.name },
             },
             { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
             {
@@ -68,7 +68,7 @@ export default function ServiceLocation({ kind }) {
       </Layout>
     )
   }
-  const others = c.areas.filter((a) => a.slug !== area.slug)
+  const others = c.areas.filter((a) => a.slug !== area.slug && (a.kind === 'region' || a.state === area.state || area.kind === 'region')).slice(0, 8)
 
   return (
     <Layout>
