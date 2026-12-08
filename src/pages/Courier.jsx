@@ -127,12 +127,12 @@ function JobCard({ job, userId, onChanged }) {
         <div className="mt-4 space-y-4 border-t border-[var(--line)] pt-4 text-sm text-[var(--ink)]">
           {job.address && job.dropoff_address && !closed && (
             <a
-              href={routeUrl(job.address, job.dropoff_address)}
+              href={routeUrl(job.address, job.dropoff_address, (job.stops || []).map((x) => x.address))}
               target="_blank"
               rel="noreferrer"
               className="inline-block rounded-full bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)]"
             >
-              Directions: pickup → drop-off
+              Directions: full route{(job.stops || []).length > 0 ? ` (${job.stops.length + 2} stops)` : ''}
             </a>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
@@ -143,9 +143,16 @@ function JobCard({ job, userId, onChanged }) {
                 <a href={mapsUrl} target="_blank" rel="noreferrer" className="text-xs text-[var(--wax)] underline">Open in Maps</a>
               </div>
             )}
+            {(job.stops || []).map((x, i) => (
+              <div key={i}>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Stop {i + 1} (in order)</p>
+                <p>{x.address}</p>
+                <a href={mapsLink(x.address)} target="_blank" rel="noreferrer" className="text-xs text-[var(--wax)] underline">Open in Maps</a>
+              </div>
+            ))}
             {job.dropoff_address && (
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Drop-off address</p>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">{(job.stops || []).length > 0 ? 'Final drop-off address' : 'Drop-off address'}</p>
                 <p>{job.dropoff_address}</p>
                 <a href={mapsLink(job.dropoff_address)} target="_blank" rel="noreferrer" className="text-xs text-[var(--wax)] underline">Open in Maps</a>
                 {(job.dropoff_contact_name || job.dropoff_contact_phone) && (

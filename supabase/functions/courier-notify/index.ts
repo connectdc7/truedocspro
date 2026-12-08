@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
     const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#0F1B33;">
       <h2 style="font-family:Georgia,serif;">${copy.heading}</h2>
       <p>Hi ${r.contact_name.split(' ')[0]},</p><p>${copy.body}</p>${extra}
-      <p><strong>Pickup:</strong> ${r.pickup_address}<br/><strong>Drop-off:</strong> ${r.dropoff_address}</p>
+      <p><strong>Pickup:</strong> ${r.pickup_address}<br/>${(Array.isArray(r.stops) ? r.stops : []).map((s: { address: string }, i: number) => `<strong>Stop ${i + 1}:</strong> ${String(s.address).replace(/[<>&]/g, '')}<br/>`).join('')}<strong>Drop-off:</strong> ${r.dropoff_address}</p>
       <p><a href="${siteUrl}/track/${r.tracking_token}" style="background:#9A6B0F;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">Track your package</a></p>
       <p style="margin-top:24px;font-size:12px;color:#57616F;">— True Doc Pros</p>
       <div style="text-align:center;margin-top:20px;"><img src="https://truedocpros.com/email-seal.png" width="56" height="56" alt="True Doc Pros" /></div></div>`

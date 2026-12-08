@@ -98,5 +98,6 @@ export function fmtPickup(date, window) {
 
 // ---- Maps ----
 export const mapsUrl = (address) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
-export const routeUrl = (from, to) =>
-  `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(from)}&destination=${encodeURIComponent(to)}&travelmode=driving`
+export const routeUrl = (from, to, stops = []) =>
+  `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(from)}&destination=${encodeURIComponent(to)}&travelmode=driving` +
+  (stops.length ? `&waypoints=${stops.map(encodeURIComponent).join('%7C')}` : '')

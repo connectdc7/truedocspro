@@ -15,7 +15,7 @@ function label(p) {
     .filter(Boolean).join(', ')
 }
 
-export default function AddressInput({ value, onChange, className, placeholder, required, label: ariaLabel }) {
+export default function AddressInput({ value, onChange, onPlace, className, placeholder, required, label: ariaLabel }) {
   const [items, setItems] = useState([])
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
@@ -44,8 +44,8 @@ export default function AddressInput({ value, onChange, className, placeholder, 
         const seen = new Set()
         const list = (data.features || [])
           .filter((f) => f.properties?.countrycode === 'US' && ['District of Columbia', 'Maryland', 'Virginia'].includes(f.properties?.state))
-          .map((f) => label(f.properties))
-          .filter((l) => l && !seen.has(l) && seen.add(l))
+          .map((f) => ({ text: label(f.properties), lat: f.geometry?.coordinates?.[1], lng: f.geometry?.coordinates?.[0] }))
+          .filter((l) => l.text && !seen.has(l.text) && seen.add(l.text))
         setItems(list)
         setActive(-1)
         setOpen(list.length > 0)
@@ -53,8 +53,9 @@ export default function AddressInput({ value, onChange, className, placeholder, 
     }, 350)
   }
 
-  function pick(text) {
-    onChange({ target: { value: text, type: 'text' } })
+  function pick(it) {
+    onChange({ target: { value: it.text, type: 'text' } })
+    onPlace?.(Number.isFinite(it.lat) && Number.isFinite(it.lng) ? { lat: it.lat, lng: it.lng } : null)
     setOpen(false)
     setItems([])
   }
@@ -72,7 +73,7 @@ export default function AddressInput({ value, onChange, className, placeholder, 
       <input
         required={required}
         value={value}
-        onChange={(e) => { onChange(e); search(e.target.value) }}
+        onChange={(e) => { onChange(e); onPlace?.(null); search(e.target.value) }}
         onKeyDown={onKey}
         onFocus={() => items.length > 0 && setOpen(true)}
         placeholder={placeholder}
@@ -88,13 +89,13 @@ export default function AddressInput({ value, onChange, className, placeholder, 
         <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-[var(--line)] bg-white shadow-lg">
           {items.map((it, i) => (
             <li
-              key={it}
+              key={it.text}
               role="option"
               aria-selected={i === active}
               onMouseDown={(e) => { e.preventDefault(); pick(it) }}
               className={`cursor-pointer px-3 py-2 text-sm text-[var(--ink)] ${i === active ? 'bg-[var(--parchment-dim)]' : 'hover:bg-[var(--parchment-dim)]'}`}
             >
-              {it}
+              {it.text}
             </li>
           ))}
         </ul>

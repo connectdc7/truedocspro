@@ -55,7 +55,7 @@ async function sendBookingEmails(admin: any, id: string) {
       <h2 style="font-family:Georgia,serif;">Courier booked</h2>
       <p>Hi ${esc(r.contact_name.split(' ')[0])}, we received your payment of <strong>${price}</strong>.</p>
       ${when ? `<p><strong>Pickup time:</strong> ${esc(when)}</p>` : ''}
-      <p><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/><strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
+      <p><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/>${stopsLine(r)}<strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
       <p>We'll email you as your courier is assigned, picks up, and delivers.</p>
       <p><a href="${link}" style="background:#9A6B0F;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">Track your package</a></p>`)
   }
@@ -63,9 +63,11 @@ async function sendBookingEmails(admin: any, id: string) {
     <h2 style="font-family:Georgia,serif;">New courier request</h2>
     <p>${esc(r.contact_name)} (${esc(r.contact_email)}${r.contact_phone ? ', ' + esc(r.contact_phone) : ''}) — ${price}${r.rush ? ' — RUSH' : ''}</p>
     ${when ? `<p><strong>Pickup time:</strong> ${esc(when)}</p>` : ''}
-    <p><strong>Item:</strong> ${esc(r.item_description)}<br/><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/><strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
+    <p><strong>Item:</strong> ${esc(r.item_description)}<br/><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/>${stopsLine(r)}<strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
     <p><a href="${siteUrl}/staff/courier-requests">Assign a courier</a></p>`)
 }
+
+const stopsLine = (r: any) => (Array.isArray(r.stops) ? r.stops.map((s: any, i: number) => `<strong>Stop ${i + 1}:</strong> ${esc(s.address)}<br/>`).join('') : '')
 
 // If the business has exactly one courier, a paid request is offered to them
 // automatically. With several couriers it stays on the board for manual dispatch.
@@ -86,6 +88,7 @@ async function autoOfferCourier(admin: any, id: string) {
     contact_name: r.contact_name,
     contact_phone: r.contact_phone,
     dropoff_address: r.dropoff_address,
+    stops: r.stops ?? [],
     dropoff_contact_name: r.dropoff_contact_name,
     dropoff_contact_phone: r.dropoff_contact_phone,
     instructions: [r.rush ? 'RUSH' : null, r.notes].filter(Boolean).join(' — ') || null,
@@ -101,7 +104,7 @@ async function autoOfferCourier(admin: any, id: string) {
     <h2 style="font-family:Georgia,serif;">New job offer</h2>
     <p>Hi ${esc((c.full_name || '').split(' ')[0] || 'there')}, a new courier job just came in. Open your courier page to accept or decline it.</p>
     ${when ? `<p><strong>Pickup time:</strong> ${esc(when)}${r.rush ? ' — RUSH' : ''}</p>` : ''}
-    <p><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/><strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
+    <p><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/>${stopsLine(r)}<strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
     <p><a href="${siteUrl}/courier" style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">View the offer</a></p>`)
 }
 

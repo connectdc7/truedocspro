@@ -40,6 +40,7 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
         contact_name: r.contact_name,
         contact_phone: r.contact_phone,
         dropoff_address: r.dropoff_address,
+        stops: r.stops || [],
         dropoff_contact_name: r.dropoff_contact_name,
         dropoff_contact_phone: r.dropoff_contact_phone,
         instructions: [r.rush ? 'RUSH' : null, r.notes].filter(Boolean).join(' — ') || null,
@@ -95,7 +96,7 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-start justify-between gap-3 text-left">
         <div>
           <p className="font-medium text-[var(--ink)]">{r.contact_name} · {usd(r.quote_cents)}{r.rush ? ' · RUSH' : ''}</p>
-          <p className="text-sm text-[var(--slate)]">{r.pickup_address} → {r.dropoff_address}</p>
+          <p className="text-sm text-[var(--slate)]">{r.pickup_address} → {(r.stops || []).map((x) => `${x.address} → `).join('')}{r.dropoff_address}{(r.stops || []).length > 0 && ` (${r.stops.length} extra stop${r.stops.length > 1 ? 's' : ''})`}</p>
           {r.pickup_date && <p className="text-sm font-medium text-[var(--ink)]">Pickup: {fmtPickup(r.pickup_date, r.pickup_window)}</p>}
           <p className="font-mono text-[11px] text-[var(--slate)]">{r.distance_miles} mi · booked {fmt(r.created_at)}</p>
         </div>
@@ -110,7 +111,7 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
           {r.notes && <p><strong>Notes:</strong> {r.notes}</p>}
           <p className="flex flex-wrap gap-x-5 gap-y-1">
             <a className="text-[var(--wax)] underline" href={`/track/${r.tracking_token}`} target="_blank" rel="noreferrer">Customer tracking page</a>
-            <a className="text-[var(--wax)] underline" href={routeUrl(r.pickup_address, r.dropoff_address)} target="_blank" rel="noreferrer">Open route in Maps</a>
+            <a className="text-[var(--wax)] underline" href={routeUrl(r.pickup_address, r.dropoff_address, (r.stops || []).map((x) => x.address))} target="_blank" rel="noreferrer">Open route in Maps</a>
           </p>
           {r.status === 'cancelled' && (
             <p className="text-[var(--slate)]">Cancelled{r.cancel_reason ? `: ${r.cancel_reason}` : ''}{r.refunded_at ? ' · refunded' : ''}</p>

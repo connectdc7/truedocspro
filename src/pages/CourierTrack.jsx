@@ -112,7 +112,10 @@ export default function CourierTrack() {
             <div className="sm:col-span-2"><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Scheduled pickup</p><p className="font-medium">{fmtPickup(r.pickup_date, r.pickup_window)}</p></div>
           )}
           <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Pickup</p><p>{r.pickup_address}</p></div>
-          <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Drop-off</p><p>{r.dropoff_address}</p></div>
+          {(r.stops || []).map((x, i) => (
+            <div key={i}><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Stop {i + 1}</p><p>{x.address}</p></div>
+          ))}
+          <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">{(r.stops || []).length > 0 ? 'Final drop-off' : 'Drop-off'}</p><p>{r.dropoff_address}</p></div>
           <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Distance</p><p>{r.distance_miles} mi{r.rush ? ' · Rush' : ''}</p></div>
           <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Price</p><p>{usd(r.quote_cents)}{r.status === 'pending_payment' ? ' (unpaid)' : r.status === 'cancelled' ? (r.refunded ? ' (refunded)' : '') : ' (paid)'}</p></div>
         </div>

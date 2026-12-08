@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import Turnstile from '../components/Turnstile'
@@ -8,6 +8,9 @@ import { COURIER_AREAS } from '../lib/courierAreas'
 import { supabase } from '../lib/supabaseClient'
 import AddressInput from '../components/AddressInput'
 import { usd, easternNow, addDays, windowsFor, fmtDay, MAX_DAYS_AHEAD } from '../lib/courier'
+const CourierMap = lazy(() => import('../components/CourierMap'))
+const MAX_STOPS = 5
+const fmtMins = (m) => (m >= 60 ? `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`)
 
 const EMPTY = {
   contact_name: '', contact_email: '', contact_phone: '', item_description: '',
@@ -45,6 +48,8 @@ export default function CourierService() {
   })
   const [form, setForm] = useState(initialForm)
   const [quote, setQuote] = useState(null)
+  const [stops, setStops] = useState([]) // [{ id, address, place }]
+  const [places, setPlaces] = useState({ pickup: null, dropoff: null })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [captchaToken, setCaptchaToken] = useState('')
@@ -64,13 +69,31 @@ export default function CourierService() {
     if (['pickup_address', 'dropoff_address', 'rush'].includes(k)) setQuote(null)
   }
 
+  const addStop = () => {
+    if (stops.length >= MAX_STOPS) return
+    setStops((l) => [...l, { id: Math.random().toString(36).slice(2), address: '', place: null }])
+    setQuote(null)
+  }
+  const removeStop = (id) => { setStops((l) => l.filter((x) => x.id !== id)); setQuote(null) }
+  const editStop = (id, patch) => { setStops((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x))); setQuote(null) }
+  const stopAddresses = () => stops.map((x) => x.address.trim()).filter(Boolean)
+
+  // What the map shows: the priced route once we have it, otherwise the places picked so far
+  const mapPoints = quote
+    ? quote.points.map((p, i) => ({ lat: p.lat, lng: p.lng, kind: i === 0 ? 'start' : i === quote.points.length - 1 ? 'end' : 'stop' }))
+    : [
+        places.pickup && { ...places.pickup, kind: 'start' },
+        ...stops.map((x) => x.place && { ...x.place, kind: 'stop' }),
+        places.dropoff && { ...places.dropoff, kind: 'end' },
+      ].filter(Boolean)
+
   async function getQuote(e) {
     e.preventDefault()
     setBusy(true)
     setError('')
     setQuote(null)
     const { data, error } = await supabase.functions.invoke('courier-quote', {
-      body: { pickup_address: form.pickup_address, dropoff_address: form.dropoff_address, rush: form.rush },
+      body: { pickup_address: form.pickup_address, dropoff_address: form.dropoff_address, stops: stopAddresses(), rush: form.rush },
     })
     setBusy(false)
     let msg = data?.error
@@ -86,7 +109,7 @@ export default function CourierService() {
     setBusy(true)
     setError('')
     const { data, error } = await supabase.functions.invoke('courier-request-create', {
-      body: { ...form, captchaToken },
+      body: { ...form, stops: stopAddresses(), captchaToken },
     })
     let msg = data?.error
     if (!msg && error) {
@@ -124,6 +147,14 @@ export default function CourierService() {
               Payment was cancelled — your request wasn’t booked. You can request a new quote below.
             </p>
           )}
+          <div className="mb-6 overflow-hidden rounded-2xl border border-[var(--line)] bg-white/40">
+            <Suspense fallback={<div className="flex h-[340px] items-center justify-center font-mono text-xs text-[var(--slate)] md:h-[400px]">Loading map…</div>}>
+              <CourierMap points={mapPoints} line={quote?.line} className="h-[340px] w-full md:h-[400px]" />
+            </Suspense>
+            <p className="px-4 py-2 text-xs text-[var(--slate)]">
+              {quote ? 'Your route, in the order we’ll drive it.' : 'We serve Washington, DC, Maryland and Virginia. Pick your addresses and your route appears here.'}
+            </p>
+          </div>
           <form onSubmit={getQuote} className="space-y-4 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Request a courier</p>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -137,11 +168,31 @@ export default function CourierService() {
             </div>
             <div>
               <label className={lab}>Pickup address</label>
-              <AddressInput required value={form.pickup_address} onChange={set('pickup_address')} placeholder="Start typing a street address…" className={input} label="Pickup address" />
+              <AddressInput required value={form.pickup_address} onChange={set('pickup_address')} onPlace={(p) => setPlaces((x) => ({ ...x, pickup: p }))} placeholder="Start typing a street address…" className={input} label="Pickup address" />
+            </div>
+            {stops.map((st, i) => (
+              <div key={st.id}>
+                <div className="flex items-center justify-between">
+                  <label className={lab}>Stop {i + 1}</label>
+                  <button type="button" onClick={() => removeStop(st.id)} className="text-xs text-[var(--wax)] underline">Remove</button>
+                </div>
+                <AddressInput required value={st.address} onChange={(e) => editStop(st.id, { address: e.target.value })} onPlace={(p) => setStops((l) => l.map((x) => (x.id === st.id ? { ...x, place: p } : x)))} placeholder="Start typing a street address…" className={input} label={`Stop ${i + 1} address`} />
+              </div>
+            ))}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={addStop}
+                disabled={stops.length >= MAX_STOPS}
+                className="rounded-full border border-[var(--navy)] px-4 py-2 text-xs font-medium text-[var(--navy)] hover:bg-[var(--navy)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                + Add a stop
+              </button>
+              <span className="text-xs text-[var(--slate)]">{stops.length} of {MAX_STOPS} extra stops{stops.length >= MAX_STOPS ? ' (maximum)' : ''}</span>
             </div>
             <div>
-              <label className={lab}>Drop-off address</label>
-              <AddressInput required value={form.dropoff_address} onChange={set('dropoff_address')} placeholder="Start typing a street address…" className={input} label="Drop-off address" />
+              <label className={lab}>{stops.length > 0 ? 'Final drop-off address' : 'Drop-off address'}</label>
+              <AddressInput required value={form.dropoff_address} onChange={set('dropoff_address')} onPlace={(p) => setPlaces((x) => ({ ...x, dropoff: p }))} placeholder="Start typing a street address…" className={input} label="Drop-off address" />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
@@ -187,7 +238,21 @@ export default function CourierService() {
             <div className="mt-6 rounded-2xl border border-[var(--wax)]/50 bg-white/60 p-6">
               <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Your quote</p>
               <p className="font-display mt-2 text-4xl font-semibold text-[var(--ink)]">{usd(quote.quote_cents)}</p>
-              <p className="mt-1 text-sm text-[var(--slate)]">{quote.distance_miles} driving miles</p>
+              <p className="mt-1 text-sm text-[var(--slate)]">
+                {quote.distance_miles} driving miles · about {fmtMins(quote.drive_minutes)} of driving{quote.stops.length > 0 ? ` across ${quote.stops.length + 1} legs` : ''}
+              </p>
+              {quote.approximate_route && (
+                <p className="mt-1 text-xs text-[var(--wax)]">Route service was busy, so distance and time are estimates. Your final price is confirmed at booking.</p>
+              )}
+              {quote.stops.length > 0 && (
+                <ol className="mt-3 space-y-1 text-sm text-[var(--ink)]">
+                  {quote.legs.map((l, i) => (
+                    <li key={i}>
+                      <span className="font-mono text-xs text-[var(--slate)]">{i === 0 ? 'A' : i}</span> → <span className="font-mono text-xs text-[var(--slate)]">{i === quote.legs.length - 1 ? 'B' : i + 1}</span>: {l.miles} mi, about {fmtMins(l.minutes)}
+                    </li>
+                  ))}
+                </ol>
+              )}
               <ul className="mt-4 space-y-1 text-sm text-[var(--ink)]">
                 <li>Base fee: {usd(quote.breakdown.base_fee_cents)}</li>
                 <li>Mileage: {quote.distance_miles} mi × {usd(quote.breakdown.per_mile_cents)} = {usd(quote.breakdown.mileage_cents)}</li>
@@ -195,7 +260,7 @@ export default function CourierService() {
                 {quote.breakdown.rush_cents > 0 && <li>Rush surcharge: {usd(quote.breakdown.rush_cents)}</li>}
               </ul>
               <p className="mt-4 text-xs text-[var(--slate)]">
-                Pickup: {quote.pickup_label}<br />Drop-off: {quote.dropoff_label}<br />When: {fmtDay(form.pickup_date)}, {windowsFor(form.pickup_date).find((w) => w.value === form.pickup_window)?.label}
+                Pickup: {quote.pickup_label}<br />{quote.stops.map((st, i) => <span key={i}>Stop {i + 1}: {st.label}<br /></span>)}Drop-off: {quote.dropoff_label}<br />When: {fmtDay(form.pickup_date)}, {windowsFor(form.pickup_date).find((w) => w.value === form.pickup_window)?.label}
               </p>
               <Turnstile onVerify={setCaptchaToken} />
               <div className="mt-4 flex flex-wrap gap-3">
@@ -206,7 +271,8 @@ export default function CourierService() {
                   Change details
                 </button>
               </div>
-              <p className="mt-3 text-xs text-[var(--slate)]">Secure card payment through Stripe. You’ll get a private tracking link by email.</p>
+              <p className="mt-3 text-xs text-[var(--slate)]">Driving time is an estimate without traffic and doesn’t include time at each stop.</p>
+              <p className="mt-1 text-xs text-[var(--slate)]">Secure card payment through Stripe. You’ll get a private tracking link by email.</p>
             </div>
           )}
         </div>
@@ -215,7 +281,7 @@ export default function CourierService() {
           <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6">
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">How it works</p>
             <ol className="mt-3 space-y-3 text-sm text-[var(--ink)]">
-              <li><strong>1. Quote.</strong> Enter both addresses and see your price instantly.</li>
+              <li><strong>1. Quote.</strong> Enter your addresses (add up to 5 stops) and see the route, drive time and price instantly.</li>
               <li><strong>2. Book.</strong> Pay securely online.</li>
               <li><strong>3. Track.</strong> Follow each step — assigned, on the way, picked up, delivered.</li>
               <li><strong>4. Proof.</strong> Every handoff is logged with a timestamp, plus a signature or photo.</li>

@@ -50,7 +50,10 @@ Deno.serve(async (req) => {
     const courierName = cp?.full_name || cu?.user?.email || 'Your courier'
 
     let route = job.address || ''
-    if (job.dropoff_address) route = `${job.address} → ${job.dropoff_address}`
+    if (job.dropoff_address) {
+      const n = Array.isArray(job.stops) ? job.stops.length : 0
+      route = `${job.address} → ${n ? `${n} extra stop${n > 1 ? 's' : ''} → ` : ''}${job.dropoff_address}`
+    }
     let extra = ''
     if (job.request_id) {
       const { data: r } = await admin.from('courier_requests').select('pickup_date,pickup_window,rush').eq('id', job.request_id).single()

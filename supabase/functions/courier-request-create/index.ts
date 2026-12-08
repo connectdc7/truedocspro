@@ -65,14 +65,16 @@ async function geocode(address: string) {
     try {
       const r = await fn(address)
       answered = true
-      if (r) return r
+      if (r) return { ...r, via: name }
     } catch (e) { failed = true; console.error(`geocode ${name} failed:`, String(e)) }
   }
   if (failed && !answered) throw new Error('Address lookup is busy — please try again in a moment.')
   return null
 }
 
-function haversineMiles(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+type Pt = { lat: number; lng: number }
+
+function haversineMiles(a: Pt, b: Pt) {
   const R = 3958.8
   const toRad = (d: number) => (d * Math.PI) / 180
   const dLat = toRad(b.lat - a.lat)
@@ -81,18 +83,43 @@ function haversineMiles(a: { lat: number; lng: number }, b: { lat: number; lng: 
   return 2 * R * Math.asin(Math.sqrt(h))
 }
 
-async function drivingMiles(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+// Geocode several addresses in order. Census is quick and unlimited; the OSM
+// fallbacks ask for ~1 request/second, so pause only after one of those was used.
+async function geocodeList(addrs: string[]) {
+  const out: ({ lat: number; lng: number; label: string; via: string } | null)[] = []
+  let slow = false
+  for (const a of addrs) {
+    if (slow) await new Promise((r) => setTimeout(r, 1100))
+    const g = await geocode(a)
+    out.push(g)
+    slow = !g || g.via !== 'census'
+    if (!g) break
+  }
+  return out
+}
+
+// One driving route through every point in order (pickup, stops…, drop-off).
+// Returns total miles and minutes. Falls back to straight-line estimates if the
+// routing service is unavailable.
+async function routeThrough(pts: Pt[]) {
   try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`
+    const coords = pts.map((p) => `${p.lng},${p.lat}`).join(';')
+    const url = `https://router.project-osrm.org/route/v1/driving/${coords}?overview=false&steps=false`
     const res = await fetch(url, { headers: { 'User-Agent': UA } })
     if (res.ok) {
       const data = await res.json()
-      const meters = data?.routes?.[0]?.distance
-      if (typeof meters === 'number') return meters / 1609.344
+      const r = data?.routes?.[0]
+      if (r && typeof r.distance === 'number' && Array.isArray(r.legs) && r.legs.length === pts.length - 1) {
+        return { approx: false, miles: r.distance / 1609.344, minutes: r.duration / 60 }
+      }
     }
   } catch (_) { /* fall through */ }
-  return haversineMiles(a, b) * 1.3
+  let miles = 0
+  for (let i = 1; i < pts.length; i++) miles += haversineMiles(pts[i - 1], pts[i]) * 1.3
+  return { approx: true, miles, minutes: (miles / 22) * 60 }
 }
+
+const MAX_STOPS = 5
 
 const clip = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
 
@@ -136,6 +163,8 @@ Deno.serve(async (req) => {
     const item_description = clip(b.item_description, 500)
     const pickup_address = clip(b.pickup_address, 300)
     const dropoff_address = clip(b.dropoff_address, 300)
+    const stopAddrs: string[] = (Array.isArray(b.stops) ? b.stops : []).map((x: unknown) => clip(x, 300)).filter(Boolean)
+    if (stopAddrs.length > MAX_STOPS) return json({ error: `You can add up to ${MAX_STOPS} extra stops.` }, 400)
     const rush = Boolean(b.rush)
     const pickup_date = clip(b.pickup_date, 10)
     const pickup_window = clip(b.pickup_window, 11)
@@ -162,16 +191,25 @@ Deno.serve(async (req) => {
     const { data: rates } = await admin.from('courier_rates').select('*').eq('id', 1).single()
     if (!rates) return json({ error: 'Courier pricing is not set up yet.' }, 500)
 
-    const pickup = await geocode(pickup_address)
-    if (!pickup) return json({ error: 'We couldn’t find the pickup address in DC, Maryland or Virginia. Include the street number, street, city and state.' }, 400)
-    await new Promise((r) => setTimeout(r, 1100))
-    const dropoff = await geocode(dropoff_address)
-    if (!dropoff) return json({ error: 'We couldn’t find the drop-off address in DC, Maryland or Virginia. Include the street number, street, city and state.' }, 400)
-
-    const miles = Math.round((await drivingMiles(pickup, dropoff)) * 10) / 10
-    if (miles > Number(rates.max_miles)) {
-      return json({ error: `That trip is outside our ${rates.max_miles}-mile courier range.` }, 400)
+    const addrs = [pickup_address, ...stopAddrs, dropoff_address]
+    const geo = await geocodeList(addrs)
+    const missing = geo.length < addrs.length || geo.some((g) => !g) ? geo.findIndex((g) => !g) : -1
+    if (geo.length < addrs.length || missing >= 0) {
+      const i = missing >= 0 ? missing : geo.length - 1
+      const what = i === 0 ? 'pickup address' : i === addrs.length - 1 ? 'drop-off address' : `stop ${i} address`
+      return json({ error: `We couldn’t find the ${what} in DC, Maryland or Virginia. Include the street number, street, city and state.` }, 400)
     }
+    const pts = geo as { lat: number; lng: number; label: string }[]
+    const pickup = pts[0]
+    const dropoff = pts[pts.length - 1]
+    const stops = stopAddrs.map((address, i) => ({ address, lat: pts[i + 1].lat, lng: pts[i + 1].lng }))
+
+    const route = await routeThrough(pts)
+    const miles = Math.round(route.miles * 10) / 10
+    if (miles > Number(rates.max_miles)) {
+      return json({ error: `That route is outside our ${rates.max_miles}-mile courier range.` }, 400)
+    }
+    const route_minutes = Math.max(1, Math.round(route.minutes))
     const quote =
       Math.max(rates.base_fee_cents + Math.round(miles * rates.per_mile_cents), rates.min_fee_cents) +
       (rush ? rates.rush_fee_cents : 0)
@@ -185,7 +223,7 @@ Deno.serve(async (req) => {
         dropoff_contact_name: clip(b.dropoff_contact_name, 120) || null,
         dropoff_contact_phone: clip(b.dropoff_contact_phone, 40) || null,
         notes: clip(b.notes, 1000) || null,
-        rush, pickup_date, pickup_window, distance_miles: miles, quote_cents: quote,
+        rush, pickup_date, pickup_window, distance_miles: miles, quote_cents: quote, stops, route_minutes,
         notify_email: b.notify_email !== false,
       })
       .select('id, tracking_token')
@@ -202,7 +240,7 @@ Deno.serve(async (req) => {
         price_data: {
           currency: 'usd',
           unit_amount: quote,
-          product_data: { name: `Courier — ${miles} mi${rush ? ' (rush)' : ''}`, description: item_description.slice(0, 200) },
+          product_data: { name: `Courier — ${miles} mi${stops.length ? `, ${stops.length} extra stop${stops.length > 1 ? 's' : ''}` : ''}${rush ? ' (rush)' : ''}`, description: item_description.slice(0, 200) },
         },
         quantity: 1,
       }],

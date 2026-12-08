@@ -30,6 +30,7 @@ async function sendEmail(to: string, subject: string, inner: string) {
 }
 
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
+const stopsLine = (r: any) => (Array.isArray(r.stops) ? r.stops.map((s: any, i: number) => `<strong>Stop ${i + 1}:</strong> ${esc(s.address)}<br/>`).join('') : '')
 
 const WINDOW_LABELS: Record<string, string> = {
   asap: 'As soon as possible',
@@ -61,7 +62,7 @@ async function sendBookingEmails(admin: any, id: string) {
       <h2 style="font-family:Georgia,serif;">Courier booked</h2>
       <p>Hi ${esc(r.contact_name.split(' ')[0])}, we received your payment of <strong>${price}</strong>.</p>
       ${when ? `<p><strong>Pickup time:</strong> ${esc(when)}</p>` : ''}
-      <p><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/><strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
+      <p><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/>${stopsLine(r)}<strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
       <p>We'll email you as your courier is assigned, picks up, and delivers.</p>
       <p><a href="${link}" style="background:#9A6B0F;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">Track your package</a></p>`)
   }
@@ -69,7 +70,7 @@ async function sendBookingEmails(admin: any, id: string) {
     <h2 style="font-family:Georgia,serif;">New courier request</h2>
     <p>${esc(r.contact_name)} (${esc(r.contact_email)}${r.contact_phone ? ', ' + esc(r.contact_phone) : ''}) — ${price}${r.rush ? ' — RUSH' : ''}</p>
     ${when ? `<p><strong>Pickup time:</strong> ${esc(when)}</p>` : ''}
-    <p><strong>Item:</strong> ${esc(r.item_description)}<br/><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/><strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
+    <p><strong>Item:</strong> ${esc(r.item_description)}<br/><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/>${stopsLine(r)}<strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
     <p><a href="${siteUrl}/staff/courier-requests">Assign a courier</a></p>`)
 }
 
@@ -126,6 +127,8 @@ Deno.serve(async (req) => {
         item_description: r.item_description,
         pickup_address: r.pickup_address,
         dropoff_address: r.dropoff_address,
+        stops: (Array.isArray(r.stops) ? r.stops : []).map((x: any) => ({ address: x.address })),
+        route_minutes: r.route_minutes,
         rush: r.rush,
         distance_miles: r.distance_miles,
         quote_cents: r.quote_cents,

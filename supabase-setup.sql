@@ -1773,3 +1773,48 @@ end;
 $$ language plpgsql security definer;
 revoke execute on function ron_slot_grid() from public, anon, authenticated;
 grant execute on function ron_slot_grid() to service_role;
+
+-- ===== Courier multi-stop routes (up to 5 extra stops between pickup and drop-off) =====
+alter table courier_requests add column if not exists stops jsonb not null default '[]'::jsonb;
+alter table courier_requests add column if not exists route_minutes integer;
+alter table courier_jobs add column if not exists stops jsonb not null default '[]'::jsonb;
+
+drop function if exists courier_my_jobs();
+create or replace function courier_my_jobs()
+returns table (
+  id uuid, order_id uuid, request_id uuid, job_type text, status text,
+  location_name text, address text, contact_name text, contact_phone text,
+  dropoff_address text, dropoff_contact_name text, dropoff_contact_phone text,
+  instructions text, scheduled_for timestamptz, completed_at timestamptz, created_at timestamptz,
+  document_name text, service text, destination_country text, order_notes text,
+  client_name text, client_phone text, rush boolean,
+  pickup_date date, pickup_window text, stops jsonb
+) as $$
+begin
+  if not is_courier() then
+    raise exception 'Not a courier';
+  end if;
+  return query
+    select j.id, j.order_id, j.request_id, j.job_type, j.status,
+           j.location_name, j.address, j.contact_name, j.contact_phone,
+           j.dropoff_address, j.dropoff_contact_name, j.dropoff_contact_phone,
+           j.instructions, j.scheduled_for, j.completed_at, j.created_at,
+           coalesce(o.document_name, r.item_description),
+           case when r.id is not null then 'courier' else o.service end,
+           o.destination_country,
+           coalesce(o.notes, r.notes),
+           coalesce(o.contact_name, pr.full_name, r.contact_name),
+           coalesce(o.contact_phone, pr.phone, r.contact_phone),
+           coalesce(r.rush, false),
+           r.pickup_date, r.pickup_window,
+           j.stops
+    from public.courier_jobs j
+    left join public.orders o on o.id = j.order_id
+    left join public.profiles pr on pr.id = o.user_id
+    left join public.courier_requests r on r.id = j.request_id
+    where j.courier_id = auth.uid()
+      and j.status not in ('cancelled', 'declined')
+    order by (j.status = 'completed'), (j.status <> 'offered'), r.pickup_date nulls last, j.scheduled_for nulls last, j.created_at desc;
+end;
+$$ language plpgsql security definer;
+grant execute on function courier_my_jobs() to authenticated;
