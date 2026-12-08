@@ -106,6 +106,27 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Explainer video */}
+      <section className="border-b border-[var(--line)] bg-[var(--parchment-dim)]">
+        <div className="mx-auto max-w-4xl px-6 py-16 text-center">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Watch: 2 min 40 sec</p>
+          <h2 className="font-display mt-3 text-3xl font-semibold text-[var(--ink)]">Apostilles, legalization and how we help</h2>
+          <p className="mx-auto mt-3 max-w-xl text-[var(--slate)]">
+            What an apostille is, how it differs from embassy legalization, why it starts with a notary, and how to get started.
+          </p>
+          <video
+            className="mt-8 w-full rounded-2xl border border-[var(--line)] bg-[var(--navy)] shadow-xl"
+            controls
+            preload="none"
+            playsInline
+            poster="/media/overview-poster.jpg"
+            aria-label="True Doc Pros overview video: apostilles, embassy legalization, notary and courier services"
+          >
+            <source src="/media/true-doc-pros-overview.mp4" type="video/mp4" />
+          </video>
+        </div>
+      </section>
+
       {/* Services */}
       <section className="mx-auto max-w-6xl px-6 py-20">
         <div className="flex items-end justify-between gap-6">
