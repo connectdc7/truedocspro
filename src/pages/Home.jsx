@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import HeroGraphic from '../components/HeroGraphic'
+import HeroLoop from '../components/HeroLoop'
 import ServiceFlipCard from '../components/ServiceFlipCard'
 import CountryChecker from '../components/CountryChecker'
 import CountryFinder from '../components/CountryFinder'
@@ -63,7 +64,7 @@ export default function Home() {
       {/* Hero */}
       <section className="paper-texture relative overflow-hidden border-b border-[var(--line)]">
         <HeroGraphic className="right-[-120px] top-[-80px] hidden md:block" />
-        <div className="mx-auto max-w-3xl px-6 py-20 md:py-28">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 md:py-28 lg:grid-cols-[1.1fr_1fr]">
           <div>
             <p className="ink-spread font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">
               Notary · Online Notary · Apostille · Legalization · Courier
@@ -103,11 +104,12 @@ export default function Home() {
               </Link>
             </div>
           </div>
+        <HeroLoop className="relative" />
         </div>
       </section>
 
       {/* Explainer video */}
-      <section className="border-b border-[var(--line)] bg-[var(--parchment-dim)]">
+      <section id="overview" className="scroll-mt-20 border-b border-[var(--line)] bg-[var(--parchment-dim)]">
         <div className="mx-auto max-w-4xl px-6 py-16 text-center">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Watch: 2 min 40 sec</p>
           <h2 className="font-display mt-3 text-3xl font-semibold text-[var(--ink)]">Apostilles, legalization and how we help</h2>
