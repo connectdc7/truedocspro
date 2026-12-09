@@ -16,6 +16,13 @@ const STATUS_TEXT = {
 }
 
 function RequestCard({ r, couriers, offers = [], onChanged }) {
+  async function retryPayout() {
+    setBusy(true)
+    const { data } = await supabase.functions.invoke('connect', { body: { action: 'payout', kind: 'courier', id: r.id } })
+    setBusy(false)
+    if (data?.error) setError(data.error)
+    onChanged()
+  }
   const [open, setOpen] = useState(r.status === 'paid')
   const [courierId, setCourierId] = useState('')
   const [scheduled, setScheduled] = useState('')
@@ -166,6 +173,14 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
                 <button type="button" onClick={() => setConfirming(false)} className="text-xs underline">Keep it</button>
               </div>
             </div>
+          )}
+          {r.payout_status && r.payout_status !== 'legacy' && (
+            <p className="text-xs text-[var(--slate)]">
+              Courier payout: {r.payout_status === 'paid' ? `paid ${usd(r.payout_cents)} (you kept ${usd(r.platform_fee_cents)})` : r.payout_status === 'awaiting_account' ? 'waiting for the courier to set up payouts' : r.payout_status === 'failed' ? `failed${r.payout_error ? ` (${r.payout_error})` : ''}` : 'processing'}
+              {(r.payout_status === 'failed' || r.payout_status === 'awaiting_account') && (
+                <button type="button" disabled={busy} onClick={retryPayout} className="ml-2 underline text-[var(--wax)]">Retry now</button>
+              )}
+            </p>
           )}
           {error && <p className="text-[var(--wax)]">{error}</p>}
         </div>

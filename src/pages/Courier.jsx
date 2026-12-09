@@ -1,3 +1,4 @@
+import PayoutsCard from '../components/PayoutsCard'
 import { useEffect, useState, useCallback } from 'react'
 import Layout from '../components/Layout'
 import SignaturePad from '../components/SignaturePad'
@@ -63,6 +64,7 @@ function JobCard({ job, userId, onChanged }) {
       setSignature(null)
       await loadEvents()
       if (job.request_id) supabase.functions.invoke('courier-notify', { body: { job_id: job.id } }).catch(() => {})
+      if (status === 'completed' && job.request_id) supabase.functions.invoke('connect', { body: { action: 'payout', kind: 'courier', id: job.request_id } }).then(() => onChanged()).catch(() => {})
       onChanged()
     } catch (e) {
       setError(e.message || 'Something went wrong. Try again.')
@@ -115,6 +117,14 @@ function JobCard({ job, userId, onChanged }) {
           <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--wax)]">{JOB_TYPES[job.job_type]}</p>
           <p className="font-display mt-1 text-lg font-semibold text-[var(--ink)]">{job.location_name || job.document_name}</p>
           <p className="text-sm text-[var(--slate)]">{job.document_name}</p>
+          {job.earn_cents != null && (
+            <p className="mt-1 text-sm text-[var(--ink)]">
+              You earn <strong>${(job.earn_cents / 100).toFixed(2)}</strong>
+              {job.payout_status === 'paid' && ' · paid to your bank'}
+              {job.payout_status === 'awaiting_account' && ' · waiting for you to set up payouts'}
+              {job.payout_status === 'failed' && ' · payout needs attention, contact True Doc Pros'}
+            </p>
+          )}
           {job.pickup_date && <p className="mt-1 text-sm font-medium text-[var(--ink)]">Pickup: {fmtPickup(job.pickup_date, job.pickup_window)}</p>}
           {job.scheduled_for && <p className="mt-1 text-xs text-[var(--slate)]">By {fmt(job.scheduled_for)}</p>}
         </div>
@@ -323,6 +333,7 @@ export default function Courier() {
         </div>
       </section>
       <section className="mx-auto max-w-3xl space-y-4 px-6 py-8">
+        <PayoutsCard role="courier" />
         <CourierRates />
         {loading && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
         {error && <p className="text-sm text-[var(--wax)]">{error}</p>}

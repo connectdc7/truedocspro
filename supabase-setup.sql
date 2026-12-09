@@ -1818,3 +1818,132 @@ begin
 end;
 $$ language plpgsql security definer;
 grant execute on function courier_my_jobs() to authenticated;
+
+-- ===== Stripe Connect payouts: providers get paid directly, minus a flat per-job portal fee =====
+alter table profiles add column if not exists stripe_account_id text;
+alter table profiles add column if not exists stripe_payouts_enabled boolean not null default false;
+alter table profiles add column if not exists stripe_details_submitted boolean not null default false;
+
+create table if not exists platform_settings (
+  id integer primary key default 1 check (id = 1),
+  job_fee_cents integer not null default 500 check (job_fee_cents >= 0)
+);
+insert into platform_settings (id) values (1) on conflict do nothing;
+alter table platform_settings enable row level security;
+drop policy if exists "Signed-in users read platform settings" on platform_settings;
+create policy "Signed-in users read platform settings" on platform_settings for select using (auth.uid() is not null);
+drop policy if exists "Admins update platform settings" on platform_settings;
+create policy "Admins update platform settings" on platform_settings for update using (is_admin()) with check (is_admin());
+
+alter table courier_requests
+  add column if not exists payout_status text check (payout_status in ('legacy','processing','awaiting_account','paid','failed')),
+  add column if not exists payout_cents integer,
+  add column if not exists platform_fee_cents integer,
+  add column if not exists payout_transfer_id text,
+  add column if not exists payout_user_id uuid references profiles(id) on delete set null,
+  add column if not exists paid_out_at timestamptz,
+  add column if not exists payout_error text;
+alter table ron_requests
+  add column if not exists notary_user_id uuid references profiles(id) on delete set null,
+  add column if not exists payout_status text check (payout_status in ('legacy','processing','awaiting_account','paid','failed')),
+  add column if not exists payout_cents integer,
+  add column if not exists platform_fee_cents integer,
+  add column if not exists payout_transfer_id text,
+  add column if not exists paid_out_at timestamptz,
+  add column if not exists payout_error text;
+
+-- Jobs finished before this went live were settled by hand: never pay them out again.
+update courier_requests r set payout_status = 'legacy'
+  where payout_status is null and exists (select 1 from courier_jobs j where j.request_id = r.id and j.status = 'completed');
+update ron_requests set payout_status = 'legacy' where payout_status is null and status = 'completed';
+
+-- RON: remember which notary completed the session
+create or replace function ron_update_request(p_id uuid, p_status text default null, p_notes text default null)
+returns void as $$
+declare r public.ron_requests%rowtype;
+begin
+  if not (is_notary() or is_admin()) then raise exception 'Not allowed'; end if;
+  select * into r from public.ron_requests where id = p_id for update;
+  if not found then raise exception 'Request not found'; end if;
+  if p_status is not null then
+    if p_status not in ('completed', 'no_show', 'booked') then raise exception 'Invalid status'; end if;
+    if r.status not in ('booked', 'completed', 'no_show') then raise exception 'This request is not an active booking'; end if;
+    update public.ron_requests set
+      status = p_status,
+      completed_at = case when p_status = 'completed' then now() else null end,
+      notary_user_id = case
+        when p_status = 'completed' then coalesce(case when is_notary() then auth.uid() end, (select notary_user_id from public.ron_profile where id = 1))
+        else notary_user_id end,
+      updated_at = now()
+    where id = p_id;
+  end if;
+  if p_notes is not null then
+    update public.ron_requests set notary_notes = nullif(trim(p_notes), ''), updated_at = now() where id = p_id;
+  end if;
+end;
+$$ language plpgsql security definer;
+grant execute on function ron_update_request(uuid, text, text) to authenticated;
+
+-- Earnings: jobs already paid out through Stripe are settled, so they leave the manual balance
+drop function if exists ron_earnings();
+create or replace function ron_earnings()
+returns table (completed_count bigint, notary_fees_cents bigint, service_fees_cents bigint, paid_out_cents bigint, balance_cents bigint, stripe_paid_cents bigint, platform_fees_cents bigint) as $$
+declare nf bigint; sf bigint; cnt bigint; po bigint; sp bigint; pf bigint; open_nf bigint;
+begin
+  if not (is_notary() or is_admin()) then raise exception 'Not allowed'; end if;
+  select count(*), coalesce(sum(notary_fee_cents), 0), coalesce(sum(service_fee_cents), 0),
+         coalesce(sum(notary_fee_cents) filter (where payout_status is distinct from 'paid'), 0),
+         coalesce(sum(payout_cents) filter (where payout_status = 'paid'), 0),
+         coalesce(sum(platform_fee_cents) filter (where payout_status = 'paid'), 0)
+    into cnt, nf, sf, open_nf, sp, pf from public.ron_requests where status = 'completed';
+  select coalesce(sum(amount_cents), 0) into po from public.ron_payouts;
+  return query select cnt, nf, sf, po, open_nf - po, sp, pf;
+end;
+$$ language plpgsql security definer;
+grant execute on function ron_earnings() to authenticated;
+
+-- Courier jobs: also return what the courier will earn and the payout status
+drop function if exists courier_my_jobs();
+create or replace function courier_my_jobs()
+returns table (
+  id uuid, order_id uuid, request_id uuid, job_type text, status text,
+  location_name text, address text, contact_name text, contact_phone text,
+  dropoff_address text, dropoff_contact_name text, dropoff_contact_phone text,
+  instructions text, scheduled_for timestamptz, completed_at timestamptz, created_at timestamptz,
+  document_name text, service text, destination_country text, order_notes text,
+  client_name text, client_phone text, rush boolean,
+  pickup_date date, pickup_window text, stops jsonb,
+  earn_cents integer, payout_status text
+) as $$
+declare fee integer;
+begin
+  if not is_courier() then
+    raise exception 'Not a courier';
+  end if;
+  select job_fee_cents into fee from public.platform_settings where id = 1;
+  return query
+    select j.id, j.order_id, j.request_id, j.job_type, j.status,
+           j.location_name, j.address, j.contact_name, j.contact_phone,
+           j.dropoff_address, j.dropoff_contact_name, j.dropoff_contact_phone,
+           j.instructions, j.scheduled_for, j.completed_at, j.created_at,
+           coalesce(o.document_name, r.item_description),
+           case when r.id is not null then 'courier' else o.service end,
+           o.destination_country,
+           coalesce(o.notes, r.notes),
+           coalesce(o.contact_name, pr.full_name, r.contact_name),
+           coalesce(o.contact_phone, pr.phone, r.contact_phone),
+           coalesce(r.rush, false),
+           r.pickup_date, r.pickup_window,
+           j.stops,
+           case when r.id is not null then greatest(r.quote_cents - coalesce(fee, 500), 0) end,
+           r.payout_status
+    from public.courier_jobs j
+    left join public.orders o on o.id = j.order_id
+    left join public.profiles pr on pr.id = o.user_id
+    left join public.courier_requests r on r.id = j.request_id
+    where j.courier_id = auth.uid()
+      and j.status not in ('cancelled', 'declined')
+    order by (j.status = 'completed'), (j.status <> 'offered'), r.pickup_date nulls last, j.scheduled_for nulls last, j.created_at desc;
+end;
+$$ language plpgsql security definer;
+grant execute on function courier_my_jobs() to authenticated;
