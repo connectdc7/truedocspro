@@ -89,7 +89,9 @@ Deno.serve(async (req) => {
     return json({ error: 'Unknown action' }, 400)
   } catch (err) {
     const msg = String(err instanceof Error ? err.message : err)
+    console.error('connect failed:', msg)
     const notEnabled = /connect/i.test(msg) && /(sign ?up|enable|platform)/i.test(msg)
-    return json({ error: notEnabled ? 'Payment setup is not available yet. Please contact True Doc Pros.' : msg, setup_unavailable: notEnabled }, 500)
+    // Returned with status 200 so the portal can show the real reason instead of a generic error
+    return json({ error: notEnabled ? 'Payment setup is not available yet. Please contact True Doc Pros. (' + msg + ')' : msg, setup_unavailable: notEnabled })
   }
 })
