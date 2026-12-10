@@ -198,7 +198,7 @@ export default function App() {
         <Route
           path="/portal"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute customerOnly>
               <Portal />
             </ProtectedRoute>
           }
@@ -214,7 +214,7 @@ export default function App() {
         <Route
           path="/portal/new"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute customerOnly>
               <NewOrder />
             </ProtectedRoute>
           }
@@ -222,7 +222,7 @@ export default function App() {
         <Route
           path="/portal/orders/:id"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute customerOnly>
               <OrderDetail />
             </ProtectedRoute>
           }
@@ -230,7 +230,7 @@ export default function App() {
         <Route
           path="/portal/orders/:id/receipt"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute customerOnly>
               <Receipt />
             </ProtectedRoute>
           }
