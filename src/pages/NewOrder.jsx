@@ -6,6 +6,7 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase, DOCUMENTS_BUCKET } from '../lib/supabaseClient'
 import { HAGUE_COUNTRIES, US_STATES } from '../lib/countries'
 import LegalizationPath from '../components/LegalizationPath'
+import { NOTARY_COPY } from '../lib/pricing'
 import { checkUpload } from '../lib/uploadCheck'
 
 const SERVICES = [
@@ -28,6 +29,7 @@ export default function NewOrder() {
   const [neededByDate, setNeededByDate] = useState('')
   const [service, setService] = useState('apostille')
   const [expedited, setExpedited] = useState(false)
+  const [notaryCopy, setNotaryCopy] = useState(false)
   const [quantity, setQuantity] = useState(1)
   const [documents, setDocuments] = useState([{ name: '', file: null, mailIn: false, documentType: 'personal' }])
   const [notes, setNotes] = useState('')
@@ -102,8 +104,8 @@ export default function NewOrder() {
 
   const selected = SERVICES.find((s) => s.value === service)
   const baseTotal = useMemo(
-    () => (selected.price + (expedited ? selected.expedite : 0)) * quantity,
-    [selected, expedited, quantity]
+    () => (selected.price + (expedited ? selected.expedite : 0) + (notaryCopy ? NOTARY_COPY.price : 0)) * quantity,
+    [selected, expedited, notaryCopy, quantity]
   )
   const embassyFeeTotal = useMemo(() => {
     if (isHagueCountry) return 0
@@ -169,6 +171,7 @@ export default function NewOrder() {
             user_id: user.id,
             service,
             is_expedited: expedited,
+            notary_copy: notaryCopy && !ronInfo && !doc.mailIn,
             document_name: doc.name || doc.file?.name,
             document_type: doc.documentType,
             embassy_fee_cents: embassyFeeForDoc,
@@ -524,6 +527,18 @@ export default function NewOrder() {
             />
           </div>
 
+          {!ronInfo && (
+            <label className="flex items-start gap-3 rounded-lg border border-[var(--line)] bg-white/40 p-4 text-sm text-[var(--ink)]">
+              <input type="checkbox" checked={notaryCopy} onChange={(e) => setNotaryCopy(e.target.checked)} className="mt-1" />
+              <span>
+                <strong>My document isn’t notarized yet — notarize it for me as a true copy (+${NOTARY_COPY.price} per document).</strong>
+                <span className="mt-1 block text-xs text-[var(--slate)]">
+                  For digitally signed documents you upload. A notary prepares a certified copy so legalization can begin, with no video session needed. Not every document can be certified as a copy; if yours can’t, we’ll tell you before doing any work and refund this fee.
+                </span>
+              </span>
+            </label>
+          )}
+
           {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
 
           <div className="rounded-lg border border-[var(--line)] p-4">
@@ -539,6 +554,12 @@ export default function NewOrder() {
                 <div className="flex justify-between text-[var(--ink)]/85">
                   <span>Expedited processing{quantity > 1 ? ` × ${quantity}` : ''}</span>
                   <span>${(selected.expedite * quantity).toFixed(2)}</span>
+                </div>
+              )}
+              {notaryCopy && (
+                <div className="flex justify-between text-[var(--ink)]/85">
+                  <span>Notarized true copy{quantity > 1 ? ` × ${quantity}` : ''}</span>
+                  <span>${(NOTARY_COPY.price * quantity).toFixed(2)}</span>
                 </div>
               )}
               {sosFeeTotal > 0 && (

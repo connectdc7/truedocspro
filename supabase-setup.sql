@@ -1984,3 +1984,6 @@ create policy "Notary can upload RON handoff documents"
 -- Mail-in requests (client mails a notarized original; address emailed after request)
 alter table public.platform_settings add column if not exists mail_in_address text;
 alter table public.orders add column if not exists mail_in_notified boolean not null default false;
+
+-- Notarized true copy of a digitally signed document ($15/doc, priced server-side)
+alter table public.orders add column if not exists notary_copy boolean not null default false;

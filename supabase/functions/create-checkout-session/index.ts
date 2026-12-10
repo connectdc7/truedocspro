@@ -13,6 +13,9 @@ const PRICE_CENTS: Record<string, number> = {
   embassy: 15000,
 }
 
+// Notarizing a digitally signed document as a true copy (half the online notary fee)
+const NOTARY_COPY_CENTS = 1500
+
 const EXPEDITE_SURCHARGE_CENTS: Record<string, number> = {
   notary: 1500,
   apostille: 4000,
@@ -90,11 +93,12 @@ Deno.serve(async (req) => {
       const surcharge = order.is_expedited ? (EXPEDITE_SURCHARGE_CENTS[order.service] ?? 0) : 0
       const embassyFee = order.embassy_fee_cents ?? 0
       const sosFee = order.sos_fee_cents ?? 0
-      const amount = baseAmount + surcharge + embassyFee + sosFee
+      const copyFee = order.notary_copy ? NOTARY_COPY_CENTS : 0
+      const amount = baseAmount + surcharge + embassyFee + sosFee + copyFee
       const serviceLabel = order.service.charAt(0).toUpperCase() + order.service.slice(1)
-      const productName = order.is_expedited
+      const productName = (order.is_expedited
         ? `${serviceLabel} (Expedited) — ${order.document_name}`
-        : `${serviceLabel} — ${order.document_name}`
+        : `${serviceLabel} — ${order.document_name}`) + (copyFee ? ' + notarized true copy' : '')
       return { order, amount, lineItem: {
         price_data: {
           currency: 'usd',

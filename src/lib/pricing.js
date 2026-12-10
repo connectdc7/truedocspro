@@ -9,6 +9,9 @@ export const SERVICE_PRICING = {
 // amount in the database (ron_settings.max_notary_fee_cents) so the public price is always accurate.
 export const ONLINE_NOTARY = { label: 'Online notary', price: 30, standard: 'Book a time slot', note: 'per notarization' }
 
+// Notarizing a digitally signed document as a true copy (half the online notary fee).
+export const NOTARY_COPY = { label: 'Notarized true copy', price: 15, note: 'per document' }
+
 export const usd = (n) => `$${Number(n).toFixed(2).replace(/\.00$/, '')}`
 
 export function slugify(name) {

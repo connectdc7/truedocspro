@@ -557,6 +557,8 @@ export default function StaffOrderDetail() {
           {order.contact_phone && <InfoBlock label="Phone" value={order.contact_phone} />}
           {order.destination_country && <InfoBlock label="Country of use" value={order.destination_country} />}
           {order.origin_state && <InfoBlock label="State of origin" value={order.origin_state} />}
+          {order.notary_copy && <InfoBlock label="Notarize as true copy" value="Yes — client paid $15 per document. Confirm it can be certified; refund if not." />
+          }
           {order.sos_fee_cents > 0 && (
             <InfoBlock label="SOS fee charged" value={`$${(order.sos_fee_cents / 100).toFixed(2)}`} />
           )}

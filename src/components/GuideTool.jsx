@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CountrySelect from './CountrySelect'
 import { HAGUE_COUNTRIES, US_STATES } from '../lib/countries'
-import { SERVICE_PRICING, ONLINE_NOTARY, usd } from '../lib/pricing'
+import { SERVICE_PRICING, ONLINE_NOTARY, NOTARY_COPY, usd } from '../lib/pricing'
 import useFees from '../lib/useFees'
 
 const field = 'mt-1 w-full rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2.5 text-sm outline-none focus:border-[var(--wax)]'
@@ -33,7 +33,7 @@ export default function GuideTool({ initialCountry = '', compact = false }) {
     const lines = []
     lines.push({ label: `${sp.label} service fee`, amount: sp.price })
     if (expedited) lines.push({ label: `Expedited processing (${sp.expedited})`, amount: sp.expedite })
-    if (needsNotary || notarized === 'no') lines.push({ label: 'Online notary (your document needs notarizing first)', amount: ONLINE_NOTARY.price })
+    if (needsNotary || notarized === 'no') lines.push({ label: `Notarized true copy of a digital document (or ${usd(ONLINE_NOTARY.price)} for a live online notary)`, amount: NOTARY_COPY.price })
     const pending = []
     if (stateName) {
       if (sosCents > 0) lines.push({ label: `${stateName} Secretary of State fee`, amount: sosCents / 100 })

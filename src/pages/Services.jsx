@@ -61,6 +61,10 @@ export default function Services() {
               <strong className="text-[var(--ink)]">Already notarized?</strong> Upload your notarized document, or request to mail
               in the paper original, and start your apostille or embassy legalization directly.
             </p>
+            <p className="mt-4 text-[15px] leading-relaxed text-[var(--slate)]">
+              <strong className="text-[var(--ink)]">Digitally signed and not notarized?</strong> Skip the video session. Upload it with your
+              order and we notarize it as a true copy for $15 per document, so legalization can begin.
+            </p>
           </div>
         </div>
         {DETAIL.map((s) => (

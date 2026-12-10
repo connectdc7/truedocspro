@@ -4,7 +4,7 @@ import Layout from '../components/Layout'
 import useDocumentHead from '../lib/useDocumentHead'
 import useJsonLd from '../lib/jsonLd'
 import { FAQ } from '../lib/faq'
-import { SERVICE_PRICING, ONLINE_NOTARY, usd } from '../lib/pricing'
+import { SERVICE_PRICING, ONLINE_NOTARY, NOTARY_COPY, usd } from '../lib/pricing'
 
 export default function Pricing() {
   useDocumentHead({
@@ -49,6 +49,12 @@ export default function Pricing() {
                 <td className="px-5 py-3">{usd(ONLINE_NOTARY.price)} <span className="text-[var(--slate)]">{ONLINE_NOTARY.note}</span></td>
                 <td className="px-5 py-3">—</td>
                 <td className="px-5 py-3" colSpan={2}>{ONLINE_NOTARY.standard} — <Link to="/online-notary" className="text-[var(--wax)] underline">book now</Link></td>
+              </tr>
+              <tr className="border-b border-[var(--line)]">
+                <th scope="row" className="px-5 py-3 font-medium">{NOTARY_COPY.label} <span className="font-normal text-[var(--slate)]">(digital document, no video session)</span></th>
+                <td className="px-5 py-3">{usd(NOTARY_COPY.price)} <span className="text-[var(--slate)]">{NOTARY_COPY.note}</span></td>
+                <td className="px-5 py-3">—</td>
+                <td className="px-5 py-3" colSpan={2}>Added when you start an apostille or legalization order</td>
               </tr>
               {Object.values(SERVICE_PRICING).map((s) => (
                 <tr key={s.label} className="border-b border-[var(--line)] last:border-0">
