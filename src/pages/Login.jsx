@@ -18,6 +18,20 @@ export default function Login() {
   const location = useLocation()
   const from = location.state?.from?.pathname || '/portal'
 
+  // Couriers and online notaries always land in their own portal (customers use a separate email).
+  // Staff and admins keep their normal destination.
+  async function landing() {
+    try {
+      const { data: u } = await supabase.auth.getUser()
+      const { data: p } = await supabase.from('profiles').select('is_courier, is_notary, is_staff, is_admin').eq('id', u?.user?.id).maybeSingle()
+      if (p && !p.is_staff && !p.is_admin) {
+        if (p.is_courier) return '/courier'
+        if (p.is_notary) return '/notary'
+      }
+    } catch { /* fall through */ }
+    return from
+  }
+
   // Two-step verification state
   const [step, setStep] = useState('password') // 'password' | 'verify'
   const [factorId, setFactorId] = useState(null)
@@ -82,8 +96,9 @@ export default function Login() {
       }
     }
 
+    const dest = await landing()
     setLoading(false)
-    navigate(from, { replace: true })
+    navigate(dest, { replace: true })
   }
 
   const handleVerify = async (e) => {
@@ -111,7 +126,7 @@ export default function Login() {
       await supabase.from('mfa_backup_codes').update({ used: true }).eq('id', match.id)
       setVerifying(false)
       markMfaVerifiedViaBackupCode()
-      navigate(from, { replace: true })
+      navigate(await landing(), { replace: true })
       return
     }
 
@@ -127,7 +142,7 @@ export default function Login() {
     }
     await refreshMfaStatus()
     setVerifying(false)
-    navigate(from, { replace: true })
+    navigate(await landing(), { replace: true })
   }
 
   if (step === 'verify') {
