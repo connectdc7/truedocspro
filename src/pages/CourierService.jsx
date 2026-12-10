@@ -29,6 +29,95 @@ function initialForm() {
   return { ...EMPTY, pickup_date: now.date, pickup_window: w[0].value }
 }
 
+
+// Delivery options, laid out as choice cards, a day strip and time-window pills.
+function DeliveryOptions({ form, setForm, onChange }) {
+  const input = 'mt-1 w-full rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2.5 text-sm outline-none focus:border-[var(--wax)]'
+  const lab = 'font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]'
+  const now = easternNow()
+  const priorityOk = windowsFor(now.date).some((w) => w.value === 'asap')
+  const priority = form.rush && form.pickup_window === 'asap'
+  const days = []
+  for (let n = 0; n <= MAX_DAYS_AHEAD; n++) {
+    const d = addDays(now.date, n)
+    if (windowsFor(d).filter((w) => w.value !== 'asap').length > 0) days.push(d)
+  }
+  const windows = windowsFor(form.pickup_date).filter((w) => w.value !== 'asap')
+
+  function choosePriority() {
+    if (!priorityOk) return
+    setForm((f) => ({ ...f, rush: true, pickup_date: now.date, pickup_window: 'asap' }))
+    onChange()
+  }
+  function chooseScheduled() {
+    const d = days.includes(form.pickup_date) ? form.pickup_date : days[0]
+    setForm((f) => ({ ...f, rush: false, pickup_date: d, pickup_window: windowsFor(d).filter((w) => w.value !== 'asap')[0]?.value || '' }))
+    onChange()
+  }
+  function pickDay(d) {
+    setForm((f) => {
+      const ok = windowsFor(d).filter((w) => w.value !== 'asap')
+      return { ...f, rush: false, pickup_date: d, pickup_window: ok.some((w) => w.value === f.pickup_window) ? f.pickup_window : ok[0]?.value || '' }
+    })
+    onChange()
+  }
+  const card = (on) => `flex-1 rounded-xl border p-4 text-left transition-colors ${on ? 'border-[var(--navy)] bg-[var(--navy)]/5 ring-1 ring-[var(--navy)]' : 'border-[var(--line)] bg-white/60 hover:border-[var(--navy)]/50'}`
+  return (
+    <fieldset>
+      <legend className={lab}>Delivery option</legend>
+      <div className="mt-1 flex flex-col gap-3 sm:flex-row">
+        <button type="button" onClick={choosePriority} disabled={!priorityOk} aria-pressed={priority} className={`${card(priority)} disabled:cursor-not-allowed disabled:opacity-50`}>
+          <span className="block text-sm font-semibold text-[var(--ink)]">Priority</span>
+          <span className="mt-0.5 block text-xs text-[var(--slate)]">
+            {priorityOk ? 'We head to you right away. Fastest option, small rush surcharge.' : 'Same-day priority is available until 4 pm ET. Schedule a pickup instead.'}
+          </span>
+        </button>
+        <button type="button" onClick={chooseScheduled} aria-pressed={!priority} className={card(!priority)}>
+          <span className="block text-sm font-semibold text-[var(--ink)]">Schedule</span>
+          <span className="mt-0.5 block text-xs text-[var(--slate)]">Pick a day and a pickup window. Standard price.</span>
+        </button>
+      </div>
+      {!priority && (
+        <div className="mt-4">
+          <p className={lab}>Day</p>
+          <div className="mt-1 flex gap-2 overflow-x-auto pb-2" role="listbox" aria-label="Pickup day">
+            {days.slice(0, 14).map((d) => {
+              const on = d === form.pickup_date
+              const dt = new Date(`${d}T12:00:00Z`)
+              return (
+                <button key={d} type="button" role="option" aria-selected={on} onClick={() => pickDay(d)}
+                  className={`shrink-0 rounded-xl border px-3.5 py-2 text-center ${on ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--parchment)]' : 'border-[var(--line)] bg-white/60 text-[var(--ink)] hover:border-[var(--navy)]/50'}`}>
+                  <span className="block font-mono text-[10px] uppercase tracking-widest opacity-80">{d === now.date ? 'Today' : dt.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</span>
+                  <span className="block text-lg font-semibold leading-tight">{dt.getUTCDate()}</span>
+                  <span className="block font-mono text-[10px] uppercase opacity-80">{dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })}</span>
+                </button>
+              )
+            })}
+          </div>
+          <details className="mt-1 text-xs text-[var(--slate)]">
+            <summary className="cursor-pointer underline">Need a later date?</summary>
+            <input type="date" value={form.pickup_date} min={now.date} max={addDays(now.date, MAX_DAYS_AHEAD)} onChange={(e) => e.target.value && pickDay(e.target.value)} className={`${input} mt-2 max-w-[200px]`} />
+          </details>
+          <p className={`${lab} mt-3`}>Pickup window</p>
+          <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Pickup window">
+            {windows.length === 0 && <span className="text-sm text-[var(--slate)]">No windows left that day, pick another.</span>}
+            {windows.map((w) => {
+              const on = w.value === form.pickup_window
+              return (
+                <button key={w.value} type="button" role="radio" aria-checked={on} onClick={() => { setForm((f) => ({ ...f, pickup_window: w.value })); onChange() }}
+                  className={`rounded-full border px-4 py-2 text-sm ${on ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--parchment)]' : 'border-[var(--line)] bg-white/60 text-[var(--ink)] hover:border-[var(--navy)]/50'}`}>
+                  {w.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+      {priority && <p className="mt-3 text-sm text-[var(--ink)]">Pickup: <strong>as soon as possible today</strong>. Your exact price is shown before you pay.</p>}
+    </fieldset>
+  )
+}
+
 export default function CourierService() {
   useDocumentHead({
     title: 'Document Courier in Washington, DC, Maryland & Virginia',
@@ -194,19 +283,7 @@ export default function CourierService() {
               <label className={lab}>{stops.length > 0 ? 'Final drop-off address' : 'Drop-off address'}</label>
               <AddressInput required value={form.dropoff_address} onChange={set('dropoff_address')} onPlace={(p) => setPlaces((x) => ({ ...x, dropoff: p }))} placeholder="Start typing a street address…" className={input} label="Drop-off address" />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className={lab}>Pickup date</label>
-                <input type="date" required value={form.pickup_date} min={easternNow().date} max={addDays(easternNow().date, MAX_DAYS_AHEAD)} onChange={set('pickup_date')} className={input} />
-              </div>
-              <div>
-                <label className={lab}>Pickup time</label>
-                <select required value={form.pickup_window} onChange={set('pickup_window')} className={input}>
-                  {windowsFor(form.pickup_date).length === 0 && <option value="">No windows left today — pick another day</option>}
-                  {windowsFor(form.pickup_date).map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
-                </select>
-              </div>
-            </div>
+            <DeliveryOptions form={form} setForm={setForm} onChange={() => setQuote(null)} />
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label className={lab}>Recipient name (optional)</label><input value={form.dropoff_contact_name} onChange={set('dropoff_contact_name')} className={input} /></div>
               <div><label className={lab}>Recipient phone (optional)</label><input type="tel" value={form.dropoff_contact_phone} onChange={set('dropoff_contact_phone')} className={input} /></div>
@@ -215,9 +292,6 @@ export default function CourierService() {
               <label className={lab}>Notes for the courier (optional)</label>
               <textarea rows={2} value={form.notes} onChange={set('notes')} placeholder="Suite number, front desk instructions, best time…" className={input} />
             </div>
-            <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
-              <input type="checkbox" checked={form.rush} onChange={set('rush')} /> Rush — priority pickup
-            </label>
             <div className="space-y-1 text-sm text-[var(--ink)]">
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={form.notify_email} onChange={set('notify_email')} /> Email me updates
