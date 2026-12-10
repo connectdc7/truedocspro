@@ -51,7 +51,7 @@ export default function HeroVideo({ className = '' }) {
           controls={sound}
           poster="/media/overview-poster.jpg"
           onClick={sound ? undefined : turnOnSound}
-          aria-label="True Doc Pros overview video: apostilles, embassy legalization, notary and courier services"
+          aria-label="True Doc Pros overview video: online notary, apostilles, embassy legalization and courier services"
         >
           <source src="/media/true-doc-pros-overview.mp4" type="video/mp4" />
         </video>

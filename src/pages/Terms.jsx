@@ -7,7 +7,7 @@ export default function Terms() {
 
       <h2>Our services</h2>
       <p>
-        We provide notarization, apostille and embassy legalization facilitation, and local courier delivery in
+        We provide online notarization, apostille and embassy legalization facilitation, and local courier delivery in
         Washington, DC, Maryland and Virginia. We are not a law firm and do not provide legal advice. Government offices and embassies set
         their own requirements, fees and processing times, which can change without notice.
       </p>

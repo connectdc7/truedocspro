@@ -6,7 +6,7 @@ import { SITE_INFO } from '../lib/siteInfo'
 export default function About() {
   useDocumentHead({
     title: 'About True Doc Pros',
-    description: 'True Doc Pros is a notary, online notary, apostille, embassy legalization and courier service for DC, Maryland and Virginia, built around transparency and tracking.',
+    description: 'True Doc Pros is an online notary, apostille, embassy legalization and courier service for DC, Maryland and Virginia, built around transparency and tracking.',
     path: '/about',
   })
   const credentials = [SITE_INFO.notaryCommission, SITE_INFO.bonded, SITE_INFO.insurance].filter(Boolean)
@@ -45,8 +45,8 @@ export default function About() {
         </div>
         <div className="space-y-5 text-[15px] leading-relaxed text-[var(--ink)]">
           <p>
-            True Doc Pros handles notarization, apostilles and embassy legalization for individuals and businesses. We also offer
-            online notarization by live video with a Maryland-commissioned notary, and a local courier service across
+            True Doc Pros handles apostilles and embassy legalization for individuals and businesses. We notarize online by live
+            video with a Maryland-commissioned notary, or as a true copy of a digitally signed document, and run a local courier service across
             Washington, DC, Maryland and Virginia.
           </p>
           <p>

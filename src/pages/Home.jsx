@@ -46,9 +46,9 @@ const SERVICES = [
 
 export default function Home() {
   useDocumentHead({
-    title: 'Notary, Apostille & Courier in DC, Maryland & Virginia',
+    title: 'Online Notary, Apostille & Courier in DC, Maryland & Virginia',
     description:
-      'Notary, online notary, apostille, embassy legalization and courier service for Washington, DC, Maryland and Virginia. Submit documents securely online and track every step.',
+      'Online notary, apostille, embassy legalization and courier service for Washington, DC, Maryland and Virginia. Submit documents securely online and track every step.',
     path: '/',
   })
   return (

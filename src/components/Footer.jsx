@@ -9,14 +9,13 @@ export default function Footer() {
             True Doc <span className="text-[var(--wax)]" style={{ filter: 'drop-shadow(0px 0.6px 0.4px rgba(0,0,0,0.25))' }}>Pros</span>
           </span>
           <p className="mt-3 text-sm text-[var(--slate)] max-w-xs">
-            Notary, online notary, apostille, embassy legalization and local courier, with a paper trail you can see.
+            Online notary, apostille, embassy legalization and local courier, with a paper trail you can see.
           </p>
         </div>
         <div>
           <h4 className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Services</h4>
           <ul className="mt-3 space-y-2 text-sm">
-            <li><Link to="/services#notary" className="hover:text-[var(--wax)]">Notary</Link></li>
-            <li><Link to="/services#apostille" className="hover:text-[var(--wax)]">Apostille</Link></li>
+                        <li><Link to="/services#apostille" className="hover:text-[var(--wax)]">Apostille</Link></li>
             <li><Link to="/services#embassy" className="hover:text-[var(--wax)]">Embassy legalization</Link></li>
             <li><Link to="/courier-service" className="hover:text-[var(--wax)]">Local courier</Link></li>
             <li><Link to="/online-notary" className="hover:text-[var(--wax)]">Online notary</Link></li>
