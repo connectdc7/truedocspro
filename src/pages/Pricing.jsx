@@ -4,13 +4,13 @@ import Layout from '../components/Layout'
 import useDocumentHead from '../lib/useDocumentHead'
 import useJsonLd from '../lib/jsonLd'
 import { FAQ } from '../lib/faq'
-import { SERVICE_PRICING, usd } from '../lib/pricing'
+import { SERVICE_PRICING, ONLINE_NOTARY, usd } from '../lib/pricing'
 
 export default function Pricing() {
   useDocumentHead({
     title: 'Pricing & FAQ — Online Notary, Apostille, Embassy Legalization, Courier',
     description:
-      'Transparent pricing: apostille $85, embassy legalization $150 per document, plus government fees at cost. Answers to common questions.',
+      'Transparent pricing: online notary $30, apostille $85, embassy legalization $150 per document, plus government fees at cost. Answers to common questions.',
     path: '/pricing',
   })
   const ld = useMemo(() => ({
@@ -44,6 +44,12 @@ export default function Pricing() {
               </tr>
             </thead>
             <tbody>
+              <tr className="border-b border-[var(--line)]">
+                <th scope="row" className="px-5 py-3 font-medium">{ONLINE_NOTARY.label}</th>
+                <td className="px-5 py-3">{usd(ONLINE_NOTARY.price)} <span className="text-[var(--slate)]">{ONLINE_NOTARY.note}</span></td>
+                <td className="px-5 py-3">—</td>
+                <td className="px-5 py-3" colSpan={2}>{ONLINE_NOTARY.standard} — <Link to="/online-notary" className="text-[var(--wax)] underline">book now</Link></td>
+              </tr>
               {Object.values(SERVICE_PRICING).map((s) => (
                 <tr key={s.label} className="border-b border-[var(--line)] last:border-0">
                   <th scope="row" className="px-5 py-3 font-medium">{s.label}</th>
