@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import CourierRates from '../components/CourierRates'
+import PlatformSettings from '../components/PlatformSettings'
+import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { usd, fmt, fmtPickup, fmtDay, easternNow, addDays, routeUrl, PICKUP_WINDOWS } from '../lib/courier'
 
@@ -16,15 +18,9 @@ const STATUS_TEXT = {
 }
 
 function RequestCard({ r, couriers, offers = [], onChanged }) {
-  async function retryPayout() {
-    setBusy(true)
-    const { data } = await supabase.functions.invoke('connect', { body: { action: 'payout', kind: 'courier', id: r.id } })
-    setBusy(false)
-    if (data?.error) setError(data.error)
-    onChanged()
-  }
   const [open, setOpen] = useState(r.status === 'paid')
-  const [courierId, setCourierId] = useState('')
+  const [courierId, setCourierId] = useState(r.courier_id || '')
+  const [switching, setSwitching] = useState(false)
   const [scheduled, setScheduled] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -73,6 +69,25 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
     const { error } = await supabase.from('courier_jobs').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', job.id)
     setBusy(false)
     if (error) return setError(error.message)
+    onChanged()
+  }
+
+  // The customer paid this courier's own Stripe account, so a different courier means refund + re-pay.
+  const needsSwitch = Boolean(r.stripe_account_id && courierId && courierId !== r.courier_id)
+
+  async function switchCourier() {
+    setBusy(true)
+    setError('')
+    const { data, error: e } = await supabase.functions.invoke('courier-reassign', { body: { request_id: r.id, courier_id: courierId } })
+    let msg = data?.error
+    if (!msg && e) {
+      try { msg = (await e.context?.json())?.error } catch { /* ignore */ }
+      msg = msg || e.message
+    }
+    setBusy(false)
+    if (msg) return setError(msg)
+    setSwitching(false)
+    setCourierId('')
     onChanged()
   }
 
@@ -134,6 +149,12 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
               <strong>{nameOf(o.courier_id)}</strong> declined{o.decline_reason ? `: “${o.decline_reason}”` : ''}.
             </p>
           ))}
+          {r.courier_id && ['paid', 'pending_payment'].includes(r.status) && (
+            <p className="rounded-lg border border-[var(--wax)]/30 bg-[var(--wax)]/5 p-3">
+              Picked at checkout: <strong>{nameOf(r.courier_id)}</strong> — {r.status === 'paid' ? 'the customer paid their Stripe account directly' : 'the customer’s payment link goes to their Stripe account'}{r.application_fee_cents != null ? ` (your fee ${usd(r.application_fee_cents)})` : ''}.
+              {r.status === 'paid' && pending.length === 0 && <> Approve to send them the offer, or choose someone else below.</>}
+            </p>
+          )}
           {r.status === 'paid' && pending.length === 0 && (
             <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <div>
@@ -147,9 +168,30 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
                 <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Needed by (optional)</label>
                 <input type="datetime-local" value={scheduled} onChange={(e) => setScheduled(e.target.value)} className={input} />
               </div>
-              <button type="button" disabled={!courierId || busy} onClick={assign} className="rounded-full bg-[var(--wax)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] disabled:opacity-50">
-                {busy ? 'Sending…' : declined.length ? 'Offer again' : 'Offer job'}
+              <button type="button" disabled={!courierId || busy} onClick={needsSwitch ? () => setSwitching(true) : assign} className="rounded-full bg-[var(--wax)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] disabled:opacity-50">
+                {busy ? 'Working…' : needsSwitch ? 'Switch courier…' : courierId === r.courier_id && r.courier_id ? 'Approve & send offer' : declined.length ? 'Offer again' : 'Offer job'}
               </button>
+            </div>
+          )}
+          {switching && needsSwitch && (
+            <div className="space-y-2 rounded-lg border border-[var(--wax)]/40 bg-[var(--wax)]/5 p-3">
+              <p>Switching to <strong>{nameOf(courierId)}</strong> will <strong>refund {usd(r.quote_cents)}</strong> to the customer (and return your fee) and email them a new payment link for the new courier. The job is only confirmed once they pay again.</p>
+              <div className="flex gap-3">
+                <button type="button" disabled={busy} onClick={switchCourier} className="rounded-full bg-[var(--wax)] px-4 py-2 text-xs font-medium text-[var(--parchment)] disabled:opacity-50">{busy ? 'Switching…' : 'Refund and switch'}</button>
+                <button type="button" onClick={() => setSwitching(false)} className="text-xs underline">Keep {nameOf(r.courier_id)}</button>
+              </div>
+            </div>
+          )}
+          {r.status === 'pending_payment' && r.courier_id && couriers.length > 1 && (
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Move this payment link to another courier</label>
+                <select value={courierId} onChange={(e) => setCourierId(e.target.value)} className={input}>
+                  <option value="">Choose…</option>
+                  {couriers.filter((c) => c.id !== r.courier_id).map((c) => <option key={c.id} value={c.id}>{c.full_name || c.email}</option>)}
+                </select>
+              </div>
+              <button type="button" disabled={!courierId || busy} onClick={switchCourier} className="rounded-full border border-[var(--wax)] px-4 py-2 text-xs font-medium text-[var(--wax)] disabled:opacity-50">Switch</button>
             </div>
           )}
           {['paid', 'pending_payment', 'assigned', 'en_route', 'picked_up'].includes(r.status) && !confirming && (
@@ -174,14 +216,6 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
               </div>
             </div>
           )}
-          {r.payout_status && r.payout_status !== 'legacy' && (
-            <p className="text-xs text-[var(--slate)]">
-              Courier payout: {r.payout_status === 'paid' ? `paid ${usd(r.payout_cents)} (you kept ${usd(r.platform_fee_cents)})` : r.payout_status === 'awaiting_account' ? 'waiting for the courier to set up payouts' : r.payout_status === 'failed' ? `failed${r.payout_error ? ` (${r.payout_error})` : ''}` : 'processing'}
-              {(r.payout_status === 'failed' || r.payout_status === 'awaiting_account') && (
-                <button type="button" disabled={busy} onClick={retryPayout} className="ml-2 underline text-[var(--wax)]">Retry now</button>
-              )}
-            </p>
-          )}
           {error && <p className="text-[var(--wax)]">{error}</p>}
         </div>
       )}
@@ -190,6 +224,7 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
 }
 
 export default function StaffCourierRequests() {
+  const { isAdmin } = useAuth()
   const [requests, setRequests] = useState([])
   const [couriers, setCouriers] = useState([])
   const [offers, setOffers] = useState([])
@@ -252,11 +287,12 @@ export default function StaffCourierRequests() {
         <div className="mx-auto max-w-4xl">
           <Link to="/staff" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">← Staff dashboard</Link>
           <h1 className="font-display mt-2 text-3xl font-semibold text-[var(--ink)]">Courier requests</h1>
-          <p className="mt-1 text-sm text-[var(--slate)]">Stand-alone courier jobs booked from the public Courier page. Paid requests wait here for you to assign a courier. <Link to="/staff/team" className="text-[var(--wax)] underline">Add or remove couriers</Link>.</p>
+          <p className="mt-1 text-sm text-[var(--slate)]">Stand-alone courier jobs booked from the public Courier page. Customers pay the courier they are matched with directly. Paid requests wait here for you to approve the pick or choose another courier. <Link to="/staff/team" className="text-[var(--wax)] underline">Add or remove couriers</Link>.</p>
         </div>
       </section>
       <section className="mx-auto max-w-4xl space-y-4 px-6 py-8">
         <CourierRates />
+        {isAdmin && <PlatformSettings />}
         {loading && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
         {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
         {couriers.length === 0 && !loading && (

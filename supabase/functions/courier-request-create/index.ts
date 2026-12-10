@@ -152,6 +152,37 @@ function checkSchedule(date: string, window: string): string | null {
   return null
 }
 
+// Picks which courier the customer's payment goes to. Only couriers who have finished
+// Stripe setup can be picked. Admin setting: automatic (fewest open jobs) or one fixed courier.
+// deno-lint-ignore no-explicit-any
+async function pickCourier(admin: any, stripe: Stripe, ps: any) {
+  const { data: ready } = await admin
+    .from('profiles').select('id, stripe_account_id')
+    .eq('is_courier', true).eq('stripe_payouts_enabled', true).not('stripe_account_id', 'is', null)
+  if (!ready || ready.length === 0) return null
+  let order = [...ready]
+  if (ps?.courier_assignment === 'fixed' && ps?.fixed_courier_id) {
+    const f = ready.find((c: { id: string }) => c.id === ps.fixed_courier_id)
+    if (f) order = [f]
+  }
+  if (order.length > 1) {
+    const counts = new Map<string, number>()
+    const { data: open } = await admin
+      .from('courier_requests').select('courier_id')
+      .in('courier_id', order.map((c: { id: string }) => c.id))
+      .not('status', 'in', '(pending_payment,cancelled,completed)')
+    for (const o of open ?? []) counts.set(o.courier_id, (counts.get(o.courier_id) ?? 0) + 1)
+    order.sort((a, b) => (counts.get(a.id) ?? 0) - (counts.get(b.id) ?? 0) || Math.random() - 0.5)
+  }
+  for (const c of order) {
+    try {
+      const acct = await stripe.accounts.retrieve(c.stripe_account_id)
+      if (acct.charges_enabled) return c as { id: string; stripe_account_id: string }
+    } catch (_) { /* try the next courier */ }
+  }
+  return null
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
@@ -214,6 +245,11 @@ Deno.serve(async (req) => {
       Math.max(rates.base_fee_cents + Math.round(miles * rates.per_mile_cents), rates.min_fee_cents) +
       (rush ? rates.rush_fee_cents : 0)
 
+    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2024-06-20' })
+    const { data: ps } = await admin.from('platform_settings').select('*').eq('id', 1).single()
+    const fee = Math.min(ps?.job_fee_cents ?? 500, quote)
+    const provider = await pickCourier(admin, stripe, ps)
+
     const { data: row, error: insErr } = await admin
       .from('courier_requests')
       .insert({
@@ -224,6 +260,9 @@ Deno.serve(async (req) => {
         dropoff_contact_phone: clip(b.dropoff_contact_phone, 40) || null,
         notes: clip(b.notes, 1000) || null,
         rush, pickup_date, pickup_window, distance_miles: miles, quote_cents: quote, stops, route_minutes,
+        courier_id: provider?.id ?? null,
+        stripe_account_id: provider?.stripe_account_id ?? null,
+        application_fee_cents: provider ? fee : null,
         notify_email: b.notify_email !== false,
       })
       .select('id, tracking_token')
@@ -231,7 +270,6 @@ Deno.serve(async (req) => {
     if (insErr || !row) return json({ error: `Could not save your request: ${insErr?.message}` }, 500)
 
     const siteUrl = Deno.env.get('SITE_URL') || req.headers.get('origin') || 'https://truedocpros.com'
-    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2024-06-20' })
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       payment_method_types: ['card'],
@@ -245,9 +283,10 @@ Deno.serve(async (req) => {
         quantity: 1,
       }],
       metadata: { courier_request_id: row.id },
+      ...(provider && fee > 0 ? { payment_intent_data: { application_fee_amount: fee } } : {}),
       success_url: `${siteUrl}/track/${row.tracking_token}?paid=1`,
       cancel_url: `${siteUrl}/courier-service?cancelled=1`,
-    })
+    }, provider ? { stripeAccount: provider.stripe_account_id } : undefined)
 
     await admin.from('courier_requests').update({ stripe_checkout_session_id: session.id }).eq('id', row.id)
 

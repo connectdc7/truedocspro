@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
     if (r.status === 'pending_payment' && r.stripe_checkout_session_id) {
       try {
         const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2024-06-20' })
-        const session = await stripe.checkout.sessions.retrieve(r.stripe_checkout_session_id)
+        const session = await stripe.checkout.sessions.retrieve(r.stripe_checkout_session_id, undefined, r.stripe_account_id ? { stripeAccount: r.stripe_account_id } : undefined)
         if (session.payment_status === 'paid') {
           await admin
             .from('courier_requests')

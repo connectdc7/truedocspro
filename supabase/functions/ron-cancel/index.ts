@@ -56,12 +56,12 @@ Deno.serve(async (req) => {
       const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2024-06-20' })
       let pi: string | null = r.stripe_payment_intent_id
       if (!pi && r.stripe_checkout_session_id) {
-        const session = await stripe.checkout.sessions.retrieve(r.stripe_checkout_session_id)
+        const session = await stripe.checkout.sessions.retrieve(r.stripe_checkout_session_id, undefined, r.stripe_account_id ? { stripeAccount: r.stripe_account_id } : undefined)
         pi = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null
       }
       if (!pi) return json({ error: 'No Stripe payment found. Refund it in the Stripe dashboard, then cancel here with “no refund”.' }, 400)
       try {
-        await stripe.refunds.create({ payment_intent: pi, reason: 'requested_by_customer' }, { idempotencyKey: `ron-refund-${r.id}` })
+        await stripe.refunds.create({ payment_intent: pi, reason: 'requested_by_customer', ...(r.stripe_account_id ? { refund_application_fee: true } : {}) }, { ...(r.stripe_account_id ? { stripeAccount: r.stripe_account_id } : {}), idempotencyKey: `ron-refund-${r.id}` })
         refunded = true
       } catch (err) {
         const msg = String(err instanceof Error ? err.message : err)

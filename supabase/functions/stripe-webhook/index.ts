@@ -64,7 +64,8 @@ async function sendBookingEmails(admin: any, id: string) {
     <p>${esc(r.contact_name)} (${esc(r.contact_email)}${r.contact_phone ? ', ' + esc(r.contact_phone) : ''}) — ${price}${r.rush ? ' — RUSH' : ''}</p>
     ${when ? `<p><strong>Pickup time:</strong> ${esc(when)}</p>` : ''}
     <p><strong>Item:</strong> ${esc(r.item_description)}<br/><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/>${stopsLine(r)}<strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
-    <p><a href="${siteUrl}/staff/courier-requests">Assign a courier</a></p>`)
+    ${r.courier_id ? '<p>A courier was picked when the customer paid. Open the dispatch board to approve the pick or switch courier.</p>' : ''}
+    <p><a href="${siteUrl}/staff/courier-requests">Open the dispatch board</a></p>`)
 }
 
 const stopsLine = (r: any) => (Array.isArray(r.stops) ? r.stops.map((s: any, i: number) => `<strong>Stop ${i + 1}:</strong> ${esc(s.address)}<br/>`).join('') : '')
@@ -76,9 +77,20 @@ async function autoOfferCourier(admin: any, id: string) {
   if (!r || r.status !== 'paid') return
   const { data: existing } = await admin.from('courier_jobs').select('id').eq('request_id', id).in('status', ['offered', 'assigned', 'en_route', 'picked_up']).limit(1)
   if (existing && existing.length > 0) return
-  const { data: couriers } = await admin.from('profiles').select('id, full_name').eq('is_courier', true)
-  if (!couriers || couriers.length !== 1) return
-  const c = couriers[0]
+  let c: { id: string; full_name: string | null } | null = null
+  if (r.courier_id) {
+    // A courier was picked when the customer paid (the money went to them). Offer only if you've
+    // turned on automatic offers; otherwise it waits for your approval on the dispatch board.
+    const { data: ps } = await admin.from('platform_settings').select('auto_offer').eq('id', 1).single()
+    if (!ps?.auto_offer) return
+    const { data: cp } = await admin.from('profiles').select('id, full_name').eq('id', r.courier_id).single()
+    c = cp
+  } else {
+    const { data: couriers } = await admin.from('profiles').select('id, full_name').eq('is_courier', true)
+    if (!couriers || couriers.length !== 1) return
+    c = couriers[0]
+  }
+  if (!c) return
   const { error } = await admin.from('courier_jobs').insert({
     request_id: id,
     courier_id: c.id,
@@ -156,16 +168,18 @@ Deno.serve(async (req) => {
     apiVersion: '2024-06-20',
   })
 
-  let event: Stripe.Event
-  try {
-    event = await stripe.webhooks.constructEventAsync(
-      body,
-      signature!,
-      Deno.env.get('STRIPE_WEBHOOK_SECRET')!
-    )
-  } catch (err) {
-    return new Response(`Webhook signature verification failed: ${err}`, { status: 400 })
+  // Payments made on a courier's or notary's own account arrive through a separate "Connect"
+  // endpoint with its own signing secret; platform payments use the original one.
+  const secrets = [Deno.env.get('STRIPE_WEBHOOK_SECRET'), Deno.env.get('STRIPE_CONNECT_WEBHOOK_SECRET')].filter(Boolean) as string[]
+  let event: Stripe.Event | null = null
+  let lastErr: unknown = null
+  for (const secret of secrets) {
+    try {
+      event = await stripe.webhooks.constructEventAsync(body, signature!, secret)
+      break
+    } catch (err) { lastErr = err }
   }
+  if (!event) return new Response(`Webhook signature verification failed: ${lastErr}`, { status: 400 })
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object as Stripe.Checkout.Session

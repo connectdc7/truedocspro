@@ -76,6 +76,22 @@ Deno.serve(async (req) => {
     const stillOpen = (open ?? []).some((r: { slot_start: string }) => new Date(r.slot_start).getTime() === slotMs)
     if (!stillOpen) return json({ error: 'That time is no longer available. Please choose another.' }, 409)
 
+    // Pay the online notary directly when they've finished Stripe setup (True Doc Pros keeps a flat fee)
+    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2024-06-20' })
+    let providerAcct: string | null = null
+    try {
+      const { data: rp } = await admin.from('ron_profile').select('notary_user_id').eq('id', 1).single()
+      if (rp?.notary_user_id) {
+        const { data: np } = await admin.from('profiles').select('stripe_account_id, stripe_payouts_enabled').eq('id', rp.notary_user_id).single()
+        if (np?.stripe_account_id && np.stripe_payouts_enabled) {
+          const acct = await stripe.accounts.retrieve(np.stripe_account_id)
+          if (acct.charges_enabled) providerAcct = np.stripe_account_id
+        }
+      }
+    } catch (_) { /* fall back to platform-collected */ }
+    const { data: ps } = await admin.from('platform_settings').select('job_fee_cents').eq('id', 1).single()
+    const fee = providerAcct ? Math.min(ps?.job_fee_cents ?? 500, amount) : 0
+
     const { data: row, error: insErr } = await admin
       .from('ron_requests')
       .insert({
@@ -83,6 +99,7 @@ Deno.serve(async (req) => {
         document_description, signer_count, notes: notes || null,
         slot_start, slot_minutes: s.slot_minutes,
         notary_fee_cents: s.notary_fee_cents, service_fee_cents: s.service_fee_cents, amount_cents: amount,
+        stripe_account_id: providerAcct, application_fee_cents: providerAcct ? fee : null,
       })
       .select('id, tracking_token')
       .single()
@@ -93,7 +110,6 @@ Deno.serve(async (req) => {
 
     const siteUrl = Deno.env.get('SITE_URL') || req.headers.get('origin') || 'https://truedocpros.com'
     try {
-      const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2024-06-20' })
       const session = await stripe.checkout.sessions.create({
         mode: 'payment',
         payment_method_types: ['card'],
@@ -111,9 +127,10 @@ Deno.serve(async (req) => {
           quantity: 1,
         }],
         metadata: { ron_request_id: row.id },
+        ...(providerAcct && fee > 0 ? { payment_intent_data: { application_fee_amount: fee } } : {}),
         success_url: `${siteUrl}/ron/${row.tracking_token}?paid=1`,
         cancel_url: `${siteUrl}/online-notary?cancelled=1`,
-      })
+      }, providerAcct ? { stripeAccount: providerAcct } : undefined)
       await admin.from('ron_requests').update({ stripe_checkout_session_id: session.id }).eq('id', row.id)
       return json({ url: session.url, tracking_token: row.tracking_token })
     } catch (err) {

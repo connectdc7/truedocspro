@@ -88,7 +88,7 @@ export default function NotaryEarnings() {
         ))}
       </div>
       {stripePaid > 0 && <p className="text-sm text-[var(--ink)]">Sent directly to the notary’s bank through Stripe: <strong>{usdExact(stripePaid)}</strong> (after {usdExact(sum.platform_fees_cents)} in portal fees). These sessions are already settled and are not part of the balance owed.</p>}
-      <p className="text-xs text-[var(--slate)]">Earnings count completed sessions only. Customers pay True Doc Pros through Stripe; payouts below are recorded when the notary is paid. Stripe processing fees are not subtracted here.</p>
+      <p className="text-xs text-[var(--slate)]">Earnings count completed sessions only. Sessions paid through the notary’s own Stripe account are paid to them directly by the customer, minus the flat True Doc Pros platform fee. Payouts recorded below are for older sessions paid through True Doc Pros. Stripe processing fees are not subtracted here.</p>
 
       <section>
         <div className="flex items-center justify-between">

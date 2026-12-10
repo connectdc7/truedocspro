@@ -1947,3 +1947,18 @@ begin
 end;
 $$ language plpgsql security definer;
 grant execute on function courier_my_jobs() to authenticated;
+
+-- ===== Direct payments (Stripe Standard accounts + application fee) =====
+alter table platform_settings
+  add column if not exists courier_assignment text not null default 'auto' check (courier_assignment in ('auto','fixed')),
+  add column if not exists fixed_courier_id uuid references profiles(id) on delete set null,
+  add column if not exists auto_offer boolean not null default false;
+alter table courier_requests
+  add column if not exists courier_id uuid references profiles(id) on delete set null,
+  add column if not exists stripe_account_id text,
+  add column if not exists application_fee_cents integer;
+alter table ron_requests
+  add column if not exists stripe_account_id text,
+  add column if not exists application_fee_cents integer;
+-- ron_earnings() and courier_my_jobs() were redefined to count direct (stripe_account_id) payments as settled
+-- and to show earn_cents = quote - application fee; see the deployed definitions.

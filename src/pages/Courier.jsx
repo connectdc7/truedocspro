@@ -64,7 +64,6 @@ function JobCard({ job, userId, onChanged }) {
       setSignature(null)
       await loadEvents()
       if (job.request_id) supabase.functions.invoke('courier-notify', { body: { job_id: job.id } }).catch(() => {})
-      if (status === 'completed' && job.request_id) supabase.functions.invoke('connect', { body: { action: 'payout', kind: 'courier', id: job.request_id } }).then(() => onChanged()).catch(() => {})
       onChanged()
     } catch (e) {
       setError(e.message || 'Something went wrong. Try again.')
@@ -120,9 +119,7 @@ function JobCard({ job, userId, onChanged }) {
           {job.earn_cents != null && (
             <p className="mt-1 text-sm text-[var(--ink)]">
               You earn <strong>${(job.earn_cents / 100).toFixed(2)}</strong>
-              {job.payout_status === 'paid' && ' · paid to your bank'}
-              {job.payout_status === 'awaiting_account' && ' · waiting for you to set up payouts'}
-              {job.payout_status === 'failed' && ' · payout needs attention, contact True Doc Pros'}
+              {job.payout_status === 'direct' && ' · paid to your Stripe account by the customer'}
             </p>
           )}
           {job.pickup_date && <p className="mt-1 text-sm font-medium text-[var(--ink)]">Pickup: {fmtPickup(job.pickup_date, job.pickup_window)}</p>}
