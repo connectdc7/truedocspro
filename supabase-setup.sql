@@ -1962,3 +1962,21 @@ alter table ron_requests
   add column if not exists application_fee_cents integer;
 -- ron_earnings() and courier_my_jobs() were redefined to count direct (stripe_account_id) payments as settled
 -- and to show earn_cents = quote - application fee; see the deployed definitions.
+
+-- ============================================================
+-- Online notary -> apostille / legalization handoff
+-- ============================================================
+alter table ron_requests
+  add column if not exists legalization_service text check (legalization_service in ('apostille','embassy')),
+  add column if not exists legalization_country text,
+  add column if not exists legalization_doc_path text,
+  add column if not exists legalization_offered_at timestamptz;
+
+drop policy if exists "Notary can upload RON handoff documents" on storage.objects;
+create policy "Notary can upload RON handoff documents"
+  on storage.objects for insert
+  with check (
+    bucket_id = 'client-documents'
+    and (storage.foldername(name))[1] = 'ron-handoff'
+    and (public.is_notary() or public.is_admin())
+  );

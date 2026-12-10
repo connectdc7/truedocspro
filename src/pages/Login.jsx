@@ -16,7 +16,7 @@ export default function Login() {
   const [idleMessage, setIdleMessage] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
-  const from = location.state?.from?.pathname || '/portal'
+  const from = location.state?.from ? `${location.state.from.pathname}${location.state.from.search || ''}` : '/portal'
 
   // Couriers and online notaries always land in their own portal (customers use a separate email).
   // Staff and admins keep their normal destination.
@@ -244,7 +244,7 @@ export default function Login() {
 
         <p className="mt-6 text-center text-sm text-[var(--slate)]">
           New here?{' '}
-          <Link to="/signup" className="text-[var(--wax)] hover:underline">Create an account</Link>
+          <Link to="/signup" state={location.state} className="text-[var(--wax)] hover:underline">Create an account</Link>
         </p>
       </section>
     </Layout>

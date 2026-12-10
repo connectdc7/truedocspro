@@ -1,6 +1,74 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { supabase } from '../../lib/supabaseClient'
+import { supabase, DOCUMENTS_BUCKET } from '../../lib/supabaseClient'
+import CountrySelect from '../CountrySelect'
+import { HAGUE_COUNTRIES } from '../../lib/countries'
 import { usdExact, fmtWhen, fmtDayLong, dayKey, STATUS_TEXT } from '../../lib/ron'
+
+// After a finished session: hand the notarized document to True Doc Pros for an apostille or embassy
+// legalization. The client gets a link to a prefilled order they pay for; the notary's PDF is optional.
+function LegalizeHandoff({ r, onChanged }) {
+  const [open, setOpen] = useState(false)
+  const [country, setCountry] = useState(r.legalization_country || '')
+  const [file, setFile] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const service = HAGUE_COUNTRIES.includes(country) ? 'apostille' : 'embassy'
+
+  async function send() {
+    if (!country) return setError('Choose the destination country.')
+    setBusy(true)
+    setError('')
+    try {
+      let docPath = null
+      if (file) {
+        if (file.size > 25 * 1024 * 1024) throw new Error('That file is too large (25 MB max).')
+        const ext = (file.name.split('.').pop() || 'pdf').toLowerCase()
+        docPath = `ron-handoff/${r.id}/${crypto.randomUUID()}.${ext}`
+        const { error: upErr } = await supabase.storage.from(DOCUMENTS_BUCKET).upload(docPath, file, { upsert: false })
+        if (upErr) throw upErr
+      }
+      const { data, error: e } = await supabase.functions.invoke('ron-legalize', { body: { action: 'offer', request_id: r.id, country, service, doc_path: docPath } })
+      let msg = data?.error
+      if (!msg && e) { try { msg = (await e.context?.json())?.error } catch { /* ignore */ } msg = msg || e.message }
+      if (msg) throw new Error(msg)
+      setOpen(false)
+      onChanged()
+    } catch (err) {
+      setError(err.message || 'Something went wrong.')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="space-y-2 rounded-lg border border-[var(--brass)]/40 bg-[var(--brass)]/5 p-3">
+      <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--brass)]">Apostille &amp; legalization</p>
+      {r.legalization_offered_at && !open ? (
+        <p>Sent to the client on {fmtWhen(r.legalization_offered_at)} — {r.legalization_service === 'apostille' ? 'apostille' : 'embassy legalization'} for {r.legalization_country}{r.legalization_doc_path ? ', notarized PDF attached' : ''}. <button type="button" onClick={() => setOpen(true)} className="text-[var(--wax)] underline">Send again</button></p>
+      ) : !open ? (
+        <p>Does this document need an apostille or embassy legalization? <button type="button" onClick={() => setOpen(true)} className="text-[var(--wax)] underline">Send for apostille / legalization</button></p>
+      ) : (
+        <div className="space-y-3">
+          <div>
+            <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Country where the document will be used</label>
+            <CountrySelect id={`lg-${r.id}`} value={country} onChange={setCountry} />
+            {country && <p className="mt-1 text-xs text-[var(--slate)]">This will be an {service === 'apostille' ? 'apostille' : 'embassy legalization'}.</p>}
+          </div>
+          <div>
+            <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Notarized PDF (optional)</label>
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="mt-1 w-full text-xs" />
+            <p className="mt-1 text-xs text-[var(--slate)]">If you attach it, the client doesn’t have to upload anything. Otherwise we’ll use the session record.</p>
+          </div>
+          <p className="text-xs text-[var(--slate)]">The client gets an email with a link to a prefilled order. They review, choose expedite if they want it, and pay.</p>
+          <div className="flex gap-3">
+            <button type="button" disabled={busy} onClick={send} className="rounded-full bg-[var(--wax)] px-4 py-2 text-xs font-medium text-[var(--parchment)] disabled:opacity-50">{busy ? 'Sending…' : 'Email the client'}</button>
+            <button type="button" onClick={() => setOpen(false)} className="text-xs underline">Cancel</button>
+          </div>
+        </div>
+      )}
+      {error && <p role="alert" className="text-[var(--wax)]">{error}</p>}
+    </div>
+  )
+}
 
 function RequestCard({ r, onChanged }) {
   const [open, setOpen] = useState(r.status === 'booked' && new Date(r.slot_start) > new Date())
@@ -51,6 +119,7 @@ function RequestCard({ r, onChanged }) {
           <p><strong>Contact:</strong> <a className="text-[var(--wax)] underline" href={`mailto:${r.contact_email}`}>{r.contact_email}</a>{r.contact_phone ? <> · <a className="text-[var(--wax)] underline" href={`tel:${r.contact_phone}`}>{r.contact_phone}</a></> : ''}</p>
           {r.notes && <p><strong>Customer notes:</strong> {r.notes}</p>}
           <p className="text-[var(--slate)]">The customer starts the session from their private page at the appointment time. Join your Proof session when they begin.</p>
+          {r.status === 'completed' && <LegalizeHandoff r={r} onChanged={onChanged} />}
           {r.cancel_reason && <p className="text-[var(--slate)]">Cancelled: {r.cancel_reason}{r.refunded_at ? ' · refunded' : ''}</p>}
           {active && (
             <div>

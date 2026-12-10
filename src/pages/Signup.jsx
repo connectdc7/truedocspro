@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { supabase } from '../lib/supabaseClient'
 import Turnstile from '../components/Turnstile'
@@ -19,6 +19,8 @@ export default function Signup() {
   const [captchaToken, setCaptchaToken] = useState('')
   const [needsConfirmation, setNeedsConfirmation] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
+  const backTo = location.state?.from ? `${location.state.from.pathname}${location.state.from.search || ''}` : '/portal'
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -37,7 +39,7 @@ export default function Signup() {
     // Best-effort — don't block navigation on this
     supabase.functions.invoke('notify-signup-welcome', { body: { email, full_name: fullName } })
     if (data.session) {
-      navigate('/portal')
+      navigate(backTo)
     } else {
       setNeedsConfirmation(true)
     }
@@ -121,7 +123,7 @@ export default function Signup() {
 
         <p className="mt-6 text-center text-sm text-[var(--slate)]">
           Already have an account?{' '}
-          <Link to="/login" className="text-[var(--wax)] hover:underline">Log in</Link>
+          <Link to="/login" state={location.state} className="text-[var(--wax)] hover:underline">Log in</Link>
         </p>
       </section>
     </Layout>

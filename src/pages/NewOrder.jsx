@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import CountrySelect from '../components/CountrySelect'
 import { useAuth } from '../lib/AuthContext'
@@ -18,6 +19,11 @@ const MAILING_ADDRESS = 'True Doc Pros\n[Street Address]\n[City, State ZIP]'
 
 export default function NewOrder() {
   const { user } = useAuth()
+  const [params] = useSearchParams()
+  const ronToken = params.get('ron')
+  // Set when the client arrives from an online-notary handoff: the notarized document is already with us
+  const [ronInfo, setRonInfo] = useState(null) // { hasFile }
+  const [ronError, setRonError] = useState('')
   const [contactName, setContactName] = useState('')
   const [companyName, setCompanyName] = useState('')
   const [contactPhone, setContactPhone] = useState('')
@@ -32,6 +38,31 @@ export default function NewOrder() {
   const [error, setError] = useState('')
 
   const isHagueCountry = HAGUE_COUNTRIES.includes(destinationCountry)
+
+  useEffect(() => {
+    if (!ronToken) return
+    let active = true
+    async function loadHandoff() {
+      const { data, error: e } = await supabase.functions.invoke('ron-legalize', { body: { action: 'info', token: ronToken } })
+      if (!active) return
+      if (e || data?.error) return setRonError('We could not load your notarized document details. You can still fill in the form below.')
+      setContactName(data.contact_name || '')
+      setContactPhone(data.contact_phone || '')
+      if (data.country) setDestinationCountry(data.country)
+      let file = null
+      if (data.file_url) {
+        try {
+          const blob = await (await fetch(data.file_url)).blob()
+          file = new File([blob], data.file_name || 'notarized-document.pdf', { type: blob.type || 'application/pdf' })
+        } catch { /* fall back to no file */ }
+      }
+      if (!active) return
+      setDocuments([{ name: data.document_name || 'Notarized document', file, mailIn: false, documentType: 'personal' }])
+      setRonInfo({ hasFile: Boolean(file) })
+    }
+    loadHandoff()
+    return () => { active = false }
+  }, [ronToken])
   const [embassyFees, setEmbassyFees] = useState({ personal: null, business: null })
   const [originState, setOriginState] = useState('')
   const [sosFeeCents, setSosFeeCents] = useState(0)
@@ -106,7 +137,7 @@ export default function NewOrder() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (documents.some((d) => !d.mailIn && !d.file)) {
+    if (!ronInfo && documents.some((d) => !d.mailIn && !d.file)) {
       setError('Please attach a file for each document, or check "I\'ll mail this in" instead.')
       return
     }
@@ -121,7 +152,7 @@ export default function NewOrder() {
       const orderIds = []
       for (const doc of documents) {
         let path = null
-        if (!doc.mailIn) {
+        if (!doc.mailIn && doc.file) {
           const bad = await checkUpload(doc.file)
           if (bad) throw new Error(`${doc.name || 'Document'}: ${bad}`)
           const ext = doc.file.name.split('.').pop().toLowerCase()
@@ -144,7 +175,7 @@ export default function NewOrder() {
             document_name: doc.name || doc.file?.name,
             document_type: doc.documentType,
             embassy_fee_cents: embassyFeeForDoc,
-            notes,
+            notes: ronInfo && !path ? [notes, 'Notarized online through True Doc Pros — no upload from client; use the online notary session record.'].filter(Boolean).join('\n') : notes,
             file_path: path,
             mail_in: doc.mailIn,
             status: 'received',
@@ -188,6 +219,8 @@ export default function NewOrder() {
           Files are uploaded to your private, secure storage — only you and our team can access them.
         </p>
 
+        {ronError && <p className="mt-4 rounded-lg bg-[var(--wax)]/10 p-3 text-sm text-[var(--ink)]">{ronError}</p>}
+        {ronInfo && <p className="mt-4 rounded-lg bg-[var(--brass)]/10 p-3 text-sm text-[var(--ink)]">Your document was notarized online. Review the details below and pay to start your {isHagueCountry ? 'apostille' : 'embassy legalization'}. You don’t need to upload anything.</p>}
         <form onSubmit={handleSubmit} className="mt-8 space-y-6">
           <div className="rounded-xl border border-[var(--line)] bg-[var(--parchment-dim)] p-5">
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Your details</p>
@@ -394,7 +427,12 @@ export default function NewOrder() {
                       className="mt-2 w-full rounded-lg border border-[var(--line)] bg-white/60 px-4 py-3 text-sm outline-none focus:border-[var(--wax)]"
                     />
                   </div>
-                  {!doc.mailIn && (
+                  {ronInfo && (
+                    <div className="rounded-lg bg-[var(--brass)]/10 p-3 text-xs text-[var(--ink)]">
+                      {ronInfo.hasFile ? 'Your notarized document is attached. Nothing to upload.' : 'Nothing to upload — your notarized document is already with us.'}
+                    </div>
+                  )}
+                  {!ronInfo && !doc.mailIn && (
                     <div>
                       <label className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">
                         Upload file
@@ -433,7 +471,7 @@ export default function NewOrder() {
                   </div>
                 )}
 
-                <label className="mt-3 flex cursor-pointer items-start gap-2">
+                {!ronInfo && <label className="mt-3 flex cursor-pointer items-start gap-2">
                   <input
                     type="checkbox"
                     checked={doc.mailIn}
@@ -443,7 +481,7 @@ export default function NewOrder() {
                   <span className="text-xs text-[var(--ink)]">
                     I'll mail in the physical document instead of uploading it
                   </span>
-                </label>
+                </label>}
 
                 {doc.mailIn && (
                   <div className="mt-3 rounded-lg border border-[var(--brass)]/40 bg-[var(--brass)]/10 p-4">
