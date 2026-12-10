@@ -8,6 +8,7 @@ const usd = (c) => `$${((c || 0) / 100).toFixed(2)}`
 export default function PlatformSettings() {
   const [ps, setPs] = useState(null)
   const [feeText, setFeeText] = useState('')
+  const [addrText, setAddrText] = useState('')
   const [providers, setProviders] = useState([])
   const [stats, setStats] = useState({})
   const [open, setOpen] = useState(false)
@@ -22,7 +23,7 @@ export default function PlatformSettings() {
       supabase.from('courier_requests').select('courier_id, status, quote_cents, application_fee_cents, stripe_account_id').in('status', ['paid', 'assigned', 'en_route', 'picked_up', 'completed']),
       supabase.from('ron_requests').select('status, amount_cents, application_fee_cents, stripe_account_id').in('status', ['booked', 'completed']),
     ])
-    if (s) { setPs(s); setFeeText((s.job_fee_cents / 100).toFixed(2)) }
+    if (s) { setPs(s); setFeeText((s.job_fee_cents / 100).toFixed(2)); setAddrText(s.mail_in_address || '') }
     setProviders(p || [])
     const st = {}
     for (const r of cr || []) {
@@ -107,6 +108,13 @@ export default function PlatformSettings() {
               )}
             </div>
             <p className="mt-1 text-xs text-[var(--slate)]">Only couriers who finished Stripe setup can be picked. Customers pay the picked courier directly.</p>
+          </div>
+
+          <div>
+            <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Mailing address for clients who mail in a notarized original</label>
+            <textarea rows={3} value={addrText} onChange={(e) => setAddrText(e.target.value)} className={`${input} block w-full max-w-sm`} placeholder={'True Doc Pros\nStreet address\nCity, State ZIP'} />
+            <button type="button" disabled={busy} onClick={() => save({ mail_in_address: addrText.trim() || null })} className="mt-2 rounded-full bg-[var(--wax)] px-4 py-2 text-xs font-medium text-[var(--parchment)] disabled:opacity-50">Save address</button>
+            <p className="mt-1 text-xs text-[var(--slate)]">Never shown on the website. It is emailed to each client when they request to mail in. Leave it blank and you’ll get an alert to send it by hand.</p>
           </div>
 
           <label className="flex items-start gap-2">

@@ -9,11 +9,11 @@ export const FAQ = [
   },
   {
     q: 'How long does it take?',
-    a: 'Notary typically takes 2–3 business days, apostille 3–7 business days, and embassy legalization 4–6 weeks. Expedited options shorten this. Government offices set their own processing times, so these are estimates.',
+    a: 'Apostille typically takes 3–7 business days, and embassy legalization 4–6 weeks. Expedited options shorten this. Government offices set their own processing times, so these are estimates.',
   },
   {
     q: 'What does it cost?',
-    a: 'Our service fees are $30 for notary, $85 for apostille and $150 for embassy legalization, per document. Government fees (state, State Department, embassy) and shipping are passed through at cost and shown before you pay. The guide gives an itemized price for your case.',
+    a: 'Our service fees are $85 for apostille and $150 for embassy legalization, per document. Online notarization is priced when you pick a time. Government fees (state, State Department, embassy) and shipping are passed through at cost and shown before you pay. The guide gives an itemized price for your case.',
   },
   {
     q: 'Do I have to send the original document?',

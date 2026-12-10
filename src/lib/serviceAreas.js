@@ -94,7 +94,7 @@ export const LEGAL_AREAS = [
     intro:
       'Washington is the one place where the whole chain sits close together: the DC authentication office, the U.S. Department of State and most foreign embassies. We take your document through each stop and bring it back to you, with a status you can follow online.',
     steps: [
-      ['Notarization', 'The document is notarized, in person or online by live video.'],
+      ['Notarization', 'The document is notarized online by live video.'],
       ['DC authentication', 'The Office of the Secretary of the District of Columbia authenticates the notary.'],
       ['U.S. State Department', 'The Department of State authenticates the document for use abroad.'],
       ['Embassy or consulate', 'The destination country’s embassy or consulate legalizes it.'],
@@ -108,7 +108,7 @@ export const LEGAL_AREAS = [
     intro:
       'Maryland documents start with the Maryland Secretary of State in Annapolis, then continue to the U.S. Department of State and the destination country’s embassy in Washington. We handle the whole trip, including courier pickup from your Maryland address.',
     steps: [
-      ['Notarization', 'The document is notarized by a Maryland notary, in person or online.'],
+      ['Notarization', 'The document is notarized online by a Maryland-commissioned notary.'],
       ['Maryland Secretary of State', 'The Secretary of State authenticates the notary’s signature and commission.'],
       ['U.S. State Department', 'The Department of State authenticates the document for use abroad.'],
       ['Embassy or consulate', 'The destination country’s embassy or consulate legalizes it.'],
@@ -122,7 +122,7 @@ export const LEGAL_AREAS = [
     intro:
       'Virginia documents are authenticated by the Secretary of the Commonwealth in Richmond before moving on to the U.S. Department of State and the embassy in Washington. We carry your paperwork through every stop, starting with a pickup from your Northern Virginia address.',
     steps: [
-      ['Notarization', 'The document is notarized, in person or online by live video.'],
+      ['Notarization', 'The document is notarized online by live video.'],
       ['Secretary of the Commonwealth', 'The Virginia authentication office authenticates the notary.'],
       ['U.S. State Department', 'The Department of State authenticates the document for use abroad.'],
       ['Embassy or consulate', 'The destination country’s embassy or consulate legalizes it.'],
@@ -139,13 +139,13 @@ export const LEGAL_FAQ = (a) => [
 
 const LEGAL_STEPS = {
   MD: [
-    ['Notarization', 'The document is notarized by a Maryland notary, in person or online.'],
+    ['Notarization', 'The document is notarized online by a Maryland-commissioned notary.'],
     ['Maryland Secretary of State', 'The Secretary of State authenticates the notary’s signature and commission.'],
     ['U.S. State Department', 'The Department of State authenticates the document for use abroad.'],
     ['Embassy or consulate', 'The destination country’s embassy or consulate legalizes it.'],
   ],
   VA: [
-    ['Notarization', 'The document is notarized, in person or online by live video.'],
+    ['Notarization', 'The document is notarized online by live video.'],
     ['Secretary of the Commonwealth', 'The Virginia authentication office authenticates the notary.'],
     ['U.S. State Department', 'The Department of State authenticates the document for use abroad.'],
     ['Embassy or consulate', 'The destination country’s embassy or consulate legalizes it.'],

@@ -8,9 +8,9 @@ import { SERVICE_PRICING, usd } from '../lib/pricing'
 
 export default function Pricing() {
   useDocumentHead({
-    title: 'Pricing & FAQ — Notary, Apostille, Embassy Legalization, Courier',
+    title: 'Pricing & FAQ — Online Notary, Apostille, Embassy Legalization, Courier',
     description:
-      'Transparent pricing: notary $30, apostille $85, embassy legalization $150 per document, plus government fees at cost. Answers to common questions.',
+      'Transparent pricing: apostille $85, embassy legalization $150 per document, plus government fees at cost. Answers to common questions.',
     path: '/pricing',
   })
   const ld = useMemo(() => ({

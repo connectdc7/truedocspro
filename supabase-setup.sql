@@ -1980,3 +1980,7 @@ create policy "Notary can upload RON handoff documents"
     and (storage.foldername(name))[1] = 'ron-handoff'
     and (public.is_notary() or public.is_admin())
   );
+
+-- Mail-in requests (client mails a notarized original; address emailed after request)
+alter table public.platform_settings add column if not exists mail_in_address text;
+alter table public.orders add column if not exists mail_in_notified boolean not null default false;

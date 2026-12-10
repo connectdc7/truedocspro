@@ -33,7 +33,7 @@ export default function GuideTool({ initialCountry = '', compact = false }) {
     const lines = []
     lines.push({ label: `${sp.label} service fee`, amount: sp.price })
     if (expedited) lines.push({ label: `Expedited processing (${sp.expedited})`, amount: sp.expedite })
-    if (needsNotary || notarized === 'no') lines.push({ label: 'Notary service (your document needs notarizing first)', amount: SERVICE_PRICING.notary.price })
+    if (needsNotary || notarized === 'no') lines.push({ label: 'Online notary (your document needs notarizing first)', amount: SERVICE_PRICING.notary.price })
     const pending = []
     if (stateName) {
       if (sosCents > 0) lines.push({ label: `${stateName} Secretary of State fee`, amount: sosCents / 100 })
@@ -122,12 +122,12 @@ export default function GuideTool({ initialCountry = '', compact = false }) {
             )}
             {notaryKind === 'copy' && (
               <>
-                <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Notary for a true copy</p>
+                <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Notarized copy</p>
                 <h3 className="font-display mt-2 text-xl font-semibold text-[var(--ink)]">Certified copy</h3>
                 <p className="mt-2 text-sm text-[var(--slate)]">
-                  Submit your document and we handle the notarization. What a notary may certify depends on the document and the state, and we confirm that before we start. Notary service starts at {usd(SERVICE_PRICING.notary.price)} per document.
+                  What a notary may certify as a copy depends on the document and the state, and we don’t offer notarized copies online yet. Tell us what you have and we’ll confirm your options before you pay for anything.
                 </p>
-                <Link to="/signup" className="mt-4 inline-block rounded-full bg-[var(--wax)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)]">Start a notary order</Link>
+                <Link to="/contact" className="mt-4 inline-block rounded-full bg-[var(--wax)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)]">Contact us</Link>
               </>
             )}
           </div>

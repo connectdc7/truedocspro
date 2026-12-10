@@ -11,14 +11,6 @@ import useDocumentHead from '../lib/useDocumentHead'
 
 const SERVICES = [
   {
-    id: 'notary',
-    name: 'Notary',
-    desc: 'A commissioned notary witnesses your signature and confirms your identity, in person or online.',
-    turnaround: '2–3 business days',
-    definition:
-      'A notarization is an official act where a commissioned notary public witnesses you sign a document, verifies your identity, and applies their seal — confirming the signature is genuinely yours. It\'s the foundation nearly every apostille or embassy legalization builds on.',
-  },
-  {
     id: 'apostille',
     name: 'Apostille',
     desc: 'Authentication for use in any of the 120+ Hague Convention member countries. One certificate, no embassy visit.',
@@ -67,14 +59,14 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 md:py-28 lg:grid-cols-[1.1fr_1fr]">
           <div>
             <p className="ink-spread font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">
-              Notary · Online Notary · Apostille · Legalization · Courier
+              Online Notary · Apostille · Legalization · Courier
             </p>
             <h1 className="font-display mt-4 text-4xl font-semibold leading-[1.1] text-[var(--ink)] md:text-5xl">
               Notarized, certified and delivered —
               <span className="text-[var(--wax)]"> with every step in view.</span>
             </h1>
             <p className="mt-6 max-w-md text-[17px] leading-relaxed text-[var(--slate)]">
-              Notarize in person or online by live video, get apostilles and embassy legalization, and have documents
+              Notarize online by live video, get apostilles and embassy legalization, and have documents
               picked up and delivered across DC, Maryland and Virginia. Submit securely, then track every step.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">

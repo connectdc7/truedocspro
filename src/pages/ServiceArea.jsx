@@ -34,7 +34,7 @@ export default function ServiceArea() {
                 { '@type': 'AdministrativeArea', name: area.state },
                 ...area.places.map((p) => ({ '@type': 'City', name: p })),
               ],
-              makesOffer: ['Notary', 'Remote online notary', 'Apostille', 'Embassy legalization', 'Courier delivery'].map((n) => ({
+              makesOffer: ['Remote online notary', 'Apostille', 'Embassy legalization', 'Courier delivery'].map((n) => ({
                 '@type': 'Offer',
                 itemOffered: { '@type': 'Service', name: n },
               })),
@@ -68,7 +68,6 @@ export default function ServiceArea() {
 
   const others = AREAS.filter((a) => a.slug !== area.slug)
   const cards = [
-    ['Notary', 'In-person and mobile notarization for signatures, acknowledgments and jurat certificates.', '/services#notary'],
     ['Online notary', 'Sign by live video with a Maryland-commissioned remote notary. Book a time and pay online.', `/online-notary/${area.slug}`],
     ['Apostille', 'State and federal apostilles for use in Hague Convention countries.', '/services#apostille'],
     ['Embassy legalization', 'Full-chain legalization for countries outside the Hague Convention.', `/embassy-legalization/${area.slug}`],

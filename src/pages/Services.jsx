@@ -5,14 +5,6 @@ import useDocumentHead from '../lib/useDocumentHead'
 
 const DETAIL = [
   {
-    id: 'notary',
-    name: 'Notary',
-    price: 'From $30 / document',
-    expedited: 'Expedited (at least 1 business day): +$15',
-    desc: 'A licensed notary public witnesses your signature and verifies your identity — in person at a partner location or remotely online, depending on your state.',
-    good: ['Powers of attorney', 'Affidavits', 'Loan and property documents', 'Consent letters'],
-  },
-  {
     id: 'apostille',
     name: 'Apostille',
     price: 'From $85 / document',
@@ -32,9 +24,9 @@ const DETAIL = [
 
 export default function Services() {
   useDocumentHead({
-    title: 'Services & Pricing — Notary, Online Notary, Apostille, Courier',
+    title: 'Services & Pricing — Online Notary, Apostille, Embassy Legalization, Courier',
     description:
-      'Notary from $30, apostille from $85, embassy legalization from $150, plus online notary by live video and local courier across DC, Maryland and Virginia. See pricing and turnaround times.',
+      'Online notary by live video, apostille from $85, embassy legalization from $150, plus local courier across DC, Maryland and Virginia. See pricing and turnaround times.',
     path: '/services',
   })
   return (
@@ -42,11 +34,35 @@ export default function Services() {
       <section className="border-b border-[var(--line)] px-6 py-16 text-center">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Services &amp; pricing</p>
         <h1 className="font-display mt-3 text-4xl font-semibold text-[var(--ink)]">
-          Notarize in person or online, authenticate for use abroad, and have it delivered — one place to track it all.
+          Notarize online, authenticate for use abroad, and have it delivered — one place to track it all.
         </h1>
       </section>
 
       <section className="mx-auto max-w-5xl px-6 py-16 space-y-16">
+        <div id="online-notary" className="grid gap-8 border-b border-[var(--line)] pb-16 md:grid-cols-[1fr_1.4fr]">
+          <div>
+            <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Online notary</h2>
+            <p className="mt-2 font-mono text-sm text-[var(--brass)]">Remote notarization over live video</p>
+            <p className="mt-1 font-mono text-xs text-[var(--slate)]">Maryland-commissioned notary · Pay online, pick a time</p>
+            <Link
+              to="/online-notary"
+              className="mt-6 inline-block rounded-full border border-[var(--ink)]/25 px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
+            >
+              Book an online notary
+            </Link>
+          </div>
+          <div>
+            <p className="text-[15px] leading-relaxed text-[var(--slate)]">
+              Notarize your digital document from anywhere. Choose a time, pay securely online, and meet our notary on a
+              live video session to verify your ID and sign. Acceptance of remote notarizations depends on the document and
+              who receives it, so check with them first.
+            </p>
+            <p className="mt-4 text-[15px] leading-relaxed text-[var(--slate)]">
+              <strong className="text-[var(--ink)]">Already notarized?</strong> Upload your notarized document, or request to mail
+              in the paper original, and start your apostille or embassy legalization directly.
+            </p>
+          </div>
+        </div>
         {DETAIL.map((s) => (
           <div key={s.id} id={s.id} className="grid gap-8 border-b border-[var(--line)] pb-16 last:border-0 md:grid-cols-[1fr_1.4fr]">
             <div>
@@ -74,24 +90,6 @@ export default function Services() {
             </div>
           </div>
         ))}
-        <div id="online-notary" className="grid gap-8 pt-2 md:grid-cols-[1fr_1.4fr]">
-          <div>
-            <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Online notary</h2>
-            <p className="mt-2 font-mono text-sm text-[var(--brass)]">Remote notarization over live video</p>
-            <p className="mt-1 font-mono text-xs text-[var(--slate)]">Maryland-commissioned notary · Pay online, pick a time</p>
-            <Link
-              to="/online-notary"
-              className="mt-6 inline-block rounded-full border border-[var(--ink)]/25 px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
-            >
-              Book an online notary
-            </Link>
-          </div>
-          <p className="text-[15px] leading-relaxed text-[var(--slate)]">
-            Can’t make it in person? Choose a time, pay securely online, and meet our notary on a live video session
-            to verify your ID and sign. Acceptance of remote notarizations depends on the document and who receives it,
-            so check with them first.
-          </p>
-        </div>
         <div id="courier" className="grid gap-8 pt-2 md:grid-cols-[1fr_1.4fr]">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Local courier</h2>

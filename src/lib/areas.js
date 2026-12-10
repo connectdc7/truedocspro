@@ -4,9 +4,9 @@ export const AREAS = [
     slug: 'washington-dc',
     short: 'Washington, DC',
     state: 'District of Columbia',
-    title: 'Notary, Apostille & Courier in Washington, DC',
+    title: 'Online Notary, Apostille & Courier in Washington, DC',
     description:
-      'Notary, online notary, apostille, embassy legalization and same-day courier service in Washington, DC. Submit documents online, track every step, and get certified copies back fast.',
+      'Online notary, apostille, embassy legalization and same-day courier service in Washington, DC. Submit documents online, track every step, and get certified copies back fast.',
     places: ['Downtown', 'Dupont Circle', 'Georgetown', 'Capitol Hill', 'Foggy Bottom', 'Adams Morgan', 'Cleveland Park', 'Chevy Chase DC', 'Embassy Row', 'Navy Yard'],
     authority: {
       name: 'the Office of the Secretary of the District of Columbia',
@@ -20,9 +20,9 @@ export const AREAS = [
     slug: 'maryland',
     short: 'Maryland',
     state: 'Maryland',
-    title: 'Notary, Apostille & Courier in Maryland',
+    title: 'Online Notary, Apostille & Courier in Maryland',
     description:
-      'Maryland notary, remote online notarization, apostille and embassy legalization with local courier pickup and delivery. Montgomery County, Prince George’s County, Baltimore and beyond.',
+      'Maryland remote online notarization, apostille and embassy legalization with local courier pickup and delivery. Montgomery County, Prince George’s County, Baltimore and beyond.',
     places: ['Bethesda', 'Silver Spring', 'Rockville', 'Gaithersburg', 'Aspen Hill', 'Takoma Park', 'College Park', 'Bowie', 'Annapolis', 'Baltimore'],
     authority: {
       name: 'the Maryland Secretary of State',
@@ -36,7 +36,7 @@ export const AREAS = [
     slug: 'virginia',
     short: 'Virginia',
     state: 'Virginia',
-    title: 'Notary, Apostille & Courier in Virginia',
+    title: 'Online Notary, Apostille & Courier in Virginia',
     description:
       'Apostille, embassy legalization and courier service for Northern Virginia, Arlington, Alexandria, Fairfax and Richmond. We carry documents to the Secretary of the Commonwealth and the embassies.',
     places: ['Arlington', 'Alexandria', 'Fairfax', 'Tysons', 'McLean', 'Falls Church', 'Reston', 'Springfield', 'Woodbridge', 'Richmond'],
@@ -53,5 +53,5 @@ export const AREAS = [
 export const AREA_FAQ = (a) => [
   [`Do you serve ${a.short}?`, `Yes. You can submit documents online from anywhere, and our courier covers pickups and deliveries in ${a.short} and the surrounding DC, Maryland and Virginia region. Longer trips are available by custom quote.`],
   [`Where are documents from ${a.short} apostilled?`, `${a.authority.detail}`],
-  ['How do I get started?', 'Create a free account, upload your document, and choose notary, apostille or embassy legalization. You will see the price up front and can track every step from your portal. For an online notary appointment or a courier pickup, you can book directly without an account.'],
+  ['How do I get started?', 'Create a free account, upload your notarized document (or request to mail it in), and choose apostille or embassy legalization. If it isn’t notarized yet, book an online notary first. You will see the price up front and can track every step from your portal. For an online notary appointment or a courier pickup, you can book directly without an account.'],
 ]

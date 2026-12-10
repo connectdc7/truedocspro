@@ -9,13 +9,10 @@ import LegalizationPath from '../components/LegalizationPath'
 import { checkUpload } from '../lib/uploadCheck'
 
 const SERVICES = [
-  { value: 'notary', label: 'Notary', price: 30, expedite: 15, standardTurnaround: '2–3 business days', expeditedTurnaround: 'At least 1 business day' },
   { value: 'apostille', label: 'Apostille', price: 85, expedite: 40, standardTurnaround: '3–7 business days', expeditedTurnaround: '1–2 business days' },
   { value: 'embassy', label: 'Embassy legalization', price: 150, expedite: 75, standardTurnaround: '4–6 weeks', expeditedTurnaround: '2–4 weeks' },
 ]
 
-// TODO: replace with your real mailing address before going live.
-const MAILING_ADDRESS = 'True Doc Pros\n[Street Address]\n[City, State ZIP]'
 
 export default function NewOrder() {
   const { user } = useAuth()
@@ -29,7 +26,7 @@ export default function NewOrder() {
   const [contactPhone, setContactPhone] = useState('')
   const [destinationCountry, setDestinationCountry] = useState('')
   const [neededByDate, setNeededByDate] = useState('')
-  const [service, setService] = useState('notary')
+  const [service, setService] = useState('apostille')
   const [expedited, setExpedited] = useState(false)
   const [quantity, setQuantity] = useState(1)
   const [documents, setDocuments] = useState([{ name: '', file: null, mailIn: false, documentType: 'personal' }])
@@ -193,6 +190,11 @@ export default function NewOrder() {
         orderIds.push(newOrder.id)
       }
 
+      // Mail-in requests: email the client (and us) about the mailing address
+      if (documents.some((d) => d.mailIn)) {
+        supabase.functions.invoke('mail-in-request', { body: { order_ids: orderIds } }).catch(() => {})
+      }
+
       // Kick off payment — ask our Edge Function for a Stripe Checkout link
       // covering all documents submitted in this batch
       const { data: sessionData, error: sessionError } = await supabase.functions.invoke(
@@ -219,6 +221,15 @@ export default function NewOrder() {
           Files are uploaded to your private, secure storage — only you and our team can access them.
         </p>
 
+        {!ronToken && (
+          <div className="mt-6 rounded-xl border border-[var(--line)] bg-[var(--parchment-dim)] p-4 text-sm text-[var(--ink)]">
+            <p className="font-medium">Apostille and legalization start with a notarized document.</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-[var(--slate)]">
+              <li><strong className="text-[var(--ink)]">Already notarized?</strong> Upload it below, or choose to mail in the paper original and we’ll email you our address.</li>
+              <li><strong className="text-[var(--ink)]">Not notarized yet?</strong> <a href="/online-notary" className="text-[var(--wax)] underline">Book an online notary</a> first. We’ll send you straight back here afterwards.</li>
+            </ul>
+          </div>
+        )}
         {ronError && <p className="mt-4 rounded-lg bg-[var(--wax)]/10 p-3 text-sm text-[var(--ink)]">{ronError}</p>}
         {ronInfo && <p className="mt-4 rounded-lg bg-[var(--brass)]/10 p-3 text-sm text-[var(--ink)]">Your document was notarized online. Review the details below and pay to start your {isHagueCountry ? 'apostille' : 'embassy legalization'}. You don’t need to upload anything.</p>}
         <form onSubmit={handleSubmit} className="mt-8 space-y-6">
@@ -479,17 +490,18 @@ export default function NewOrder() {
                     className="mt-0.5 h-4 w-4 accent-[var(--brass)]"
                   />
                   <span className="text-xs text-[var(--ink)]">
-                    I'll mail in the physical document instead of uploading it
+                    My document is already notarized — I’ll mail in the paper original instead of uploading it
                   </span>
                 </label>}
 
                 {doc.mailIn && (
                   <div className="mt-3 rounded-lg border border-[var(--brass)]/40 bg-[var(--brass)]/10 p-4">
-                    <p className="font-mono text-xs uppercase tracking-widest text-[var(--brass)]">Mail your document to</p>
-                    <p className="mt-2 whitespace-pre-line text-sm text-[var(--ink)]">{MAILING_ADDRESS}</p>
+                    <p className="font-mono text-xs uppercase tracking-widest text-[var(--brass)]">Mailing in your notarized document</p>
+                    <p className="mt-2 text-sm text-[var(--ink)]">
+                      After you submit this request, we’ll email you the address to mail your document to, with instructions.
+                    </p>
                     <p className="mt-2 text-xs text-[var(--slate)]">
-                      Include your name and this order's document name on the outside of the envelope.
-                      We'll start processing once it arrives.
+                      Please don’t mail anything until you have our email. We’ll start processing once your document arrives.
                     </p>
                   </div>
                 )}
