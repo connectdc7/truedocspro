@@ -1,11 +1,11 @@
 import { useState } from 'react'
 
-export default function ServiceFlipCard({ name, turnaround, definition, visual, frontVisual, checker }) {
+export default function ServiceFlipCard({ name, turnaround, definition, visual, frontVisual, checker, clip }) {
   const [flipped, setFlipped] = useState(false)
 
   return (
     <div
-      className={`flip-card h-[420px] cursor-pointer ${flipped ? 'flipped' : ''}`}
+      className={`flip-card h-[560px] cursor-pointer ${flipped ? 'flipped' : ''}`}
       onClick={() => setFlipped((f) => !f)}
       role="button"
       tabIndex={0}
@@ -42,9 +42,26 @@ export default function ServiceFlipCard({ name, turnaround, definition, visual, 
           <h3 className="font-display text-base font-semibold text-[var(--ink)]">{name}</h3>
           <p className="mt-2 text-xs leading-relaxed text-[var(--slate)]">{definition}</p>
 
-          <div className="mt-3 rounded-lg border border-[var(--line)] bg-white/70 p-2">
-            {visual}
-          </div>
+          {clip && flipped ? (
+            <div className="mt-3 overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--navy)]">
+              <video
+                className="block w-full"
+                src={`/media/tile-${clip}.mp4`}
+                poster={`/media/tile-${clip}.jpg`}
+                autoPlay={!(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)}
+                controls={typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches}
+                muted
+                loop
+                playsInline
+                preload="auto"
+                aria-label={`Short video: how ${name} works`}
+              />
+            </div>
+          ) : (
+            <div className="mt-3 rounded-lg border border-[var(--line)] bg-white/70 p-2">
+              {clip ? <img src={`/media/tile-${clip}.jpg`} alt="" className="block w-full rounded" loading="lazy" /> : visual}
+            </div>
+          )}
 
           {checker && <div className="mt-3">{checker}</div>}
 

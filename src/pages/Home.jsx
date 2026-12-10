@@ -116,6 +116,7 @@ export default function Home() {
                 name={s.name}
                 turnaround={s.turnaround}
                 definition={s.definition}
+                clip={s.id}
                 frontVisual={
                   s.id === 'notary' ? <NotaryFrontVisual /> : s.id === 'apostille' ? <ApostilleFrontVisual /> : s.id === 'courier' ? <CourierFrontVisual /> : s.id === 'online' ? <OnlineNotaryFrontVisual /> : <EmbassyFrontVisual />
                 }
