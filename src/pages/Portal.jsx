@@ -18,7 +18,7 @@ function daysLeft(readyAt) {
 }
 
 export default function Portal() {
-  const { user } = useAuth()
+  const { user, isNotary, isStaff, isAdmin } = useAuth()
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -49,6 +49,7 @@ export default function Portal() {
       <section className="border-b border-[var(--line)] px-6 pt-6 pb-12 sm:pt-12">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4">
           <div>
+            {isNotary && !isStaff && !isAdmin && <Link to="/notary" className="font-mono text-xs uppercase tracking-widest text-[var(--wax)] hover:underline">← Notary dashboard</Link>}
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Portal</p>
             <h1 className="font-display mt-1 text-3xl font-semibold text-[var(--ink)]">Your documents</h1>
           </div>

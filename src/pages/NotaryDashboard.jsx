@@ -21,6 +21,14 @@ export default function NotaryDashboard() {
       <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Online notary</p>
       <h1 className="mt-1 font-display text-3xl font-semibold text-[var(--ink)]">Notary dashboard</h1>
       <p className="mt-2 text-sm text-[var(--slate)]">Bookings, hours, earnings and settings for remote online notarizations. <Link to="/online-notary" className="text-[var(--wax)] underline">View public page</Link></p>
+      <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-5">
+        <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--wax)]">Apostille &amp; embassy legalization</p>
+        <p className="mt-2 text-sm text-[var(--ink)]">Notarized a document that needs an apostille or embassy legalization? Submit it to True Doc Pros here and track it through to delivery.</p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <Link to="/portal/new" className="rounded-full bg-[var(--wax)] px-5 py-2 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)]">Submit documents</Link>
+          <Link to="/portal" className="rounded-full border border-[var(--navy)] px-5 py-2 text-sm font-medium text-[var(--navy)] hover:bg-[var(--navy)] hover:text-white">My submitted orders</Link>
+        </div>
+      </div>
       <div className="mt-6"><PayoutsCard role="notary" /></div>
       <div role="tablist" className="mt-6 flex flex-wrap gap-2 border-b border-[var(--line)] pb-3">
         {TABS.map(([k, label]) => (

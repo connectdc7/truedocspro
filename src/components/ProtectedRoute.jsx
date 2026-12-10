@@ -1,10 +1,11 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 
-// customerOnly: customer pages (orders, new order). Couriers and online notaries use their own portal
-// instead, so they are sent there; staff and admins can still open these pages.
+// customerOnly: customer pages (orders, new order). Couriers use their own portal instead, so they are
+// sent there. Online notaries stay allowed because they submit client documents for legalization.
+// Staff and admins can open these pages too.
 export default function ProtectedRoute({ children, customerOnly = false }) {
-  const { user, loading, needsMfaVerification, isCourier, isNotary, isStaff, isAdmin } = useAuth()
+  const { user, loading, needsMfaVerification, isCourier, isStaff, isAdmin } = useAuth()
   const location = useLocation()
 
   if (loading) {
@@ -25,7 +26,6 @@ export default function ProtectedRoute({ children, customerOnly = false }) {
 
   if (customerOnly && !isStaff && !isAdmin) {
     if (isCourier) return <Navigate to="/courier" replace />
-    if (isNotary) return <Navigate to="/notary" replace />
   }
 
   return children
