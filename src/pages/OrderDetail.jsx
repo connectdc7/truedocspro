@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
+import HelpStrip from '../components/HelpStrip'
 import StatusTracker from '../components/StatusTracker'
 import LegalizationPath from '../components/LegalizationPath'
 import OrderMessages from '../components/OrderMessages'
@@ -622,6 +623,7 @@ export default function OrderDetail() {
         </div>
         </section>
       </div>
+    <HelpStrip text="Questions about this document?" />
     </Layout>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
+import HelpStrip from '../components/HelpStrip'
 import CountrySelect from '../components/CountrySelect'
 import { useAuth } from '../lib/AuthContext'
 import { supabase, DOCUMENTS_BUCKET } from '../lib/supabaseClient'
@@ -600,6 +601,7 @@ export default function NewOrder() {
           </button>
         </form>
       </section>
+    <HelpStrip text="Not sure what to choose?" />
     </Layout>
   )
 }

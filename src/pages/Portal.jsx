@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
+import HelpStrip from '../components/HelpStrip'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 
@@ -101,6 +102,7 @@ export default function Portal() {
           </div>
         )}
       </section>
+    <HelpStrip text="Questions about your documents?" />
     </Layout>
   )
 }
