@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import Layout from '../components/Layout'
+import StaffShell from '../components/StaffShell'
 import { useAuth } from '../lib/AuthContext'
 import { supabase, DOCUMENTS_BUCKET } from '../lib/supabaseClient'
 import ProcessingQueue, { isProcessingComplete } from '../components/ProcessingQueue'
@@ -425,39 +425,39 @@ export default function StaffOrderDetail() {
     if (error) {
       setError(error.message)
     } else {
-      navigate('/staff')
+      navigate('/staff/orders')
     }
   }
 
   if (loading) {
     return (
-      <Layout>
+      <StaffShell>
         <div className="mx-auto max-w-2xl px-6 py-20 text-center font-mono text-sm text-[var(--slate)]">Loading…</div>
-      </Layout>
+      </StaffShell>
     )
   }
 
   if (error || !order) {
     return (
-      <Layout>
+      <StaffShell>
         <div className="mx-auto max-w-2xl px-6 py-20 text-center">
           <p className="font-display text-xl text-[var(--ink)]">Order not found.</p>
-          <Link to="/staff" className="mt-4 inline-block text-sm text-[var(--wax)] hover:underline">
+          <Link to="/staff/orders" className="mt-4 inline-block text-sm text-[var(--wax)] hover:underline">
             ← All documents
           </Link>
         </div>
-      </Layout>
+      </StaffShell>
     )
   }
 
   return (
-    <Layout>
+    <StaffShell>
       <div
         className={order.completed ? 'min-h-full' : undefined}
         style={order.completed ? { backgroundColor: 'var(--complete-bg)' } : undefined}
       >
       <section className="mx-auto max-w-2xl px-6 py-16">
-        <Link to="/staff" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">
+        <Link to="/staff/orders" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">
           ← All documents
         </Link>
 
@@ -1044,7 +1044,7 @@ export default function StaffOrderDetail() {
         </div>
       </section>
       </div>
-    </Layout>
+    </StaffShell>
   )
 }
 

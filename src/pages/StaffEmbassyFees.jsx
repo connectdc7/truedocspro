@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Layout from '../components/Layout'
+import StaffShell from '../components/StaffShell'
 import { supabase } from '../lib/supabaseClient'
 import { NON_HAGUE_COUNTRIES } from '../lib/countries'
 
@@ -52,7 +52,7 @@ export default function StaffEmbassyFees() {
   const filtered = NON_HAGUE_COUNTRIES.filter((c) => c.toLowerCase().includes(search.trim().toLowerCase()))
 
   return (
-    <Layout>
+    <StaffShell>
       <section className="border-b border-[var(--line)] px-6 py-10">
         <div className="mx-auto max-w-4xl">
           <Link to="/staff" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">
@@ -123,6 +123,6 @@ export default function StaffEmbassyFees() {
           </table>
         </div>
       </section>
-    </Layout>
+    </StaffShell>
   )
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Layout from '../components/Layout'
+import StaffShell from '../components/StaffShell'
 import CourierRates from '../components/CourierRates'
 import PlatformSettings from '../components/PlatformSettings'
 import { useAuth } from '../lib/AuthContext'
@@ -282,7 +282,7 @@ export default function StaffCourierRequests() {
     ))
 
   return (
-    <Layout>
+    <StaffShell>
       <section className="border-b border-[var(--line)] px-6 py-10">
         <div className="mx-auto max-w-4xl">
           <Link to="/staff" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">← Staff dashboard</Link>
@@ -327,6 +327,6 @@ export default function StaffCourierRequests() {
           </>
         )}
       </section>
-    </Layout>
+    </StaffShell>
   )
 }

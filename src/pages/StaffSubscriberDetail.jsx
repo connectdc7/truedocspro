@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import Layout from '../components/Layout'
+import StaffShell from '../components/StaffShell'
 import { supabase } from '../lib/supabaseClient'
 
 export default function StaffSubscriberDetail() {
@@ -46,27 +46,27 @@ export default function StaffSubscriberDetail() {
 
   if (loading) {
     return (
-      <Layout>
+      <StaffShell>
         <div className="mx-auto max-w-xl px-6 py-20 text-center font-mono text-sm text-[var(--slate)]">Loading…</div>
-      </Layout>
+      </StaffShell>
     )
   }
 
   if (error || !subscriber) {
     return (
-      <Layout>
+      <StaffShell>
         <div className="mx-auto max-w-xl px-6 py-20 text-center">
           <p className="font-display text-xl text-[var(--ink)]">Subscriber not found.</p>
           <Link to="/staff/blog" className="mt-4 inline-block text-sm text-[var(--wax)] hover:underline">
             ← Back to blog
           </Link>
         </div>
-      </Layout>
+      </StaffShell>
     )
   }
 
   return (
-    <Layout>
+    <StaffShell>
       <section className="mx-auto max-w-xl px-6 py-16">
         <Link to="/staff/blog" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">
           ← Blog
@@ -103,6 +103,6 @@ export default function StaffSubscriberDetail() {
           </button>
         </div>
       </section>
-    </Layout>
+    </StaffShell>
   )
 }

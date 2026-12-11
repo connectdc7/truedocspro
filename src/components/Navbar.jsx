@@ -10,8 +10,27 @@ const navLink = ({ isActive }) =>
   }`
 
 export default function Navbar() {
-  const { user } = useAuth()
+  const { user, isStaff, isAdmin, isCourier, isNotary } = useAuth()
   const [open, setOpen] = useState(false)
+  // Couriers and online notaries who are not staff get a workspace menu instead of the public one
+  const workspace = Boolean(user) && (isCourier || isNotary) && !isStaff && !isAdmin
+  const links = workspace
+    ? [
+        ...(isNotary ? [{ to: '/notary', label: 'Notary dashboard' }] : []),
+        ...(isCourier ? [{ to: '/courier', label: 'My jobs' }] : []),
+        { to: '/account', label: 'Account' },
+        { to: '/app', label: 'Get the app' },
+        { to: '/', label: 'Public site', end: true },
+      ]
+    : [
+        { to: '/services', label: 'Services' },
+        { to: '/online-notary', label: 'Online notary' },
+        { to: '/courier-service', label: 'Courier' },
+        { to: '/countries', label: 'Countries' },
+        { to: '/pricing', label: 'Pricing' },
+        { to: '/contact', label: 'Contact' },
+        ...(isStaff || isAdmin ? [{ to: '/staff', label: 'Staff' }] : []),
+      ]
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--parchment)]/90 backdrop-blur">
@@ -24,13 +43,7 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-4 whitespace-nowrap lg:flex xl:gap-5 min-[1400px]:gap-7">
-          <NavLink to="/services" className={navLink}>Services</NavLink>
-          <NavLink to="/countries" className={navLink}>Countries</NavLink>
-          <NavLink to="/courier-service" className={navLink}>Courier</NavLink>
-          <NavLink to="/online-notary" className={(a) => `${navLink(a)} max-xl:hidden`}>Online notary</NavLink>
-          <NavLink to="/how-it-works" className={navLink}>How it works</NavLink>
-          <NavLink to="/blog" className={navLink}>Blog</NavLink>
-          <NavLink to="/contact" className={navLink}>Contact</NavLink>
+          {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={navLink}>{l.label}</NavLink>)}
           {user ? (
             <SealMenu />
           ) : (
@@ -63,13 +76,7 @@ export default function Navbar() {
 
       {open && (
         <nav className="flex flex-col gap-1 border-t border-[var(--line)] px-6 py-4 lg:hidden">
-          <NavLink to="/services" className="py-2" onClick={() => setOpen(false)}>Services</NavLink>
-          <NavLink to="/countries" className="py-2" onClick={() => setOpen(false)}>Countries</NavLink>
-          <NavLink to="/courier-service" className="py-2" onClick={() => setOpen(false)}>Courier</NavLink>
-          <NavLink to="/online-notary" className="py-2" onClick={() => setOpen(false)}>Online notary</NavLink>
-          <NavLink to="/how-it-works" className="py-2" onClick={() => setOpen(false)}>How it works</NavLink>
-          <NavLink to="/blog" className="py-2" onClick={() => setOpen(false)}>Blog</NavLink>
-          <NavLink to="/contact" className="py-2" onClick={() => setOpen(false)}>Contact</NavLink>
+          {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className="py-2" onClick={() => setOpen(false)}>{l.label}</NavLink>)}
           {!user && (
             <>
               <NavLink to="/login" className="py-2" onClick={() => setOpen(false)}>Log in</NavLink>

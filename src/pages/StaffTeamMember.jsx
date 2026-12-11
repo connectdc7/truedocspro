@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import Layout from '../components/Layout'
+import StaffShell from '../components/StaffShell'
 import { supabase } from '../lib/supabaseClient'
 import { fmtPickup } from '../lib/courier'
 import { usdExact, fmtWhen, STATUS_TEXT } from '../lib/ron'
@@ -60,7 +60,7 @@ export default function StaffTeamMember() {
   const completed = bookings.filter((b) => b.status === 'completed')
 
   return (
-    <Layout>
+    <StaffShell>
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <Link to="/staff/team" className="font-mono text-xs uppercase tracking-widest text-[var(--wax)] hover:underline">← Team</Link>
         {loading && <p className="mt-6 font-mono text-sm text-[var(--slate)]">Loading…</p>}
@@ -140,6 +140,6 @@ export default function StaffTeamMember() {
           </>
         )}
       </div>
-    </Layout>
+    </StaffShell>
   )
 }

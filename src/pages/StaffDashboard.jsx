@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Layout from '../components/Layout'
+import StaffShell from '../components/StaffShell'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 
@@ -74,11 +74,11 @@ export default function StaffDashboard() {
   }, [orders])
 
   return (
-    <Layout>
+    <StaffShell>
       <section className="border-b border-[var(--line)] px-6 pt-6 pb-10 sm:pt-10">
         <div className="mx-auto max-w-6xl">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Staff</p>
-          <h1 className="font-display mt-1 text-3xl font-semibold text-[var(--ink)]">All documents</h1>
+          <h1 className="font-display mt-1 text-3xl font-semibold text-[var(--ink)]">Orders</h1>
         </div>
       </section>
 
@@ -200,7 +200,7 @@ export default function StaffDashboard() {
           </table>
         </div>
       </section>
-    </Layout>
+    </StaffShell>
   )
 }
 

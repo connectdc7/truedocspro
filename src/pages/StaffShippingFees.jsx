@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Layout from '../components/Layout'
+import StaffShell from '../components/StaffShell'
 import { supabase } from '../lib/supabaseClient'
 
 export default function StaffShippingFees() {
@@ -43,7 +43,7 @@ export default function StaffShippingFees() {
   }
 
   return (
-    <Layout>
+    <StaffShell>
       <section className="border-b border-[var(--line)] px-6 py-10">
         <div className="mx-auto max-w-2xl">
           <Link to="/staff" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">
@@ -87,6 +87,6 @@ export default function StaffShippingFees() {
           ))}
         </div>
       </section>
-    </Layout>
+    </StaffShell>
   )
 }

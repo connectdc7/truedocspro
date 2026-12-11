@@ -40,6 +40,12 @@ export default function PlatformSettings() {
     setStats(st)
   }, [])
   useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (window.location.hash === '#settings') {
+      setOpen(true)
+      setTimeout(() => document.getElementById('settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400)
+    }
+  }, [])
 
   async function save(patch) {
     setBusy(true); setError(''); setMsg('')
@@ -76,7 +82,7 @@ export default function PlatformSettings() {
   }
 
   return (
-    <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-5">
+    <div id="settings" className="scroll-mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-5">
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between text-left">
         <span className="font-mono text-[11px] uppercase tracking-widest text-[var(--wax)]">Payments &amp; fees (admin)</span>
         <span className="text-xs text-[var(--slate)]">{open ? 'Hide' : `Platform fee ${usd(ps.job_fee_cents)} per job · show`}</span>

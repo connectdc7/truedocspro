@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import Layout from '../components/Layout'
+import StaffShell from '../components/StaffShell'
 import { supabase } from '../lib/supabaseClient'
 
 function slugify(text) {
@@ -100,14 +100,14 @@ export default function StaffBlogEditor() {
 
   if (loading) {
     return (
-      <Layout>
+      <StaffShell>
         <div className="mx-auto max-w-2xl px-6 py-20 text-center font-mono text-sm text-[var(--slate)]">Loading…</div>
-      </Layout>
+      </StaffShell>
     )
   }
 
   return (
-    <Layout>
+    <StaffShell>
       <section className="mx-auto max-w-2xl px-6 py-16">
         <Link to="/staff/blog" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">
           ← Blog posts
@@ -167,7 +167,7 @@ export default function StaffBlogEditor() {
           </div>
         </div>
       </section>
-    </Layout>
+    </StaffShell>
   )
 }
 
