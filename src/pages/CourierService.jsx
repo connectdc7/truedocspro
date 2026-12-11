@@ -7,6 +7,7 @@ import useJsonLd from '../lib/jsonLd'
 import { COURIER_AREAS } from '../lib/courierAreas'
 import { supabase } from '../lib/supabaseClient'
 import AddressInput from '../components/AddressInput'
+import TipPicker from '../components/TipPicker'
 import { usd, easternNow, addDays, windowsFor, fmtDay, MAX_DAYS_AHEAD } from '../lib/courier'
 const CourierMap = lazy(() => import('../components/CourierMap'))
 const MAX_STOPS = 5
@@ -142,6 +143,7 @@ export default function CourierService() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [captchaToken, setCaptchaToken] = useState('')
+  const [tip, setTip] = useState(0) // cents
   const lastToken = (() => { try { return localStorage.getItem('tdp_last_courier_token') } catch { return null } })()
   const cancelled = new URLSearchParams(window.location.search).get('cancelled')
 
@@ -198,7 +200,7 @@ export default function CourierService() {
     setBusy(true)
     setError('')
     const { data, error } = await supabase.functions.invoke('courier-request-create', {
-      body: { ...form, stops: stopAddresses(), captchaToken },
+      body: { ...form, stops: stopAddresses(), captchaToken, tip_cents: tip },
     })
     let msg = data?.error
     if (!msg && error) {
@@ -336,10 +338,16 @@ export default function CourierService() {
               <p className="mt-4 text-xs text-[var(--slate)]">
                 Pickup: {quote.pickup_label}<br />{quote.stops.map((st, i) => <span key={i}>Stop {i + 1}: {st.label}<br /></span>)}Drop-off: {quote.dropoff_label}<br />When: {fmtDay(form.pickup_date)}, {windowsFor(form.pickup_date).find((w) => w.value === form.pickup_window)?.label}
               </p>
+              <div className="mt-5 border-t border-[var(--line)] pt-4">
+                <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Tip your courier (optional)</p>
+                <p className="mb-2 mt-1 text-xs text-[var(--slate)]">100% goes to your courier. You can also tip after delivery.</p>
+                <TipPicker value={tip} onChange={setTip} />
+                {tip > 0 && <p className="mt-2 text-sm text-[var(--ink)]">Tip: {usd(tip)} · Total: <strong>{usd(quote.quote_cents + tip)}</strong></p>}
+              </div>
               <Turnstile onVerify={setCaptchaToken} />
               <div className="mt-4 flex flex-wrap gap-3">
                 <button type="button" onClick={book} disabled={busy} className="rounded-full bg-[var(--wax)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] disabled:opacity-50">
-                  {busy ? 'Redirecting to payment…' : `Pay ${usd(quote.quote_cents)} & book`}
+                  {busy ? 'Redirecting to payment…' : `Pay ${usd(quote.quote_cents + tip)} & book`}
                 </button>
                 <button type="button" onClick={() => setQuote(null)} className="rounded-full border border-[var(--ink)]/25 px-5 py-3 text-sm text-[var(--ink)] hover:border-[var(--wax)]">
                   Change details

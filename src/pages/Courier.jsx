@@ -119,6 +119,7 @@ function JobCard({ job, userId, onChanged }) {
           {job.earn_cents != null && (
             <p className="mt-1 text-sm text-[var(--ink)]">
               You earn <strong>${(job.earn_cents / 100).toFixed(2)}</strong>
+              {job.tip_cents > 0 && <> + <strong>${(job.tip_cents / 100).toFixed(2)}</strong> tip</>}
               {job.payout_status === 'direct' && ' · paid to your Stripe account by the customer'}
             </p>
           )}

@@ -1987,3 +1987,7 @@ alter table public.orders add column if not exists mail_in_notified boolean not 
 
 -- Notarized true copy of a digitally signed document ($15/doc, priced server-side)
 alter table public.orders add column if not exists notary_copy boolean not null default false;
+
+-- Courier tips (tip at booking = extra checkout line, tip after delivery = courier-tip function; 100% to courier)
+alter table public.courier_requests add column if not exists tip_cents integer not null default 0, add column if not exists late_tip_cents integer not null default 0, add column if not exists late_tip_session_id text;
+-- courier_my_jobs() was re-created with an extra tip_cents column (see deployed definition)

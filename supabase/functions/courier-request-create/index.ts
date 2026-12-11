@@ -197,6 +197,7 @@ Deno.serve(async (req) => {
     const stopAddrs: string[] = (Array.isArray(b.stops) ? b.stops : []).map((x: unknown) => clip(x, 300)).filter(Boolean)
     if (stopAddrs.length > MAX_STOPS) return json({ error: `You can add up to ${MAX_STOPS} extra stops.` }, 400)
     const rush = Boolean(b.rush)
+    const tip_cents = Math.max(0, Math.min(10000, Math.round(Number(b.tip_cents) || 0))) // optional tip, up to $100
     const pickup_date = clip(b.pickup_date, 10)
     const pickup_window = clip(b.pickup_window, 11)
     const scheduleError = checkSchedule(pickup_date, pickup_window)
@@ -259,7 +260,7 @@ Deno.serve(async (req) => {
         dropoff_contact_name: clip(b.dropoff_contact_name, 120) || null,
         dropoff_contact_phone: clip(b.dropoff_contact_phone, 40) || null,
         notes: clip(b.notes, 1000) || null,
-        rush, pickup_date, pickup_window, distance_miles: miles, quote_cents: quote, stops, route_minutes,
+        rush, tip_cents, pickup_date, pickup_window, distance_miles: miles, quote_cents: quote, stops, route_minutes,
         courier_id: provider?.id ?? null,
         stripe_account_id: provider?.stripe_account_id ?? null,
         application_fee_cents: provider ? fee : null,
@@ -281,7 +282,10 @@ Deno.serve(async (req) => {
           product_data: { name: `Courier — ${miles} mi${stops.length ? `, ${stops.length} extra stop${stops.length > 1 ? 's' : ''}` : ''}${rush ? ' (rush)' : ''}`, description: item_description.slice(0, 200) },
         },
         quantity: 1,
-      }],
+      }, ...(tip_cents > 0 ? [{
+        price_data: { currency: 'usd', unit_amount: tip_cents, product_data: { name: 'Tip for your courier (100% goes to them)' } },
+        quantity: 1,
+      }] : [])],
       metadata: { courier_request_id: row.id },
       ...(provider && fee > 0 ? { payment_intent_data: { application_fee_amount: fee } } : {}),
       success_url: `${siteUrl}/track/${row.tracking_token}?paid=1`,
@@ -290,7 +294,7 @@ Deno.serve(async (req) => {
 
     await admin.from('courier_requests').update({ stripe_checkout_session_id: session.id }).eq('id', row.id)
 
-    return json({ url: session.url, tracking_token: row.tracking_token, quote_cents: quote })
+    return json({ url: session.url, tracking_token: row.tracking_token, quote_cents: quote, tip_cents })
   } catch (err) {
     return json({ error: String(err instanceof Error ? err.message : err) }, 500)
   }

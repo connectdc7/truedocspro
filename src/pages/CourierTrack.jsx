@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import useDocumentHead from '../lib/useDocumentHead'
 import { supabase } from '../lib/supabaseClient'
+import TipPicker from '../components/TipPicker'
 import { usd, fmt, fmtPickup } from '../lib/courier'
 
 const STEPS = [
@@ -21,6 +22,9 @@ export default function CourierTrack() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const justPaid = new URLSearchParams(window.location.search).get('paid')
+  const [tipAmt, setTipAmt] = useState(500)
+  const [tipBusy, setTipBusy] = useState(false)
+  const [tipError, setTipError] = useState('')
 
   const load = useCallback(async (body = {}) => {
     const { data: d, error: e } = await supabase.functions.invoke('courier-track', { body: { token, ...body } })
@@ -33,6 +37,24 @@ export default function CourierTrack() {
     setError('')
     setData(d)
   }, [token])
+
+  useEffect(() => {
+    // Back from Stripe after a tip: verify it with Stripe, then refresh
+    const qs = new URLSearchParams(window.location.search)
+    if (qs.get('tip') && qs.get('cs')) {
+      supabase.functions.invoke('courier-tip', { body: { action: 'confirm', token, session_id: qs.get('cs') } })
+        .finally(() => { window.history.replaceState({}, '', window.location.pathname); load() })
+    }
+  }, [token, load])
+
+  async function sendTip() {
+    setTipBusy(true); setTipError('')
+    const { data: d, error: e } = await supabase.functions.invoke('courier-tip', { body: { action: 'create', token, amount_cents: tipAmt } })
+    let msg = d?.error
+    if (!msg && e) { try { msg = (await e.context?.json())?.error } catch { /* ignore */ } msg = msg || e.message }
+    if (msg || !d?.url) { setTipBusy(false); return setTipError(msg || 'Something went wrong. Please try again.') }
+    window.location.href = d.url
+  }
 
   useEffect(() => {
     load()
@@ -117,8 +139,23 @@ export default function CourierTrack() {
           ))}
           <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">{(r.stops || []).length > 0 ? 'Final drop-off' : 'Drop-off'}</p><p>{r.dropoff_address}</p></div>
           <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Distance</p><p>{r.distance_miles} mi{r.rush ? ' · Rush' : ''}</p></div>
-          <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Price</p><p>{usd(r.quote_cents)}{r.status === 'pending_payment' ? ' (unpaid)' : r.status === 'cancelled' ? (r.refunded ? ' (refunded)' : '') : ' (paid)'}</p></div>
+          <div><p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Price</p><p>{usd(r.quote_cents)}{(r.tip_cents + r.late_tip_cents) > 0 ? ` + ${usd(r.tip_cents + r.late_tip_cents)} tip` : ''}{r.status === 'pending_payment' ? ' (unpaid)' : r.status === 'cancelled' ? (r.refunded ? ' (refunded)' : '') : ' (paid)'}</p></div>
         </div>
+
+        {r.status === 'completed' && r.can_tip && (
+          <div className="rounded-2xl border border-[var(--wax)]/40 bg-white/60 p-6">
+            <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Delivered. Say thanks?</p>
+            <p className="mb-3 mt-1 text-sm text-[var(--slate)]">Leave your courier a tip. 100% goes to them.</p>
+            <TipPicker value={tipAmt} onChange={setTipAmt} min={300} />
+            {tipError && <p className="mt-2 text-sm text-[var(--wax)]">{tipError}</p>}
+            <button type="button" onClick={sendTip} disabled={tipBusy || tipAmt < 100} className="mt-4 rounded-full bg-[var(--wax)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] disabled:opacity-50">
+              {tipBusy ? 'Redirecting to payment…' : `Tip ${usd(tipAmt)}`}
+            </button>
+          </div>
+        )}
+        {r.status === 'completed' && !r.can_tip && r.late_tip_cents > 0 && (
+          <p className="rounded-2xl border border-[var(--line)] bg-white/40 p-4 text-sm text-[var(--ink)]">Thank you! Your {usd(r.late_tip_cents)} tip went to your courier.</p>
+        )}
 
         <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Timeline</p>

@@ -103,7 +103,10 @@ Deno.serve(async (req) => {
           product_data: { name: `Courier — ${r.distance_miles} mi${stops.length ? `, ${stops.length} extra stop${stops.length > 1 ? 's' : ''}` : ''}${r.rush ? ' (rush)' : ''}`, description: String(r.item_description ?? '').slice(0, 200) },
         },
         quantity: 1,
-      }],
+      }, ...((r.tip_cents ?? 0) > 0 ? [{
+        price_data: { currency: 'usd', unit_amount: r.tip_cents, product_data: { name: 'Tip for your courier (100% goes to them)' } },
+        quantity: 1,
+      }] : [])],
       metadata: { courier_request_id: r.id },
       ...(fee > 0 ? { payment_intent_data: { application_fee_amount: fee } } : {}),
       success_url: `${siteUrl}/track/${r.tracking_token}?paid=1`,
