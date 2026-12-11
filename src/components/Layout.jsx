@@ -1,6 +1,5 @@
 import Navbar from './Navbar'
 import Footer from './Footer'
-import BouncingSeal from './BouncingSeal'
 
 export default function Layout({ children }) {
   return (
@@ -9,7 +8,6 @@ export default function Layout({ children }) {
       <Navbar />
       <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
       <Footer />
-      <BouncingSeal />
     </div>
   )
 }

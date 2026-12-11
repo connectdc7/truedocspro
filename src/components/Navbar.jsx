@@ -1,7 +1,7 @@
 import { Link, NavLink } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
-import SealMenu from './SealMenu'
+import AccountMenu from './AccountMenu'
 import SealGraphic from './SealGraphic'
 
 const navLink = ({ isActive }) =>
@@ -45,7 +45,14 @@ export default function Navbar() {
         <nav className="hidden items-center gap-4 whitespace-nowrap lg:flex xl:gap-5 min-[1400px]:gap-7">
           {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={navLink}>{l.label}</NavLink>)}
           {user ? (
-            <SealMenu />
+            <>
+              {!workspace && (
+                <Link to="/portal/new" className="rounded-full bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors">
+                  Submit a document
+                </Link>
+              )}
+              <AccountMenu />
+            </>
           ) : (
             <>
               <NavLink to="/login" className={navLink}>Log in</NavLink>
@@ -60,7 +67,7 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-3 lg:hidden">
-          {user && <SealMenu />}
+          {user && <AccountMenu />}
           <button type="button"
             className="text-[var(--ink)]"
             onClick={() => setOpen(!open)}
@@ -77,6 +84,9 @@ export default function Navbar() {
       {open && (
         <nav className="flex flex-col gap-1 border-t border-[var(--line)] px-6 py-4 lg:hidden">
           {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className="py-2" onClick={() => setOpen(false)}>{l.label}</NavLink>)}
+          {user && !workspace && (
+            <NavLink to="/portal/new" className="py-2 text-[var(--wax)]" onClick={() => setOpen(false)}>Submit a document</NavLink>
+          )}
           {!user && (
             <>
               <NavLink to="/login" className="py-2" onClick={() => setOpen(false)}>Log in</NavLink>

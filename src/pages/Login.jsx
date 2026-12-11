@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import SealGraphic from '../components/SealGraphic'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { supabase } from '../lib/supabaseClient'
@@ -191,6 +192,7 @@ export default function Login() {
   return (
     <Layout>
       <section className="mx-auto max-w-md px-6 py-20">
+        <div className="mb-3 flex justify-center"><SealGraphic size={64} large /></div>
         <h1 className="font-display text-3xl font-semibold text-[var(--ink)] text-center">Log in</h1>
         <p className="mt-2 text-center text-sm text-[var(--slate)]">Access your document portal.</p>
 
