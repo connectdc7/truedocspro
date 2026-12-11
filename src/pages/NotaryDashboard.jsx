@@ -5,6 +5,9 @@ import NotaryAvailability from '../components/notary/NotaryAvailability'
 import NotaryEarnings from '../components/notary/NotaryEarnings'
 import NotarySettings from '../components/notary/NotarySettings'
 import PayoutsCard from '../components/PayoutsCard'
+import Layout from '../components/Layout'
+import StaffShell from '../components/StaffShell'
+import { useAuth } from '../lib/AuthContext'
 
 const TABS = [
   ['requests', 'Requests', NotaryRequests],
@@ -16,7 +19,10 @@ const TABS = [
 export default function NotaryDashboard() {
   const [tab, setTab] = useState('requests')
   const Active = TABS.find((t) => t[0] === tab)[2]
+  const { isAdmin, isStaff } = useAuth()
+  const Shell = isAdmin || isStaff ? StaffShell : Layout
   return (
+    <Shell>
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Online notary</p>
       <h1 className="mt-1 font-display text-3xl font-semibold text-[var(--ink)]">Notary dashboard</h1>
@@ -38,5 +44,6 @@ export default function NotaryDashboard() {
       </div>
       <div className="mt-6"><Active /></div>
     </div>
+    </Shell>
   )
 }
