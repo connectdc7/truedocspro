@@ -39,7 +39,8 @@ export default function Footer() {
         <div>
           <h4 className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Client portal</h4>
           <ul className="mt-3 space-y-2 text-sm">
-            <li><Link to="/signup" className="hover:text-[var(--wax)]">Submit a document</Link></li>
+            <li><Link to="/portal/new" className="hover:text-[var(--wax)]">Submit a document</Link></li>
+            <li><Link to="/order-status" className="hover:text-[var(--wax)]">Where is my order?</Link></li>
             <li><Link to="/login" className="hover:text-[var(--wax)]">Track status</Link></li>
             <li><Link to="/login" className="hover:text-[var(--wax)]">My documents</Link></li>
             <li><Link to="/app" className="hover:text-[var(--wax)]">Get the app</Link></li>

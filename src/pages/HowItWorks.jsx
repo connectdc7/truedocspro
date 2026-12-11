@@ -66,7 +66,7 @@ export default function HowItWorks() {
 
         <div className="mt-14 text-center">
           <Link
-            to="/signup"
+            to="/portal/new"
             className="inline-block rounded-full bg-[var(--wax)] px-8 py-4 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] transition-colors"
           >
             Create your account

@@ -166,7 +166,7 @@ export default function GuideTool({ initialCountry = '', compact = false }) {
               Government and shipping fees are passed through at cost and shown before you pay. Mail-in shipping is added only when it applies.
             </p>
             <Link
-              to="/signup"
+              to="/portal/new"
               className="mt-5 inline-block rounded-full bg-[var(--wax)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)]"
             >
               Start this order

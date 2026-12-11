@@ -74,7 +74,7 @@ export default function Services() {
               <p className="mt-2 font-mono text-sm text-[var(--brass)]">{s.price}</p>
               <p className="mt-1 font-mono text-xs text-[var(--slate)]">{s.expedited}</p>
               <Link
-                to="/signup"
+                to="/portal/new"
                 className="mt-6 inline-block rounded-full border border-[var(--ink)]/25 px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
               >
                 Submit for {s.name.toLowerCase()}

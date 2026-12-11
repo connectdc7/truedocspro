@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home'
 import ProtectedRoute from './components/ProtectedRoute'
+import PublicOrderRoute from './components/PublicOrderRoute'
 import StaffRoute from './components/StaffRoute'
 import AdminRoute from './components/AdminRoute'
 import CourierRoute from './components/CourierRoute'
@@ -31,6 +32,7 @@ const NewOrder = lazy(() => import('./pages/NewOrder'))
 const OrderDetail = lazy(() => import('./pages/OrderDetail'))
 const Receipt = lazy(() => import('./pages/Receipt'))
 const StaffDashboard = lazy(() => import('./pages/StaffDashboard'))
+const OrderStatus = lazy(() => import('./pages/OrderStatus'))
 const StaffHome = lazy(() => import('./pages/StaffHome'))
 const StaffOrderDetail = lazy(() => import('./pages/StaffOrderDetail'))
 const BlogList = lazy(() => import('./pages/BlogList'))
@@ -200,6 +202,8 @@ export default function App() {
             </CourierRoute>
           }
         />
+        <Route path="/order-status" element={<OrderStatus />} />
+        <Route path="/order-status/:token" element={<OrderStatus />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -223,9 +227,9 @@ export default function App() {
         <Route
           path="/portal/new"
           element={
-            <ProtectedRoute customerOnly>
+            <PublicOrderRoute>
               <NewOrder />
-            </ProtectedRoute>
+            </PublicOrderRoute>
           }
         />
         <Route

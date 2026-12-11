@@ -249,13 +249,13 @@ export default function CourierService() {
           <form onSubmit={getQuote} className="space-y-4 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Request a courier</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label className={lab}>Your name</label><input required value={form.contact_name} onChange={set('contact_name')} className={input} /></div>
-              <div><label className={lab}>Email</label><input type="email" required value={form.contact_email} onChange={set('contact_email')} className={input} /></div>
-              <div><label className={lab}>Phone</label><input type="tel" value={form.contact_phone} onChange={set('contact_phone')} className={input} /></div>
+              <div><label className={lab}>Your name</label><input aria-label="Your name" required value={form.contact_name} onChange={set('contact_name')} className={input} /></div>
+              <div><label className={lab}>Email</label><input aria-label="Email" type="email" required value={form.contact_email} onChange={set('contact_email')} className={input} /></div>
+              <div><label className={lab}>Phone</label><input aria-label="Phone" type="tel" value={form.contact_phone} onChange={set('contact_phone')} className={input} /></div>
             </div>
             <div>
               <label className={lab}>What are we carrying?</label>
-              <input required value={form.item_description} onChange={set('item_description')} placeholder="e.g. Sealed envelope with 3 signed contracts" className={input} />
+              <input aria-label="What are we carrying" required value={form.item_description} onChange={set('item_description')} placeholder="e.g. Sealed envelope with 3 signed contracts" className={input} />
             </div>
             <div>
               <label className={lab}>Pickup address</label>
@@ -287,12 +287,12 @@ export default function CourierService() {
             </div>
             <DeliveryOptions form={form} setForm={setForm} onChange={() => setQuote(null)} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label className={lab}>Recipient name (optional)</label><input value={form.dropoff_contact_name} onChange={set('dropoff_contact_name')} className={input} /></div>
-              <div><label className={lab}>Recipient phone (optional)</label><input type="tel" value={form.dropoff_contact_phone} onChange={set('dropoff_contact_phone')} className={input} /></div>
+              <div><label className={lab}>Recipient name (optional)</label><input aria-label="Recipient name" value={form.dropoff_contact_name} onChange={set('dropoff_contact_name')} className={input} /></div>
+              <div><label className={lab}>Recipient phone (optional)</label><input aria-label="Recipient phone" type="tel" value={form.dropoff_contact_phone} onChange={set('dropoff_contact_phone')} className={input} /></div>
             </div>
             <div>
               <label className={lab}>Notes for the courier (optional)</label>
-              <textarea rows={2} value={form.notes} onChange={set('notes')} placeholder="Suite number, front desk instructions, best time…" className={input} />
+              <textarea aria-label="Notes for the courier" rows={2} value={form.notes} onChange={set('notes')} placeholder="Suite number, front desk instructions, best time…" className={input} />
             </div>
             <div className="space-y-1 text-sm text-[var(--ink)]">
               <label className="flex items-center gap-2">

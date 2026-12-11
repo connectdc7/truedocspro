@@ -8,7 +8,9 @@ import { supabase, DOCUMENTS_BUCKET } from '../lib/supabaseClient'
 import { HAGUE_COUNTRIES, US_STATES } from '../lib/countries'
 import LegalizationPath from '../components/LegalizationPath'
 import { NOTARY_COPY } from '../lib/pricing'
-import { checkUpload } from '../lib/uploadCheck'
+import { checkUpload, imageQualityWarning } from '../lib/uploadCheck'
+import Turnstile from '../components/Turnstile'
+import { Link, useLocation } from 'react-router-dom'
 
 const SERVICES = [
   { value: 'apostille', label: 'Apostille', price: 85, expedite: 40, standardTurnaround: '3–7 business days', expeditedTurnaround: '1–2 business days' },
@@ -18,6 +20,7 @@ const SERVICES = [
 
 export default function NewOrder() {
   const { user } = useAuth()
+  const location = useLocation()
   const [params] = useSearchParams()
   const ronToken = params.get('ron')
   // Set when the client arrives from an online-notary handoff: the notarized document is already with us
@@ -36,6 +39,49 @@ export default function NewOrder() {
   const [notes, setNotes] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [accEmail, setAccEmail] = useState('')
+  const [accPassword, setAccPassword] = useState('')
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [needsConfirm, setNeedsConfirm] = useState(false)
+  const [photoWarn, setPhotoWarn] = useState({})
+  const [restored, setRestored] = useState(false)
+
+  // Restore a draft saved before the client had to confirm their email or log in (files can't be saved)
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('tdp_order_draft')
+      if (raw) {
+        const d = JSON.parse(raw)
+        setContactName(d.contactName || ''); setCompanyName(d.companyName || ''); setContactPhone(d.contactPhone || '')
+        setDestinationCountry(d.destinationCountry || ''); setNeededByDate(d.neededByDate || ''); setService(d.service || 'apostille')
+        setExpedited(Boolean(d.expedited)); setNotaryCopy(Boolean(d.notaryCopy)); setNotes(d.notes || ''); setOriginState(d.originState || '')
+        if (Array.isArray(d.documents) && d.documents.length) {
+          setQuantity(d.documents.length)
+          setDocuments(d.documents.map((x) => ({ name: x.name || '', file: null, mailIn: Boolean(x.mailIn), documentType: x.documentType || 'personal' })))
+        }
+        setAccEmail(d.accEmail || '')
+        setRestored(true)
+      }
+    } catch { /* ignore a bad draft */ }
+  }, [])
+
+  const saveDraft = () => {
+    try {
+      sessionStorage.setItem('tdp_order_draft', JSON.stringify({
+        contactName, companyName, contactPhone, destinationCountry, neededByDate, service, expedited, notaryCopy, notes, originState, accEmail,
+        documents: documents.map((d) => ({ name: d.name, mailIn: d.mailIn, documentType: d.documentType })),
+      }))
+    } catch { /* storage unavailable */ }
+  }
+
+  const pickFile = async (i, file) => {
+    updateDoc(i, { file })
+    setPhotoWarn((w) => ({ ...w, [i]: null }))
+    if (file) {
+      const warn = await imageQualityWarning(file)
+      setPhotoWarn((w) => ({ ...w, [i]: warn }))
+    }
+  }
 
   const isHagueCountry = HAGUE_COUNTRIES.includes(destinationCountry)
 
@@ -149,6 +195,23 @@ export default function NewOrder() {
     setError('')
 
     try {
+      let uid = user?.id
+      if (!uid) {
+        const { data: su, error: suErr } = await supabase.auth.signUp({
+          email: accEmail,
+          password: accPassword,
+          options: { data: { full_name: contactName }, captchaToken: captchaToken || undefined },
+        })
+        if (suErr) throw suErr
+        supabase.functions.invoke('notify-signup-welcome', { body: { email: accEmail, full_name: contactName } })
+        if (!su.session) {
+          // Email confirmation is required (or the address already has an account): keep the details and ask them to continue after confirming
+          saveDraft()
+          setNeedsConfirm(true)
+          return
+        }
+        uid = su.session.user.id
+      }
       const orderIds = []
       for (const doc of documents) {
         let path = null
@@ -156,7 +219,7 @@ export default function NewOrder() {
           const bad = await checkUpload(doc.file)
           if (bad) throw new Error(`${doc.name || 'Document'}: ${bad}`)
           const ext = doc.file.name.split('.').pop().toLowerCase()
-          path = `${user.id}/${crypto.randomUUID()}.${ext}`
+          path = `${uid}/${crypto.randomUUID()}.${ext}`
 
           const { error: uploadError } = await supabase.storage
             .from(DOCUMENTS_BUCKET)
@@ -169,7 +232,7 @@ export default function NewOrder() {
         const { data: newOrder, error: insertError } = await supabase
           .from('orders')
           .insert({
-            user_id: user.id,
+            user_id: uid,
             service,
             is_expedited: expedited,
             notary_copy: notaryCopy && !ronInfo && !doc.mailIn,
@@ -208,6 +271,7 @@ export default function NewOrder() {
       if (sessionError) throw sessionError
       if (!sessionData?.url) throw new Error('Could not start checkout — please try again.')
 
+      try { sessionStorage.removeItem('tdp_order_draft') } catch { /* ignore */ }
       window.location.href = sessionData.url
       return
     } catch (err) {
@@ -217,10 +281,30 @@ export default function NewOrder() {
     }
   }
 
+  if (needsConfirm) {
+    return (
+      <Layout>
+        <section className="mx-auto max-w-md px-6 py-24 text-center">
+          <h1 className="font-display text-2xl font-semibold text-[var(--ink)]">Check your email</h1>
+          <p className="mt-3 text-sm text-[var(--slate)]">
+            We sent a confirmation link to {accEmail}. Confirm it, then log in and your order details will be waiting. You’ll only need to attach your file again.
+          </p>
+          <p className="mt-3 text-sm text-[var(--slate)]">Already have an account with this email? Log in instead.</p>
+          <Link to="/login" state={{ from: { pathname: '/portal/new' } }} className="mt-6 inline-block rounded-full bg-[var(--navy)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)]">Go to log in</Link>
+        </section>
+      </Layout>
+    )
+  }
+
   return (
     <Layout>
       <section className="mx-auto max-w-xl px-6 py-16">
         <h1 className="font-display text-3xl font-semibold text-[var(--ink)]">Submit a document</h1>
+        <div className="sticky top-[84px] z-30 -mx-2 mt-3 flex items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--parchment)]/95 px-4 py-2.5 shadow-sm backdrop-blur">
+          <span className="text-xs text-[var(--slate)]">{selected.label}{expedited ? ' · expedited' : ''}{quantity > 1 ? ` · ${quantity} documents` : ''}</span>
+          <span className="font-display text-base font-semibold text-[var(--ink)]">${total.toFixed(2)} <span className="font-sans text-[11px] font-normal text-[var(--slate)]">so far</span></span>
+        </div>
+        {restored && <p className="mt-3 rounded-lg bg-[var(--brass)]/10 p-3 text-xs text-[var(--ink)]">Welcome back. We saved your details. Please attach your file(s) again.</p>}
         <p className="mt-2 text-sm text-[var(--slate)]">
           Files are uploaded to your private, secure storage — only you and our team can access them.
         </p>
@@ -370,7 +454,7 @@ export default function NewOrder() {
                   }`}
                 >
                   {s.label}
-                  <span className="block font-mono text-xs opacity-70">${s.price}</span>
+                  <span className="block font-mono text-xs">${s.price}</span>
                 </button>
               ))}
             </div>
@@ -454,11 +538,18 @@ export default function NewOrder() {
                       </label>
                       <input
                         type="file"
+                        aria-label={`Upload file for document ${i + 1}`}
                         accept=".pdf,.jpg,.jpeg,.png"
-                        required={!doc.mailIn}
-                        onChange={(e) => updateDoc(i, { file: e.target.files?.[0] ?? null })}
+                        required={!doc.mailIn && !doc.file}
+                        onChange={(e) => pickFile(i, e.target.files?.[0] ?? null)}
                         className="mt-2 w-full rounded-lg border border-[var(--line)] bg-white/60 px-3 py-2.5 text-xs outline-none file:mr-3 file:rounded-full file:border-0 file:bg-[var(--navy)] file:px-3 file:py-1.5 file:text-[var(--parchment)] file:text-xs"
                       />
+                      <label className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--navy)] px-4 py-2 text-xs font-medium text-[var(--navy)] hover:bg-[var(--navy)] hover:text-[var(--parchment)] sm:hidden">
+                        Take a photo
+                        <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => pickFile(i, e.target.files?.[0] ?? null)} />
+                      </label>
+                      {doc.file && !photoWarn[i] && <p className="mt-1.5 text-xs text-[var(--slate)]">Attached: {doc.file.name}</p>}
+                      {photoWarn[i] && <p className="mt-1.5 rounded-lg bg-[var(--wax)]/10 px-3 py-2 text-xs text-[var(--wax)]">{photoWarn[i]} You can still continue if it’s fine.</p>}
                     </div>
                   )}
                 </div>
@@ -538,6 +629,18 @@ export default function NewOrder() {
                 </span>
               </span>
             </label>
+          )}
+
+          {!user && (
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--parchment-dim)] p-5">
+              <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Create your account to track this order</p>
+              <p className="mt-1 text-xs text-[var(--slate)]">Almost done. Add an email and password so you can follow your order. Already have an account? <Link to="/login" state={{ from: location }} onClick={saveDraft} className="text-[var(--wax)] underline">Log in</Link></p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <input type="email" required aria-label="Email" placeholder="Email" value={accEmail} onChange={(e) => setAccEmail(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-white/70 px-4 py-3 text-sm outline-none focus:border-[var(--wax)]" />
+                <input type="password" required minLength={10} aria-label="Password" placeholder="Password (10+ characters)" value={accPassword} onChange={(e) => setAccPassword(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-white/70 px-4 py-3 text-sm outline-none focus:border-[var(--wax)]" />
+              </div>
+              <div className="mt-3"><Turnstile onVerify={setCaptchaToken} /></div>
+            </div>
           )}
 
           {error && <p className="text-sm text-[var(--wax)]">{error}</p>}

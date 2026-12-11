@@ -16,6 +16,11 @@ export default function StaffDashboard() {
   const [error, setError] = useState('')
   const [tab, setTab] = useState('all')
   const [search, setSearch] = useState('')
+  const [fService, setFService] = useState('')
+  const [fPay, setFPay] = useState('')
+  const [fAssignee, setFAssignee] = useState('')
+  const [fCountry, setFCountry] = useState('')
+  const [sort, setSort] = useState('newest')
 
   useEffect(() => {
     load()
@@ -53,19 +58,32 @@ export default function StaffDashboard() {
     }
   }
 
+  const countries = useMemo(() => [...new Set(orders.map((o) => o.destination_country).filter(Boolean))].sort(), [orders])
+
   const filtered = useMemo(() => {
     let list = orders
     if (tab !== 'all') list = list.filter((o) => o.status === tab)
+    if (fService) list = list.filter((o) => o.service === fService)
+    if (fPay) list = list.filter((o) => (fPay === 'paid' ? o.payment_status === 'paid' : o.payment_status !== 'paid'))
+    if (fAssignee) list = list.filter((o) => (fAssignee === 'none' ? !o.assigned_to : o.assigned_to === fAssignee))
+    if (fCountry) list = list.filter((o) => o.destination_country === fCountry)
     if (search.trim()) {
-      const q = search.toLowerCase()
+      const q = search.trim().toLowerCase().replace(/^#/, '')
       list = list.filter(
         (o) =>
           o.document_name?.toLowerCase().includes(q) ||
-          o.profiles?.email?.toLowerCase().includes(q)
+          o.profiles?.email?.toLowerCase().includes(q) ||
+          o.contact_name?.toLowerCase().includes(q) ||
+          o.company_name?.toLowerCase().includes(q) ||
+          o.destination_country?.toLowerCase().includes(q) ||
+          String(o.id).toLowerCase().startsWith(q)
       )
     }
-    return list
-  }, [orders, tab, search])
+    const sorted = [...list]
+    if (sort === 'oldest') sorted.sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+    if (sort === 'needed') sorted.sort((a, b) => (a.needed_by_date || '9999').localeCompare(b.needed_by_date || '9999'))
+    return sorted
+  }, [orders, tab, search, fService, fPay, fAssignee, fCountry, sort])
 
   const counts = useMemo(() => {
     const c = { all: orders.length, received: 0, in_process: 0, ready: 0, shipped: 0 }
@@ -101,11 +119,43 @@ export default function StaffDashboard() {
           </div>
           <input
             type="text"
-            placeholder="Search by document or client email…"
+            placeholder="Search name, email, country or order number…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full max-w-xs rounded-lg border border-[var(--line)] bg-white/60 px-4 py-2.5 text-sm outline-none focus:border-[var(--wax)]"
           />
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <select aria-label="Service" value={fService} onChange={(e) => setFService(e.target.value)} className="rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2 text-sm outline-none focus:border-[var(--wax)]">
+            <option value="">All services</option>
+            <option value="apostille">Apostille</option>
+            <option value="embassy">Embassy legalization</option>
+            <option value="notary">Notary</option>
+          </select>
+          <select aria-label="Payment" value={fPay} onChange={(e) => setFPay(e.target.value)} className="rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2 text-sm outline-none focus:border-[var(--wax)]">
+            <option value="">Paid and unpaid</option>
+            <option value="paid">Paid</option>
+            <option value="unpaid">Unpaid</option>
+          </select>
+          <select aria-label="Country" value={fCountry} onChange={(e) => setFCountry(e.target.value)} className="rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2 text-sm outline-none focus:border-[var(--wax)]">
+            <option value="">All countries</option>
+            {countries.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <select aria-label="Assigned to" value={fAssignee} onChange={(e) => setFAssignee(e.target.value)} className="rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2 text-sm outline-none focus:border-[var(--wax)]">
+            <option value="">Anyone</option>
+            <option value="none">Unassigned</option>
+            {staffList.map((m) => <option key={m.id} value={m.id}>{m.full_name || m.email}</option>)}
+          </select>
+          <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} className="rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2 text-sm outline-none focus:border-[var(--wax)]">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="needed">Needed soonest</option>
+          </select>
+          {(fService || fPay || fAssignee || fCountry || search) && (
+            <button type="button" onClick={() => { setFService(''); setFPay(''); setFAssignee(''); setFCountry(''); setSearch('') }} className="text-sm text-[var(--wax)] hover:underline">Clear filters</button>
+          )}
+          <span className="ml-auto font-mono text-xs text-[var(--slate)]">{filtered.length} shown</span>
         </div>
 
         {loading && <p className="mt-8 font-mono text-sm text-[var(--slate)]">Loading…</p>}
@@ -119,9 +169,11 @@ export default function StaffDashboard() {
           <table className="w-full text-left text-sm">
             <thead className="bg-[var(--parchment-dim)] font-mono text-xs uppercase tracking-wide text-[var(--slate)]">
               <tr>
+                <th className="px-4 py-3">Order</th>
                 <th className="px-4 py-3">Client</th>
                 <th className="px-4 py-3">Document</th>
                 <th className="px-4 py-3">Service</th>
+                <th className="px-4 py-3">Country</th>
                 <th className="px-4 py-3">Payment</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Assigned to</th>
@@ -137,6 +189,7 @@ export default function StaffDashboard() {
                     o.completed ? 'bg-[var(--complete-bg)] hover:bg-[var(--complete-bg)]' : 'hover:bg-white/40'
                   }`}
                 >
+                  <td className="px-4 py-3 font-mono text-xs text-[var(--slate)]">{String(o.id).slice(0, 8).toUpperCase()}</td>
                   <td className="px-4 py-3">
                     <Link to={`/staff/orders/${o.id}`} className="text-[var(--ink)] hover:text-[var(--wax)]">
                       {o.profiles?.email ?? '—'}
@@ -161,6 +214,7 @@ export default function StaffDashboard() {
                     )}
                   </td>
                   <td className="px-4 py-3">{SERVICE_LABEL[o.service]}</td>
+                  <td className="px-4 py-3 text-xs">{o.destination_country || '—'}</td>
                   <td className="px-4 py-3">
                     <span className={o.payment_status === 'paid' ? 'text-[var(--brass)]' : 'text-[var(--wax)]'}>
                       {o.payment_status === 'paid' ? 'Paid' : 'Unpaid'}

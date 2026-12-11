@@ -71,7 +71,7 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
-                to="/signup"
+                to="/portal/new"
                 className="rounded-full bg-[var(--navy)] px-7 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
               >
                 Submit a document
@@ -230,7 +230,7 @@ export default function Home() {
           Create a free account to submit a document, or book an online notary or courier in minutes. Track it all in one place.
         </p>
         <Link
-          to="/signup"
+          to="/portal/new"
           className="mt-8 inline-block rounded-full bg-[var(--wax)] px-8 py-4 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] transition-colors"
         >
           Get started

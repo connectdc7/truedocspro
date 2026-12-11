@@ -7,15 +7,6 @@ export default function ServiceFlipCard({ name, turnaround, definition, visual, 
     <div
       className={`flip-card h-[560px] cursor-pointer ${flipped ? 'flipped' : ''}`}
       onClick={() => setFlipped((f) => !f)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          setFlipped((f) => !f)
-        }
-      }}
-      aria-label={`${name} — tap to ${flipped ? 'see overview' : 'see definition'}`}
     >
       <div className="flip-card-inner">
         {/* Front */}
@@ -29,12 +20,12 @@ export default function ServiceFlipCard({ name, turnaround, definition, visual, 
               <div className="w-[150px] h-[150px] shrink-0">{frontVisual}</div>
             </div>
           )}
-          <div className="mt-4 flex items-center gap-1.5 font-mono text-xs text-[var(--wax)]">
+          <button type="button" onClick={(e) => { e.stopPropagation(); setFlipped(true) }} aria-expanded={flipped} className="mt-4 flex items-center gap-1.5 text-left font-mono text-xs text-[var(--wax)]">
             Tap to see what it means
             <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
               <path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-          </div>
+          </button>
         </div>
 
         {/* Back */}
@@ -65,9 +56,9 @@ export default function ServiceFlipCard({ name, turnaround, definition, visual, 
 
           {checker && <div className="mt-3">{checker}</div>}
 
-          <p className="mt-auto pt-3 font-mono text-[10px] uppercase tracking-widest text-[var(--wax)]">
+          <button type="button" onClick={(e) => { e.stopPropagation(); setFlipped(false) }} className="mt-auto pt-3 text-left font-mono text-[10px] uppercase tracking-widest text-[var(--wax)]">
             Tap to flip back
-          </p>
+          </button>
         </div>
       </div>
     </div>

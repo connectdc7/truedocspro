@@ -110,7 +110,7 @@ export default function OnlineNotary() {
             <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6">
               <p className="font-display text-xl font-semibold text-[var(--ink)]">Online bookings open soon</p>
               <p className="mt-2 text-sm text-[var(--slate)]">
-                We’re finishing setup. In the meantime you can still use our <Link to="/signup" className="text-[var(--wax)] underline">document services</Link> or <Link to="/contact" className="text-[var(--wax)] underline">contact us</Link> to arrange a notarization.
+                We’re finishing setup. In the meantime you can still use our <Link to="/portal/new" className="text-[var(--wax)] underline">document services</Link> or <Link to="/contact" className="text-[var(--wax)] underline">contact us</Link> to arrange a notarization.
               </p>
             </div>
           )}

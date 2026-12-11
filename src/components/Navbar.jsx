@@ -57,7 +57,7 @@ export default function Navbar() {
             <>
               <NavLink to="/login" className={navLink}>Log in</NavLink>
               <Link
-                to="/signup"
+                to="/portal/new"
                 className="rounded-full bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
               >
                 Submit a document
@@ -90,7 +90,7 @@ export default function Navbar() {
           {!user && (
             <>
               <NavLink to="/login" className="py-2" onClick={() => setOpen(false)}>Log in</NavLink>
-              <NavLink to="/signup" className="py-2 text-[var(--wax)]" onClick={() => setOpen(false)}>Submit a document</NavLink>
+              <NavLink to="/portal/new" className="py-2 text-[var(--wax)]" onClick={() => setOpen(false)}>Submit a document</NavLink>
             </>
           )}
         </nav>

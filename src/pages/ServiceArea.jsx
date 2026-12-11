@@ -82,7 +82,7 @@ export default function ServiceArea() {
           <h1 className="font-display mt-3 text-4xl font-semibold leading-tight text-[var(--ink)]">{area.title}</h1>
           <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-[var(--slate)]">{area.blurb}</p>
           <div className="mt-8 flex flex-wrap gap-4">
-            <Link to="/signup" className="rounded-full bg-[var(--navy)] px-7 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors">Submit a document</Link>
+            <Link to="/portal/new" className="rounded-full bg-[var(--navy)] px-7 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors">Submit a document</Link>
             <Link to="/courier-service" className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors">Get a courier quote</Link>
           </div>
         </div>

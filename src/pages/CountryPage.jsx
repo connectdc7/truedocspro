@@ -80,7 +80,7 @@ export default function CountryPage() {
           <p className="mx-auto mt-2 max-w-md text-sm text-[var(--slate)]">
             Create a free account, upload your document and we handle {isHague ? 'the apostille' : 'the legalization'} for {country}.
           </p>
-          <Link to="/signup" className="mt-5 inline-block rounded-full bg-[var(--wax)] px-8 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] transition-colors">
+          <Link to="/portal/new" className="mt-5 inline-block rounded-full bg-[var(--wax)] px-8 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] transition-colors">
             Submit a document
           </Link>
         </div>
