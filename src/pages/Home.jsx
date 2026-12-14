@@ -96,23 +96,21 @@ export default function Home() {
               </Link>
             </div>
           </div>
-        <HeroVideo className="relative" />
-        </div>
-      </section>
-
-      {/* Track an order */}
-      <section className="border-b border-[var(--line)] bg-[var(--parchment-dim)]">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-6 py-6 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Already placed an order?</h2>
-            <p className="mt-1 text-sm text-[var(--slate)]">Check where it is with your order number and email. No login needed.</p>
+        <div className="relative">
+          <div className="mb-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-[var(--line)] bg-white/70 px-5 py-4 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-[var(--ink)]">Already placed an order?</h2>
+              <p className="text-sm text-[var(--slate)]">Check where it is with your order number and email. No login needed.</p>
+            </div>
+            <Link
+              to="/order-status"
+              className="whitespace-nowrap rounded-full bg-[var(--navy)] px-6 py-2.5 text-sm font-medium text-[var(--parchment)] transition-colors hover:bg-[var(--wax)]"
+            >
+              Track my order
+            </Link>
           </div>
-          <Link
-            to="/order-status"
-            className="rounded-full bg-[var(--navy)] px-7 py-3 text-sm font-medium text-[var(--parchment)] transition-colors hover:bg-[var(--wax)]"
-          >
-            Track my order
-          </Link>
+          <HeroVideo className="relative" />
+        </div>
         </div>
       </section>
 
