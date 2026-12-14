@@ -4,6 +4,7 @@ import Layout from '../components/Layout'
 import HelpStrip from '../components/HelpStrip'
 import StatusTracker from '../components/StatusTracker'
 import LegalizationPath from '../components/LegalizationPath'
+import ScrollJump from '../components/ScrollJump'
 import OrderMessages from '../components/OrderMessages'
 import { HAGUE_COUNTRIES } from '../lib/countries'
 import { useAuth } from '../lib/AuthContext'
@@ -281,6 +282,7 @@ export default function OrderDetail() {
 
   return (
     <Layout>
+      <ScrollJump />
       <div
         className={order.completed ? 'min-h-full' : undefined}
         style={order.completed ? { backgroundColor: 'var(--complete-bg)' } : undefined}

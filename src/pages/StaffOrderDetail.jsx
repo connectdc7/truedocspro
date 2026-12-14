@@ -4,6 +4,7 @@ import StaffShell from '../components/StaffShell'
 import { useAuth } from '../lib/AuthContext'
 import { supabase, DOCUMENTS_BUCKET } from '../lib/supabaseClient'
 import ProcessingQueue, { isProcessingComplete } from '../components/ProcessingQueue'
+import ScrollJump from '../components/ScrollJump'
 import OrderMessages from '../components/OrderMessages'
 import CourierJobsPanel from '../components/CourierJobsPanel'
 import { checkUpload } from '../lib/uploadCheck'
@@ -487,6 +488,7 @@ export default function StaffOrderDetail() {
 
   return (
     <StaffShell>
+      <ScrollJump />
       <div
         className={order.completed ? 'min-h-full' : undefined}
         style={order.completed ? { backgroundColor: 'var(--complete-bg)' } : undefined}

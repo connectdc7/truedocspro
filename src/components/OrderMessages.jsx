@@ -7,7 +7,7 @@ export default function OrderMessages({ orderId, sender, title = 'Messages', tem
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const bottomRef = useRef(null)
+  const listRef = useRef(null)
 
   useEffect(() => {
     let active = true
@@ -42,8 +42,10 @@ export default function OrderMessages({ orderId, sender, title = 'Messages', tem
     }
   }, [orderId])
 
+  // Keep the newest message in view inside the box only. (scrollIntoView would drag the whole page down to it.)
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const el = listRef.current
+    if (el) el.scrollTop = el.scrollHeight
   }, [messages.length])
 
   const handleSend = async () => {
@@ -72,7 +74,7 @@ export default function OrderMessages({ orderId, sender, title = 'Messages', tem
     <div>
       <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">{title}</p>
 
-      <div className="mt-3 max-h-72 space-y-2 overflow-y-auto rounded-lg border border-[var(--line)] bg-white/50 p-3">
+      <div ref={listRef} className="mt-3 max-h-72 space-y-2 overflow-y-auto rounded-lg border border-[var(--line)] bg-white/50 p-3">
         {loading && <p className="text-sm text-[var(--slate)]">Loading…</p>}
         {!loading && messages.length === 0 && (
           <p className="text-sm text-[var(--slate)]">No messages yet — ask a question below.</p>
@@ -96,7 +98,6 @@ export default function OrderMessages({ orderId, sender, title = 'Messages', tem
             </p>
           </div>
         ))}
-        <div ref={bottomRef} />
       </div>
 
       {templates.length > 0 && (

@@ -3,6 +3,7 @@ import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home'
 import ProtectedRoute from './components/ProtectedRoute'
 import PublicOrderRoute from './components/PublicOrderRoute'
+import ScrollToTop from './components/ScrollToTop'
 import StaffRoute from './components/StaffRoute'
 import AdminRoute from './components/AdminRoute'
 import CourierRoute from './components/CourierRoute'
@@ -68,6 +69,7 @@ function PageFallback() {
 export default function App() {
   return (
     <Suspense fallback={<PageFallback />}>
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/services" element={<Services />} />
