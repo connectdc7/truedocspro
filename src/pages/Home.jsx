@@ -100,6 +100,22 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Track an order */}
+      <section className="border-b border-[var(--line)] bg-[var(--parchment-dim)]">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-6 py-6 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Already placed an order?</h2>
+            <p className="mt-1 text-sm text-[var(--slate)]">Check where it is with your order number and email. No login needed.</p>
+          </div>
+          <Link
+            to="/order-status"
+            className="rounded-full bg-[var(--navy)] px-7 py-3 text-sm font-medium text-[var(--parchment)] transition-colors hover:bg-[var(--wax)]"
+          >
+            Track my order
+          </Link>
+        </div>
+      </section>
+
       {/* Services */}
       <section className="mx-auto max-w-6xl px-6 py-20">
         <div className="flex items-end justify-between gap-6">

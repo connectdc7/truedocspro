@@ -28,6 +28,7 @@ export default function Navbar() {
         { to: '/courier-service', label: 'Courier' },
         { to: '/countries', label: 'Countries' },
         { to: '/pricing', label: 'Pricing' },
+        { to: '/order-status', label: 'Track order' },
         { to: '/contact', label: 'Contact' },
         ...(isStaff || isAdmin ? [{ to: '/staff', label: 'Staff' }] : []),
       ]
@@ -42,7 +43,7 @@ export default function Navbar() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-4 whitespace-nowrap lg:flex xl:gap-5 min-[1400px]:gap-7">
+        <nav className="hidden items-center gap-4 whitespace-nowrap min-[1100px]:flex xl:gap-5 min-[1400px]:gap-7">
           {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={navLink}>{l.label}</NavLink>)}
           {user ? (
             <>
@@ -66,7 +67,7 @@ export default function Navbar() {
           )}
         </nav>
 
-        <div className="flex items-center gap-3 lg:hidden">
+        <div className="flex items-center gap-3 min-[1100px]:hidden">
           {user && <AccountMenu />}
           <button type="button"
             className="text-[var(--ink)]"
@@ -82,7 +83,7 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <nav className="flex flex-col gap-1 border-t border-[var(--line)] px-6 py-4 lg:hidden">
+        <nav className="flex flex-col gap-1 border-t border-[var(--line)] px-6 py-4 min-[1100px]:hidden">
           {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className="py-2" onClick={() => setOpen(false)}>{l.label}</NavLink>)}
           {user && !workspace && (
             <NavLink to="/portal/new" className="py-2 text-[var(--wax)]" onClick={() => setOpen(false)}>Submit a document</NavLink>
