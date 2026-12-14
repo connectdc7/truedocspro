@@ -7,6 +7,7 @@ import NotarySettings from '../components/notary/NotarySettings'
 import PayoutsCard from '../components/PayoutsCard'
 import Layout from '../components/Layout'
 import StaffShell from '../components/StaffShell'
+import ScrollJump from '../components/ScrollJump'
 import { useAuth } from '../lib/AuthContext'
 
 const TABS = [
@@ -23,6 +24,7 @@ export default function NotaryDashboard() {
   const Shell = isAdmin || isStaff ? StaffShell : Layout
   return (
     <Shell>
+      {Shell !== StaffShell && <ScrollJump />}
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Online notary</p>
       <h1 className="mt-1 font-display text-3xl font-semibold text-[var(--ink)]">Notary dashboard</h1>

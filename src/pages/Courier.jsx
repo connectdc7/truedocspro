@@ -1,3 +1,4 @@
+import ScrollJump from '../components/ScrollJump'
 import PayoutsCard from '../components/PayoutsCard'
 import { useEffect, useState, useCallback } from 'react'
 import Layout from '../components/Layout'
@@ -318,6 +319,7 @@ export default function Courier() {
 
   return (
     <Layout>
+      <ScrollJump />
       <section className="border-b border-[var(--line)] px-6 py-10">
         <div className="mx-auto max-w-3xl">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Courier</p>

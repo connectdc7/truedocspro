@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router-dom'
 import Layout from './Layout'
+import ScrollJump from './ScrollJump'
 import { useAuth } from '../lib/AuthContext'
 
 // Grouped navigation for the whole staff area. Shown as a sidebar on large screens and as a
@@ -67,6 +68,7 @@ export default function StaffShell({ children }) {
           {flat.map((i) => i.plain ? <Link key={i.to} to={i.to} className={pill({ isActive: false })}>{i.label}</Link> : <NavLink key={i.to} to={i.to} end={i.end} className={pill}>{i.label}</NavLink>)}
         </nav>
         <div className="min-w-0 flex-1">{children}</div>
+        <ScrollJump />
       </div>
     </Layout>
   )
