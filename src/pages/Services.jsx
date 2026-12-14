@@ -24,7 +24,7 @@ const DETAIL = [
 
 export default function Services() {
   useDocumentHead({
-    title: 'Services & Pricing — Online Notary, Apostille, Embassy Legalization, Courier',
+    title: 'Services & Pricing — Apostille, Notary, Courier',
     description:
       'Online notary $30, apostille from $85, embassy legalization from $150, plus local courier across DC, Maryland and Virginia. See pricing and turnaround times.',
     path: '/services',

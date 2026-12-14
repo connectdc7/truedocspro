@@ -1,7 +1,7 @@
 export default function ProcessAnimation() {
   return (
     <div className="process-anim-wrap rounded-2xl border border-[var(--line)] bg-[var(--parchment-dim)] px-6 py-10 md:px-10">
-      <svg viewBox="0 0 800 260" width="100%" height="auto" role="img" aria-label="Animated illustration: a document is received, stamped with a seal, placed in an envelope, and delivered to a desk">
+      <svg viewBox="0 0 800 260" width="100%" role="img" style={{ height: 'auto' }} aria-label="Animated illustration: a document is received, stamped with a seal, placed in an envelope, and delivered to a desk">
         <defs>
           <linearGradient id="paGold" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#E4C766" />

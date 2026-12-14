@@ -8,7 +8,7 @@ import { SERVICE_PRICING, ONLINE_NOTARY, NOTARY_COPY, usd } from '../lib/pricing
 
 export default function Pricing() {
   useDocumentHead({
-    title: 'Pricing & FAQ — Online Notary, Apostille, Embassy Legalization, Courier',
+    title: 'Pricing & FAQ — Apostille, Legalization, Notary',
     description:
       'Transparent pricing: online notary $30, apostille $85, embassy legalization $150 per document, plus government fees at cost. Answers to common questions.',
     path: '/pricing',

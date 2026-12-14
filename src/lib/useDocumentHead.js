@@ -4,6 +4,10 @@ const SITE_NAME = 'True Doc Pros'
 const BASE_URL = 'https://truedocpros.com'
 const DEFAULT_IMAGE = `${BASE_URL}/og-image.png`
 
+// Search results cut titles near 60-70 characters and descriptions near 160
+const clampDesc = (s) => (s && s.length > 160 ? s.slice(0, 157).replace(/\s+\S*$/, '') + '…' : s)
+const makeTitle = (t) => (!t ? SITE_NAME : t.length + SITE_NAME.length + 3 > 70 ? t : `${t} | ${SITE_NAME}`)
+
 function setMeta(attr, key, content) {
   let tag = document.querySelector(`meta[${attr}="${key}"]`)
   if (!tag) {
@@ -25,7 +29,8 @@ function setMeta(attr, key, content) {
  */
 export default function useDocumentHead({ title, description, path = '', image = DEFAULT_IMAGE, noindex = false }) {
   useEffect(() => {
-    const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME
+    const fullTitle = makeTitle(title)
+    description = clampDesc(description)
     const fullUrl = `${BASE_URL}${path}`
     document.title = fullTitle
 

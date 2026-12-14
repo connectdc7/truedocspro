@@ -32,6 +32,7 @@ const NewOrder = lazy(() => import('./pages/NewOrder'))
 const OrderDetail = lazy(() => import('./pages/OrderDetail'))
 const Receipt = lazy(() => import('./pages/Receipt'))
 const StaffDashboard = lazy(() => import('./pages/StaffDashboard'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 const OrderStatus = lazy(() => import('./pages/OrderStatus'))
 const StaffHome = lazy(() => import('./pages/StaffHome'))
 const StaffOrderDetail = lazy(() => import('./pages/StaffOrderDetail'))
@@ -248,6 +249,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   )

@@ -16,8 +16,11 @@ const template = readFileSync(new URL('index.html', dist), 'utf8')
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const jsonSafe = (o) => JSON.stringify(o).replace(/</g, '\\u003c')
 
+const clampDesc = (s) => (s && s.length > 160 ? s.slice(0, 157).replace(/\s+\S*$/, '') + '…' : s)
+
 function render({ path, title, description, h1, intro, bullets = [], faq = [], links = [], ld }) {
-  const full = `${title} | True Doc Pros`
+  description = clampDesc(description)
+  const full = title.length + 18 > 70 ? title : `${title} | True Doc Pros`
   let html = template
   html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(full)}</title>`)
   html = html.replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(description)}" />`)
