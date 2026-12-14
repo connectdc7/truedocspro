@@ -9,6 +9,6 @@ if (!supabaseUrl || !supabaseAnonKey) {
   )
 }
 
-export const supabase = createClient(supabaseUrl || '', supabaseAnonKey || '')
+export const supabase = createClient(supabaseUrl || 'https://missing-config.invalid', supabaseAnonKey || 'missing-config')
 
 export const DOCUMENTS_BUCKET = 'client-documents'
