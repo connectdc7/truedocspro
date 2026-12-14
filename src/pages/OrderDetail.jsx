@@ -296,7 +296,7 @@ export default function OrderDetail() {
               )}
             </h1>
             <p className="mt-1 font-mono text-xs uppercase tracking-widest text-[var(--slate)]">
-              {SERVICE_LABEL[order.service]} · Order {String(order.id).slice(0, 8).toUpperCase()} · Submitted {new Date(order.created_at).toLocaleDateString()}
+              {SERVICE_LABEL[order.service]} · Order {order.order_number} · Submitted {new Date(order.created_at).toLocaleDateString()}
             </p>
             {order.completed && (
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--complete)]/15 px-3 py-1.5 font-mono text-xs uppercase tracking-wide text-[var(--complete)]">
@@ -350,7 +350,7 @@ export default function OrderDetail() {
           <div className="mt-6 rounded-xl border border-[var(--brass)]/40 bg-[var(--brass)]/10 p-5 text-sm text-[var(--ink)]">
             <p className="font-medium">Thank you. Your payment was received.</p>
             <p className="mt-1">
-              Typical time for {SERVICE_LABEL[order.service].toLowerCase()}: <strong>{order.is_expedited ? SERVICE_TIMES[order.service].expedited : SERVICE_TIMES[order.service].standard}</strong>. Government offices set their own processing times, so these are estimates. We’ll email you at each step, and you can check progress any time with order number <strong>{String(order.id).slice(0, 8).toUpperCase()}</strong>.
+              Typical time for {SERVICE_LABEL[order.service].toLowerCase()}: <strong>{order.is_expedited ? SERVICE_TIMES[order.service].expedited : SERVICE_TIMES[order.service].standard}</strong>. Government offices set their own processing times, so these are estimates. We’ll email you at each step, and you can check progress any time with order number <strong>{order.order_number}</strong>.
             </p>
           </div>
         )}

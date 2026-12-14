@@ -1991,3 +1991,12 @@ alter table public.orders add column if not exists notary_copy boolean not null 
 -- Courier tips (tip at booking = extra checkout line, tip after delivery = courier-tip function; 100% to courier)
 alter table public.courier_requests add column if not exists tip_cents integer not null default 0, add column if not exists late_tip_cents integer not null default 0, add column if not exists late_tip_session_id text;
 -- courier_my_jobs() was re-created with an extra tip_cents column (see deployed definition)
+
+-- Order numbers: TD-1001, TD-1002, ... (shown to clients, used on the public order status page)
+create sequence if not exists public.order_number_seq start 1001 minvalue 1001;
+alter table public.orders add column if not exists order_number text;
+update public.orders o set order_number = 'TD-' || nextval('public.order_number_seq')::text
+  from (select id from public.orders where order_number is null order by created_at) s where o.id = s.id;
+alter table public.orders alter column order_number set default ('TD-' || nextval('public.order_number_seq')::text);
+alter table public.orders alter column order_number set not null;
+create unique index if not exists orders_order_number_key on public.orders (order_number);

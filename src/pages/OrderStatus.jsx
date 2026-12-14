@@ -55,7 +55,7 @@ export default function OrderStatus() {
             <h1 className="font-display text-3xl font-semibold text-[var(--ink)]">Where is my order?</h1>
             <p className="mt-2 text-sm text-[var(--slate)]">Enter your order number (in your confirmation emails and on your order page) and the email you used. No login needed.</p>
             <form onSubmit={lookup} className="mt-6 space-y-4">
-              <input required aria-label="Order number" placeholder="Order number, e.g. 3F9A12BC" value={num} onChange={(e) => setNum(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-white/60 px-4 py-3 text-sm uppercase outline-none focus:border-[var(--wax)]" />
+              <input required aria-label="Order number" placeholder="Order number, e.g. TD-1001" value={num} onChange={(e) => setNum(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-white/60 px-4 py-3 text-sm uppercase outline-none focus:border-[var(--wax)]" />
               <input required type="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-white/60 px-4 py-3 text-sm outline-none focus:border-[var(--wax)]" />
               {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
               <button disabled={busy} className="w-full rounded-full bg-[var(--navy)] px-6 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] disabled:opacity-60">{busy ? 'Looking…' : 'Check status'}</button>

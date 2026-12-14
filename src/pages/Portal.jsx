@@ -132,8 +132,7 @@ function OrderRow({ order }) {
             </span>
           )}
         </p>
-        <p className="font-mono text-xs text-[var(--slate)]">
-          {SERVICE_LABEL[order.service]} · Submitted {new Date(order.created_at).toLocaleDateString()}
+        <p className="font-mono text-xs text-[var(--slate)]">{order.order_number} · {SERVICE_LABEL[order.service]} · Submitted {new Date(order.created_at).toLocaleDateString()}
         </p>
       </div>
       <div className="flex items-center gap-3">

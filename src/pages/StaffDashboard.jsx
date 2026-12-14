@@ -76,7 +76,7 @@ export default function StaffDashboard() {
           o.contact_name?.toLowerCase().includes(q) ||
           o.company_name?.toLowerCase().includes(q) ||
           o.destination_country?.toLowerCase().includes(q) ||
-          String(o.id).toLowerCase().startsWith(q)
+          String(o.order_number || '').toLowerCase().includes(q.replace(/^#/, '')) || String(o.id).toLowerCase().startsWith(q)
       )
     }
     const sorted = [...list]
@@ -189,7 +189,7 @@ export default function StaffDashboard() {
                     o.completed ? 'bg-[var(--complete-bg)] hover:bg-[var(--complete-bg)]' : 'hover:bg-white/40'
                   }`}
                 >
-                  <td className="px-4 py-3 font-mono text-xs text-[var(--slate)]">{String(o.id).slice(0, 8).toUpperCase()}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-[var(--slate)]">{o.order_number}</td>
                   <td className="px-4 py-3">
                     <Link to={`/staff/orders/${o.id}`} className="text-[var(--ink)] hover:text-[var(--wax)]">
                       {o.profiles?.email ?? '—'}
