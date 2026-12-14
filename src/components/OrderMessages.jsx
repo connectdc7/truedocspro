@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 
-export default function OrderMessages({ orderId, sender, title = 'Messages' }) {
+export default function OrderMessages({ orderId, sender, title = 'Messages', templates = [] }) {
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(true)
   const [draft, setDraft] = useState('')
@@ -98,6 +98,24 @@ export default function OrderMessages({ orderId, sender, title = 'Messages' }) {
         ))}
         <div ref={bottomRef} />
       </div>
+
+      {templates.length > 0 && (
+        <div className="mt-3">
+          <label htmlFor="saved-replies" className="sr-only">Saved replies</label>
+          <select
+            id="saved-replies"
+            value=""
+            onChange={(e) => {
+              const t = templates.find((x) => x.label === e.target.value)
+              if (t) setDraft((d) => (d.trim() ? `${d.trim()}\n\n${t.text}` : t.text))
+            }}
+            className="w-full rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2 text-sm outline-none focus:border-[var(--wax)]"
+          >
+            <option value="">Insert a saved reply…</option>
+            {templates.map((t) => <option key={t.label} value={t.label}>{t.label}</option>)}
+          </select>
+        </div>
+      )}
 
       <div className="mt-3 flex items-end gap-2">
         <textarea

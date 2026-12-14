@@ -7,7 +7,7 @@ import ProcessingQueue, { isProcessingComplete } from '../components/ProcessingQ
 import OrderMessages from '../components/OrderMessages'
 import CourierJobsPanel from '../components/CourierJobsPanel'
 import { checkUpload } from '../lib/uploadCheck'
-import { OrderHeaderBar, PaymentCard, DeliveryCard, NotesCard } from '../components/StaffOrderPanels'
+import { OrderHeaderBar, PaymentCard, DeliveryCard, NotesCard, NextStepBanner, ProgressStrip } from '../components/StaffOrderPanels'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
 const SERVICES = [
@@ -23,10 +23,28 @@ const STATUSES = [
   { value: 'shipped', label: 'Shipped / Returned' },
 ]
 
+// One-click starting points for common messages. Staff can edit the text before sending.
+function savedReplies(order, staffName) {
+  const hi = `Hi ${(order.contact_name || '').split(' ')[0] || 'there'},`
+  const sign = `Thank you,\n${staffName || 'True Doc Pros'}`
+  const doc = `"${order.document_name}" (order ${order.order_number})`
+  const track = order.return_tracking ? `${order.return_carrier ? order.return_carrier + ' ' : ''}tracking number ${order.return_tracking}` : ''
+  return [
+    { label: 'We received your document', text: `${hi}\n\nWe received ${doc} and will start work on it shortly. We will email you at each step.\n\n${sign}` },
+    { label: 'Please send a clearer scan', text: `${hi}\n\nThe file you sent for ${doc} is hard to read. Could you send a clearer scan or photo? Please make sure all four corners and all text are visible, with no glare or shadows. You can upload it from your order page.\n\n${sign}` },
+    { label: 'We need more information', text: `${hi}\n\nTo continue with ${doc} we need a little more information from you:\n\n- \n\nPlease reply here and we will move it forward right away.\n\n${sign}` },
+    { label: 'Your original has arrived', text: `${hi}\n\nThe original for ${doc} has arrived. We are starting work on it now and will update you at each step.\n\n${sign}` },
+    { label: 'Order update', text: `${hi}\n\nQuick update on ${doc}: it is in progress. Government offices set their own processing times, so we will email you as soon as the next step is done.\n\n${sign}` },
+    { label: 'Payment reminder', text: `${hi}\n\nWe have not received payment for ${doc} yet, so we have not started work. You can pay from your order page, or reply here and we will send you a payment link.\n\n${sign}` },
+    { label: 'Your document is on its way', text: `${hi}\n\nYour finished document for ${doc} has been sent${track ? ` (${track})` : ''}. Please let us know when it arrives.\n\n${sign}` },
+  ]
+}
+
 export default function StaffOrderDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { isAdmin } = useAuth()
+  const { isAdmin, profile } = useAuth()
+  const staffFirstName = (profile?.full_name || '').split(' ')[0]
   const [order, setOrder] = useState(null)
   const [attachments, setAttachments] = useState([])
   const [fees, setFees] = useState([])
@@ -174,6 +192,15 @@ export default function StaffOrderDetail() {
     } else {
       setError(error.message)
     }
+  }
+
+  const releaseOrder = async () => {
+    if (!window.confirm('Release this order back to the open orders list? Someone else can then take it.')) return
+    setAssigning(true)
+    const { error } = await supabase.rpc('release_order', { p_id: id })
+    setAssigning(false)
+    if (error) return setNotifyError(error.message)
+    navigate('/staff/orders?view=open')
   }
 
   const assignOrder = async (staffId) => {
@@ -464,7 +491,7 @@ export default function StaffOrderDetail() {
         className={order.completed ? 'min-h-full' : undefined}
         style={order.completed ? { backgroundColor: 'var(--complete-bg)' } : undefined}
       >
-      <section className="mx-auto max-w-2xl px-6 py-16">
+      <section className="mx-auto max-w-6xl px-6 py-10">
         <Link to="/staff/orders" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">
           ← All documents
         </Link>
@@ -524,65 +551,79 @@ export default function StaffOrderDetail() {
         </div>
         <OrderHeaderBar order={order} clientEmail={order.profiles?.email} />
 
-        {/* 1. Assigned to */}
-        <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Assigned to</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {isAdmin ? (
-              <>
-                <select
-                  value={order.assigned_to || ''}
-                  onChange={(e) => assignOrder(e.target.value)}
-                  disabled={assigning}
-                  className="rounded-lg border border-[var(--line)] bg-white/70 px-4 py-2.5 text-sm outline-none focus:border-[var(--wax)]"
-                >
-                  <option value="">Unassigned</option>
-                  {staffList.map((s) => (
-                    <option key={s.id} value={s.id}>{s.full_name || s.email}</option>
-                  ))}
-                </select>
-                {assigning && <span className="font-mono text-xs text-[var(--slate)]">Saving…</span>}
-              </>
-            ) : (
-              <p className="text-sm text-[var(--ink)]">Assigned to you</p>
+        <NextStepBanner order={order} hasCompletedDoc={attachments.some((a) => a.category === 'completed_document')} isAdmin={isAdmin} />
+        <ProgressStrip order={order} hasCompletedDoc={attachments.some((a) => a.category === 'completed_document')} />
+
+        <div className="mt-2 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+          <div className="min-w-0 [&>*:first-child]:mt-0">
+        {/* Update status */}
+        <div id="update-status" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Update status</p>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {STATUSES.map((s) => (
+              <button type="button"
+                key={s.value}
+                onClick={() => updateStatus(s.value)}
+                disabled={saving}
+                className={`rounded-lg border px-3 py-2.5 text-sm transition-colors disabled:opacity-50 ${
+                  order.status === s.value
+                    ? 'border-[var(--wax)] bg-[var(--wax)]/10 text-[var(--wax)]'
+                    : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--wax)]'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          {saved && <p className="mt-3 font-mono text-xs text-[var(--brass)]">Saved — client sees this instantly.</p>}
+          {order.status === 'ready' && (
+            <p className="mt-3 text-xs text-[var(--slate)]">
+              The client's 30-day download window started the moment this was first marked Ready.
+            </p>
+          )}
+          {order.payment_status === 'paid' ? (
+            <p className="mt-3 text-xs text-[var(--brass)]">✓ Paid at submission — ${(order.amount_cents / 100).toFixed(2)}.</p>
+          ) : (
+            <p className="mt-3 text-xs text-[var(--wax)]">Payment pending from client.</p>
+          )}
+
+          <div className="mt-5 border-t border-[var(--line)] pt-5">
+            <label className="flex items-center justify-between gap-3">
+              <span>
+                <span className="block text-sm font-medium text-[var(--ink)]">Order completed</span>
+                <span className="block text-xs text-[var(--slate)]">
+                  Marks this order fully done and emails the client a final confirmation.
+                </span>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={order.completed}
+                onClick={toggleCompleted}
+                disabled={togglingCompleted}
+                className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+                  order.completed ? 'bg-[var(--complete)]' : 'bg-[var(--line)]'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                    order.completed ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </label>
+            {order.completed && order.completed_at && (
+              <p className="mt-2 text-xs text-[var(--complete)]">
+                ✓ Completed {new Date(order.completed_at).toLocaleDateString()}
+              </p>
+            )}
+            {completedToggleResult && (
+              <p className={`mt-2 text-sm ${completedToggleResult.ok ? 'text-[var(--complete)]' : 'text-[var(--wax)]'}`}>
+                {completedToggleResult.message}
+              </p>
             )}
           </div>
-          {notifyError && <p className="mt-3 text-xs text-[var(--wax)]">{notifyError}</p>}
         </div>
-
-        {/* 2. Client info */}
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
-          <InfoBlock label="Client" value={order.profiles?.email ?? '—'} />
-          <InfoBlock
-            label="Payment"
-            value={order.payment_status === 'paid' ? `Paid ($${(order.amount_cents / 100).toFixed(2)})` : 'Unpaid'}
-            highlight={order.payment_status !== 'paid'}
-          />
-          {order.contact_name && <InfoBlock label="Contact name" value={order.contact_name} />}
-          {order.company_name && <InfoBlock label="Company" value={order.company_name} />}
-          {order.contact_phone && <InfoBlock label="Phone" value={order.contact_phone} />}
-          {order.destination_country && <InfoBlock label="Country of use" value={order.destination_country} />}
-          {order.origin_state && <InfoBlock label="State of origin" value={order.origin_state} />}
-          {order.notary_copy && <InfoBlock label="Notarize as true copy" value="Yes — client paid $15 per document. Confirm it can be certified; refund if not." />
-          }
-          {order.sos_fee_cents > 0 && (
-            <InfoBlock label="SOS fee charged" value={`$${(order.sos_fee_cents / 100).toFixed(2)}`} />
-          )}
-          {order.state_dept_fee_cents > 0 && (
-            <InfoBlock label="State Dept fee charged" value={`$${(order.state_dept_fee_cents / 100).toFixed(2)}`} />
-          )}
-          <InfoBlock label="Document type" value={order.document_type === 'business' ? 'Business' : 'Personal'} />
-          {order.embassy_fee_cents > 0 && (
-            <InfoBlock label="Embassy fee charged" value={`$${(order.embassy_fee_cents / 100).toFixed(2)}`} />
-          )}
-          {order.needed_by_date && (
-            <InfoBlock label="Requested completion" value={new Date(order.needed_by_date).toLocaleDateString()} />
-          )}
-        </div>
-
-        <PaymentCard order={order} clientEmail={order.profiles?.email} isAdmin={isAdmin} onChanged={panelChanged} />
-        <DeliveryCard order={order} clientEmail={order.profiles?.email} onChanged={panelChanged} />
-        <NotesCard orderId={order.id} refreshKey={activityKey} />
 
         {/* 3. Service requested */}
         <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
@@ -614,7 +655,7 @@ export default function StaffOrderDetail() {
         ) : null}
 
         {/* 4. Internal processing queue */}
-        <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+        <div id="processing" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <ProcessingQueue order={order} onUpdate={(fields) => setOrder((prev) => ({ ...prev, ...fields }))} />
         </div>
 
@@ -695,7 +736,7 @@ export default function StaffOrderDetail() {
         </div>
 
         <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
-          <OrderMessages orderId={order.id} sender="staff" title="Messages with client" />
+          <div id="messages" className="scroll-mt-24"><OrderMessages orderId={order.id} sender="staff" title="Messages with client" templates={savedReplies(order, staffFirstName)} /></div>
         </div>
 
         <CourierJobsPanel orderId={order.id} />
@@ -839,77 +880,10 @@ export default function StaffOrderDetail() {
           </div>
         </div>
 
-        {/* Update status */}
-        <div id="update-status" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Update status</p>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {STATUSES.map((s) => (
-              <button type="button"
-                key={s.value}
-                onClick={() => updateStatus(s.value)}
-                disabled={saving}
-                className={`rounded-lg border px-3 py-2.5 text-sm transition-colors disabled:opacity-50 ${
-                  order.status === s.value
-                    ? 'border-[var(--wax)] bg-[var(--wax)]/10 text-[var(--wax)]'
-                    : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--wax)]'
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-          {saved && <p className="mt-3 font-mono text-xs text-[var(--brass)]">Saved — client sees this instantly.</p>}
-          {order.status === 'ready' && (
-            <p className="mt-3 text-xs text-[var(--slate)]">
-              The client's 30-day download window started the moment this was first marked Ready.
-            </p>
-          )}
-          {order.payment_status === 'paid' ? (
-            <p className="mt-3 text-xs text-[var(--brass)]">✓ Paid at submission — ${(order.amount_cents / 100).toFixed(2)}.</p>
-          ) : (
-            <p className="mt-3 text-xs text-[var(--wax)]">Payment pending from client.</p>
-          )}
-
-          <div className="mt-5 border-t border-[var(--line)] pt-5">
-            <label className="flex items-center justify-between gap-3">
-              <span>
-                <span className="block text-sm font-medium text-[var(--ink)]">Order completed</span>
-                <span className="block text-xs text-[var(--slate)]">
-                  Marks this order fully done and emails the client a final confirmation.
-                </span>
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={order.completed}
-                onClick={toggleCompleted}
-                disabled={togglingCompleted}
-                className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
-                  order.completed ? 'bg-[var(--complete)]' : 'bg-[var(--line)]'
-                }`}
-              >
-                <span
-                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                    order.completed ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </label>
-            {order.completed && order.completed_at && (
-              <p className="mt-2 text-xs text-[var(--complete)]">
-                ✓ Completed {new Date(order.completed_at).toLocaleDateString()}
-              </p>
-            )}
-            {completedToggleResult && (
-              <p className={`mt-2 text-sm ${completedToggleResult.ok ? 'text-[var(--complete)]' : 'text-[var(--wax)]'}`}>
-                {completedToggleResult.message}
-              </p>
-            )}
-          </div>
-        </div>
+        <DeliveryCard order={order} clientEmail={order.profiles?.email} onChanged={panelChanged} />
 
         {/* 7. Upload completed document */}
-        <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+        <div id="completed-doc" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Completed document</p>
 
           {attachments.filter((a) => a.category === 'completed_document').length > 0 && (
@@ -1051,6 +1025,72 @@ export default function StaffOrderDetail() {
               </div>
             )
           })()}
+        </div>
+          </div>
+          <aside className="min-w-0 [&>*:first-child]:mt-0">
+        {/* 1. Assigned to */}
+        <div id="assigned" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Assigned to</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {isAdmin ? (
+              <>
+                <select
+                  value={order.assigned_to || ''}
+                  onChange={(e) => assignOrder(e.target.value)}
+                  disabled={assigning}
+                  className="rounded-lg border border-[var(--line)] bg-white/70 px-4 py-2.5 text-sm outline-none focus:border-[var(--wax)]"
+                >
+                  <option value="">Unassigned</option>
+                  {staffList.map((s) => (
+                    <option key={s.id} value={s.id}>{s.full_name || s.email}</option>
+                  ))}
+                </select>
+                {assigning && <span className="font-mono text-xs text-[var(--slate)]">Saving…</span>}
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-[var(--ink)]">This order is yours.</p>
+                <button type="button" onClick={releaseOrder} disabled={assigning} className="rounded-full border border-[var(--ink)]/25 px-4 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] disabled:opacity-50">Release to open orders</button>
+              </>
+            )}
+          </div>
+          {notifyError && <p className="mt-3 text-xs text-[var(--wax)]">{notifyError}</p>}
+        </div>
+
+
+        <NotesCard orderId={order.id} refreshKey={activityKey} />
+        <PaymentCard order={order} clientEmail={order.profiles?.email} isAdmin={isAdmin} onChanged={panelChanged} />
+        {/* 2. Client info */}
+        <div className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+          <InfoBlock label="Client" value={order.profiles?.email ?? '—'} />
+          <InfoBlock
+            label="Payment"
+            value={order.payment_status === 'paid' ? `Paid ($${(order.amount_cents / 100).toFixed(2)})` : 'Unpaid'}
+            highlight={order.payment_status !== 'paid'}
+          />
+          {order.contact_name && <InfoBlock label="Contact name" value={order.contact_name} />}
+          {order.company_name && <InfoBlock label="Company" value={order.company_name} />}
+          {order.contact_phone && <InfoBlock label="Phone" value={order.contact_phone} />}
+          {order.destination_country && <InfoBlock label="Country of use" value={order.destination_country} />}
+          {order.origin_state && <InfoBlock label="State of origin" value={order.origin_state} />}
+          {order.notary_copy && <InfoBlock label="Notarize as true copy" value="Yes — client paid $15 per document. Confirm it can be certified; refund if not." />
+          }
+          {order.sos_fee_cents > 0 && (
+            <InfoBlock label="SOS fee charged" value={`$${(order.sos_fee_cents / 100).toFixed(2)}`} />
+          )}
+          {order.state_dept_fee_cents > 0 && (
+            <InfoBlock label="State Dept fee charged" value={`$${(order.state_dept_fee_cents / 100).toFixed(2)}`} />
+          )}
+          <InfoBlock label="Document type" value={order.document_type === 'business' ? 'Business' : 'Personal'} />
+          {order.embassy_fee_cents > 0 && (
+            <InfoBlock label="Embassy fee charged" value={`$${(order.embassy_fee_cents / 100).toFixed(2)}`} />
+          )}
+          {order.needed_by_date && (
+            <InfoBlock label="Requested completion" value={new Date(order.needed_by_date).toLocaleDateString()} />
+          )}
+        </div>
+
+          </aside>
         </div>
       </section>
       </div>

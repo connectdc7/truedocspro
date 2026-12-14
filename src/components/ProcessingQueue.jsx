@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 
-const SERVICE_STEPS = {
+export const SERVICE_STEPS = {
   notary: ['notary'],
   apostille: ['notary', 'sos'],
   embassy: ['notary', 'sos', 'state_dept', 'embassy'],
 }
 
-const STEP_LABELS = {
+export const STEP_LABELS = {
   notary: 'Notary',
   sos: 'Secretary of State',
   state_dept: 'U.S. State Department',

@@ -29,6 +29,7 @@ export default function StaffHome() {
       const out = {}
       const count = async (key, q) => { const { count: n, error } = await q; if (!error) out[key] = n ?? 0 }
       await Promise.all([
+        (async () => { const { data, error } = await supabase.rpc('open_orders'); if (!error) out.openOrders = (data ?? []).filter((o) => o.payment_status === 'paid').length })(),
         count('newOrders', supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'received').eq('payment_status', 'paid')),
         count('inProcess', supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'in_process')),
         count('unpaidOrders', supabase.from('orders').select('id', { count: 'exact', head: true }).neq('payment_status', 'paid').lt('created_at', day)),
@@ -59,7 +60,8 @@ export default function StaffHome() {
       <section className="mx-auto max-w-5xl space-y-8 px-6 py-8">
         <div>
           <h2 className="mb-3 font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Documents</h2>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Card to="/staff/orders?view=open" count={c.openOrders} label="Open paid orders" hint="Nobody has taken them yet" tone="urgent" />
             <Card to="/staff/orders" count={c.newOrders} label="New paid orders" hint="Received, not started" tone="urgent" />
             <Card to="/staff/orders" count={c.inProcess} label="In process" hint="Being worked on" />
             <Card to="/staff/orders" count={c.unpaidOrders} label="Unpaid over 24 hours" hint="Follow up with the client" tone="urgent" />

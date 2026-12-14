@@ -2055,3 +2055,6 @@ create table if not exists public.order_notes (
 create index if not exists order_notes_order_idx on public.order_notes (order_id, created_at desc);
 alter table public.order_notes enable row level security;
 -- (policies, the log_order_event trigger and the sanitize_order_insert trigger were applied directly in Supabase on 2026-12-14)
+
+-- Open orders queue: agents see a limited preview of unassigned orders and can take one (first come, first served)
+-- (functions open_orders(), claim_order(uuid), release_order(uuid) were applied directly in Supabase on 2026-12-14)

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import StaffShell from '../components/StaffShell'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabaseClient'
+import OpenOrders from '../components/OpenOrders'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
 const STATUS_LABEL = { received: 'Received', in_process: 'In process', ready: 'Ready', shipped: 'Shipped / Returned' }
@@ -21,10 +22,14 @@ export default function StaffDashboard() {
   const [fAssignee, setFAssignee] = useState('')
   const [fCountry, setFCountry] = useState('')
   const [sort, setSort] = useState('newest')
+  const [params] = useSearchParams()
+  const [view, setView] = useState(params.get('view') === 'open' ? 'open' : 'mine')
+  const [openCount, setOpenCount] = useState(null)
 
   useEffect(() => {
     load()
     loadStaffList()
+    supabase.rpc('open_orders').then(({ data }) => setOpenCount((data ?? []).length))
   }, [])
 
   async function load() {
@@ -97,10 +102,18 @@ export default function StaffDashboard() {
         <div className="mx-auto max-w-6xl">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Staff</p>
           <h1 className="font-display mt-1 text-3xl font-semibold text-[var(--ink)]">Orders</h1>
+          <div className="mt-4 flex flex-wrap gap-2" role="tablist">
+            {[['mine', isAdmin ? 'All orders' : 'My orders'], ['open', `Open orders${openCount != null ? ` (${openCount})` : ''}`]].map(([v, l]) => (
+              <button type="button" role="tab" aria-selected={view === v} key={v} onClick={() => setView(v)}
+                className={`rounded-full px-5 py-2 text-sm font-medium transition-colors ${view === v ? 'bg-[var(--navy)] text-[var(--parchment)]' : 'border border-[var(--line)] text-[var(--ink)] hover:border-[var(--wax)]'}`}>{l}</button>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      {view === 'open' && <OpenOrders onCountChange={setOpenCount} />}
+
+      {view === 'mine' && <section className="mx-auto max-w-6xl px-6 py-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2">
             {TABS.map((t) => (
@@ -255,7 +268,7 @@ export default function StaffDashboard() {
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
     </StaffShell>
   )
 }

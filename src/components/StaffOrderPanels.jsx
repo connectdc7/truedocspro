@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../lib/AuthContext'
+import { SERVICE_STEPS, STEP_LABELS } from './ProcessingQueue'
 
 // Staff-only panels for a single order: header, payment, delivery address and tracking, internal notes and activity.
 
@@ -140,7 +141,7 @@ export function PaymentCard({ order, clientEmail, isAdmin, onChanged }) {
   const how = order.payment_method ? order.payment_method.replace('_', ' ') : order.stripe_checkout_session_id ? 'card online (Stripe)' : ''
 
   return (
-    <div className={card}>
+    <div id="payment" className={`${card} scroll-mt-24`}>
       <p className={label}>Payment</p>
       {paid ? (
         <div className="mt-3">
@@ -261,7 +262,7 @@ export function DeliveryCard({ order, clientEmail, onChanged }) {
   }
 
   return (
-    <form onSubmit={save} className={card}>
+    <form id="delivery" onSubmit={save} className={`${card} scroll-mt-24`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className={label}>Delivery address and tracking</p>
         {hasAddress && <button type="button" onClick={copyAddress} className="text-xs text-[var(--wax)] underline">Copy address</button>}
@@ -378,5 +379,77 @@ export function NotesCard({ orderId, refreshKey }) {
         ))}
       </ul>
     </div>
+  )
+}
+
+// ---- Progress and next step -------------------------------------------------------------------
+
+// The ordered stages of this order, each with whether it is done
+export function orderStages(order, hasCompletedDoc) {
+  const steps = SERVICE_STEPS[order.service] || SERVICE_STEPS.notary
+  const stages = [{ key: 'paid', label: 'Paid', done: order.payment_status === 'paid', href: '#payment' }]
+  for (const k of steps) stages.push({ key: k, label: STEP_LABELS[k], done: Boolean(order[`${k}_complete_date`]), href: '#processing' })
+  stages.push({ key: 'doc', label: 'Finished document', done: Boolean(hasCompletedDoc) || ['ready', 'shipped'].includes(order.status), href: '#completed-doc' })
+  stages.push({ key: 'shipped', label: 'Shipped', done: order.status === 'shipped', href: '#delivery' })
+  stages.push({ key: 'completed', label: 'Completed', done: Boolean(order.completed), href: '#update-status' })
+  return stages
+}
+
+export function NextStepBanner({ order, hasCompletedDoc, isAdmin }) {
+  const stages = orderStages(order, hasCompletedDoc)
+  const current = stages.find((s) => !s.done)
+  let text = 'Everything is finished. Nothing left to do on this order.'
+  let href = ''
+  let cta = ''
+  let tone = 'ok'
+  if (!order.assigned_to && isAdmin) {
+    text = 'Nobody owns this order yet. Assign it, or let an agent take it from Open orders.'; href = '#assigned'; cta = 'Assign it'; tone = 'warn'
+  } else if (order.payment_status !== 'paid') {
+    text = 'Waiting for payment. Send the client a payment link, or record a payment you received.'; href = '#payment'; cta = 'Take payment'; tone = 'warn'
+  } else if (order.request_status === 'requested') {
+    text = 'Waiting for the client to send the documents you asked for. Check messages for their reply.'; href = '#messages'; cta = 'Open messages'; tone = 'wait'
+  } else if (current && SERVICE_STEPS[order.service]?.includes(current.key)) {
+    text = `Next step: ${current.label}. ${order.mail_in && current.key === (SERVICE_STEPS[order.service] || [])[0] && order.status === 'received' ? 'This is a mail-in order, so confirm the original has arrived first.' : 'Start it and enter the dates as you go.'}`
+    href = '#processing'; cta = 'Go to processing'; tone = 'todo'
+  } else if (current?.key === 'doc') {
+    text = 'All processing steps are done. Upload the finished document so the client can download it.'; href = '#completed-doc'; cta = 'Upload document'; tone = 'todo'
+  } else if (current?.key === 'shipped') {
+    text = order.ship_line1 || order.return_tracking
+      ? 'Ready to send back. Add the tracking number and set the status to Shipped.'
+      : 'Ready to send back. Add the delivery address and tracking number, then set the status to Shipped.'
+    href = '#delivery'; cta = 'Add delivery details'; tone = 'todo'
+  } else if (current?.key === 'completed') {
+    text = 'Shipped. Mark the order completed once the client has it. That sends the final email.'; href = '#update-status'; cta = 'Mark completed'; tone = 'todo'
+  }
+  const color = tone === 'warn' ? 'border-[var(--wax)]/50 bg-[var(--wax)]/5' : tone === 'wait' ? 'border-[var(--brass)]/50 bg-[var(--brass)]/10' : tone === 'ok' ? 'border-[var(--complete)]/40 bg-[var(--complete)]/10' : 'border-[var(--navy)]/30 bg-[var(--navy)]/5'
+  return (
+    <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-5 ${color}`}>
+      <div className="min-w-0 flex-1">
+        <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--slate)]">What to do now</p>
+        <p className="mt-1 text-[15px] font-medium text-[var(--ink)]">{text}</p>
+      </div>
+      {cta && <a href={href} className="rounded-full bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] transition-colors hover:bg-[var(--wax)]">{cta}</a>}
+    </div>
+  )
+}
+
+export function ProgressStrip({ order, hasCompletedDoc }) {
+  const stages = orderStages(order, hasCompletedDoc)
+  const currentIndex = stages.findIndex((s) => !s.done)
+  return (
+    <ol className="mt-4 flex flex-wrap gap-x-1 gap-y-2" aria-label="Order progress">
+      {stages.map((s, i) => {
+        const done = s.done
+        const current = i === currentIndex
+        return (
+          <li key={s.key} className="flex items-center">
+            <a href={s.href} className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors ${done ? 'border-[var(--complete)]/40 bg-[var(--complete)]/10 text-[var(--complete)]' : current ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--parchment)]' : 'border-[var(--line)] text-[var(--slate)] hover:border-[var(--wax)]'}`} aria-current={current ? 'step' : undefined}>
+              <span aria-hidden="true">{done ? '✓' : i + 1}</span>{s.label}
+            </a>
+            {i < stages.length - 1 && <span className="mx-1 text-[var(--line)]" aria-hidden="true">›</span>}
+          </li>
+        )
+      })}
+    </ol>
   )
 }
