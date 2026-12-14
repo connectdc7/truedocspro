@@ -551,11 +551,80 @@ export default function StaffOrderDetail() {
         </div>
         <OrderHeaderBar order={order} clientEmail={order.profiles?.email} />
 
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-start [&>*]:mt-6">
+        {/* 2. Client info */}
+        <div className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+          <InfoBlock label="Client" value={order.profiles?.email ?? '—'} />
+          <InfoBlock
+            label="Payment"
+            value={order.payment_status === 'paid' ? `Paid ($${(order.amount_cents / 100).toFixed(2)})` : 'Unpaid'}
+            highlight={order.payment_status !== 'paid'}
+          />
+          {order.contact_name && <InfoBlock label="Contact name" value={order.contact_name} />}
+          {order.company_name && <InfoBlock label="Company" value={order.company_name} />}
+          {order.contact_phone && <InfoBlock label="Phone" value={order.contact_phone} />}
+          {order.destination_country && <InfoBlock label="Country of use" value={order.destination_country} />}
+          {order.origin_state && <InfoBlock label="State of origin" value={order.origin_state} />}
+          {order.notary_copy && <InfoBlock label="Notarize as true copy" value="Yes — client paid $15 per document. Confirm it can be certified; refund if not." />
+          }
+          {order.sos_fee_cents > 0 && (
+            <InfoBlock label="SOS fee charged" value={`$${(order.sos_fee_cents / 100).toFixed(2)}`} />
+          )}
+          {order.state_dept_fee_cents > 0 && (
+            <InfoBlock label="State Dept fee charged" value={`$${(order.state_dept_fee_cents / 100).toFixed(2)}`} />
+          )}
+          <InfoBlock label="Document type" value={order.document_type === 'business' ? 'Business' : 'Personal'} />
+          {order.embassy_fee_cents > 0 && (
+            <InfoBlock label="Embassy fee charged" value={`$${(order.embassy_fee_cents / 100).toFixed(2)}`} />
+          )}
+          {order.needed_by_date && (
+            <InfoBlock label="Requested completion" value={new Date(order.needed_by_date).toLocaleDateString()} />
+          )}
+        </div>
+
+        <DeliveryCard order={order} clientEmail={order.profiles?.email} onChanged={panelChanged} />
+
+        </div>
+
         <NextStepBanner order={order} hasCompletedDoc={attachments.some((a) => a.category === 'completed_document')} isAdmin={isAdmin} />
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-start [&>*]:mt-6">
+        <PaymentCard order={order} clientEmail={order.profiles?.email} isAdmin={isAdmin} onChanged={panelChanged} />
+        {/* 1. Assigned to */}
+        <div id="assigned" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Assigned to</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {isAdmin ? (
+              <>
+                <select
+                  value={order.assigned_to || ''}
+                  onChange={(e) => assignOrder(e.target.value)}
+                  disabled={assigning}
+                  className="rounded-lg border border-[var(--line)] bg-white/70 px-4 py-2.5 text-sm outline-none focus:border-[var(--wax)]"
+                >
+                  <option value="">Unassigned</option>
+                  {staffList.map((s) => (
+                    <option key={s.id} value={s.id}>{s.full_name || s.email}</option>
+                  ))}
+                </select>
+                {assigning && <span className="font-mono text-xs text-[var(--slate)]">Saving…</span>}
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-[var(--ink)]">This order is yours.</p>
+                <button type="button" onClick={releaseOrder} disabled={assigning} className="rounded-full border border-[var(--ink)]/25 px-4 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] disabled:opacity-50">Release to open orders</button>
+              </>
+            )}
+          </div>
+          {notifyError && <p className="mt-3 text-xs text-[var(--wax)]">{notifyError}</p>}
+        </div>
+
+
+        </div>
+
         <ProgressStrip order={order} hasCompletedDoc={attachments.some((a) => a.category === 'completed_document')} />
 
-        <div className="mt-2 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-          <div className="min-w-0 [&>*:first-child]:mt-0">
+        <div className="mt-2">
+          <div className="min-w-0">
         {/* Update status */}
         <div id="update-status" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Update status</p>
@@ -880,8 +949,6 @@ export default function StaffOrderDetail() {
           </div>
         </div>
 
-        <DeliveryCard order={order} clientEmail={order.profiles?.email} onChanged={panelChanged} />
-
         {/* 7. Upload completed document */}
         <div id="completed-doc" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Completed document</p>
@@ -1027,71 +1094,9 @@ export default function StaffOrderDetail() {
           })()}
         </div>
           </div>
-          <aside className="min-w-0 [&>*:first-child]:mt-0">
-        {/* 1. Assigned to */}
-        <div id="assigned" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Assigned to</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {isAdmin ? (
-              <>
-                <select
-                  value={order.assigned_to || ''}
-                  onChange={(e) => assignOrder(e.target.value)}
-                  disabled={assigning}
-                  className="rounded-lg border border-[var(--line)] bg-white/70 px-4 py-2.5 text-sm outline-none focus:border-[var(--wax)]"
-                >
-                  <option value="">Unassigned</option>
-                  {staffList.map((s) => (
-                    <option key={s.id} value={s.id}>{s.full_name || s.email}</option>
-                  ))}
-                </select>
-                {assigning && <span className="font-mono text-xs text-[var(--slate)]">Saving…</span>}
-              </>
-            ) : (
-              <>
-                <p className="text-sm text-[var(--ink)]">This order is yours.</p>
-                <button type="button" onClick={releaseOrder} disabled={assigning} className="rounded-full border border-[var(--ink)]/25 px-4 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] disabled:opacity-50">Release to open orders</button>
-              </>
-            )}
-          </div>
-          {notifyError && <p className="mt-3 text-xs text-[var(--wax)]">{notifyError}</p>}
         </div>
-
 
         <NotesCard orderId={order.id} refreshKey={activityKey} />
-        <PaymentCard order={order} clientEmail={order.profiles?.email} isAdmin={isAdmin} onChanged={panelChanged} />
-        {/* 2. Client info */}
-        <div className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
-          <InfoBlock label="Client" value={order.profiles?.email ?? '—'} />
-          <InfoBlock
-            label="Payment"
-            value={order.payment_status === 'paid' ? `Paid ($${(order.amount_cents / 100).toFixed(2)})` : 'Unpaid'}
-            highlight={order.payment_status !== 'paid'}
-          />
-          {order.contact_name && <InfoBlock label="Contact name" value={order.contact_name} />}
-          {order.company_name && <InfoBlock label="Company" value={order.company_name} />}
-          {order.contact_phone && <InfoBlock label="Phone" value={order.contact_phone} />}
-          {order.destination_country && <InfoBlock label="Country of use" value={order.destination_country} />}
-          {order.origin_state && <InfoBlock label="State of origin" value={order.origin_state} />}
-          {order.notary_copy && <InfoBlock label="Notarize as true copy" value="Yes — client paid $15 per document. Confirm it can be certified; refund if not." />
-          }
-          {order.sos_fee_cents > 0 && (
-            <InfoBlock label="SOS fee charged" value={`$${(order.sos_fee_cents / 100).toFixed(2)}`} />
-          )}
-          {order.state_dept_fee_cents > 0 && (
-            <InfoBlock label="State Dept fee charged" value={`$${(order.state_dept_fee_cents / 100).toFixed(2)}`} />
-          )}
-          <InfoBlock label="Document type" value={order.document_type === 'business' ? 'Business' : 'Personal'} />
-          {order.embassy_fee_cents > 0 && (
-            <InfoBlock label="Embassy fee charged" value={`$${(order.embassy_fee_cents / 100).toFixed(2)}`} />
-          )}
-          {order.needed_by_date && (
-            <InfoBlock label="Requested completion" value={new Date(order.needed_by_date).toLocaleDateString()} />
-          )}
-        </div>
-
-          </aside>
-        </div>
       </section>
       </div>
     </StaffShell>
