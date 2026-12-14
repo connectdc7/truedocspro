@@ -2012,3 +2012,6 @@ alter table public.courier_requests alter column order_number set not null;
 alter table public.ron_requests alter column order_number set not null;
 create unique index if not exists courier_requests_order_number_key on public.courier_requests (order_number);
 create unique index if not exists ron_requests_order_number_key on public.ron_requests (order_number);
+
+-- Google review link used in the "order completed" and "package delivered" emails (set it in Platform settings)
+alter table public.platform_settings add column if not exists google_review_url text;

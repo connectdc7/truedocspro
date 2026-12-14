@@ -9,6 +9,7 @@ export default function PlatformSettings() {
   const [ps, setPs] = useState(null)
   const [feeText, setFeeText] = useState('')
   const [addrText, setAddrText] = useState('')
+  const [reviewText, setReviewText] = useState('')
   const [pctText, setPctText] = useState('0')
   const [docFeeText, setDocFeeText] = useState('0.00')
   const [docPriceText, setDocPriceText] = useState('0.00')
@@ -28,7 +29,7 @@ export default function PlatformSettings() {
       supabase.from('ron_requests').select('status, amount_cents, application_fee_cents, stripe_account_id').in('status', ['booked', 'completed']),
       supabase.from('ron_settings').select('extra_doc_cents, max_notary_fee_cents').eq('id', 1).maybeSingle(),
     ])
-    if (s) { setPs(s); setFeeText((s.job_fee_cents / 100).toFixed(2)); setAddrText(s.mail_in_address || ''); setPctText(String(Number(s.courier_fee_pct || 0))); setDocFeeText(((s.ron_fee_per_extra_doc_cents || 0) / 100).toFixed(2)) }
+    if (s) { setPs(s); setFeeText((s.job_fee_cents / 100).toFixed(2)); setAddrText(s.mail_in_address || ''); setReviewText(s.google_review_url || ''); setPctText(String(Number(s.courier_fee_pct || 0))); setDocFeeText(((s.ron_fee_per_extra_doc_cents || 0) / 100).toFixed(2)) }
     if (rs) { setDocPriceText(((rs.extra_doc_cents || 0) / 100).toFixed(2)); setMaxNotary(rs.max_notary_fee_cents || 0) }
     setProviders(p || [])
     const st = {}
@@ -166,6 +167,13 @@ export default function PlatformSettings() {
             <textarea rows={3} value={addrText} onChange={(e) => setAddrText(e.target.value)} className={`${input} block w-full max-w-sm`} placeholder={'True Doc Pros\nStreet address\nCity, State ZIP'} />
             <button type="button" disabled={busy} onClick={() => save({ mail_in_address: addrText.trim() || null })} className="mt-2 rounded-full bg-[var(--wax)] px-4 py-2 text-xs font-medium text-[var(--parchment)] disabled:opacity-50">Save address</button>
             <p className="mt-1 text-xs text-[var(--slate)]">Never shown on the website. It is emailed to each client when they request to mail in. Leave it blank and you’ll get an alert to send it by hand.</p>
+          </div>
+
+          <div>
+            <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]" htmlFor="review-url">Google review link</label>
+            <input id="review-url" type="url" value={reviewText} onChange={(e) => setReviewText(e.target.value)} className={`${input} block w-full max-w-sm`} placeholder="https://g.page/r/…/review" />
+            <button type="button" disabled={busy} onClick={() => { const v = reviewText.trim(); if (v && !/^https:\/\//i.test(v)) { setError('The review link must start with https://'); return } save({ google_review_url: v || null }) }} className="mt-2 rounded-full bg-[var(--wax)] px-4 py-2 text-xs font-medium text-[var(--parchment)] disabled:opacity-50">Save link</button>
+            <p className="mt-1 text-xs text-[var(--slate)]">When set, the “order completed” and “package delivered” emails include a “Leave us a review” button. Leave it blank to turn that off. Find your link in Google Business Profile → Get more reviews.</p>
           </div>
 
           <label className="flex items-start gap-2">
