@@ -2039,3 +2039,19 @@ drop policy if exists promo_admin_all on public.promo_codes;
 create policy promo_admin_all on public.promo_codes for all to authenticated using (public.is_admin()) with check (public.is_admin());
 alter table public.orders add column if not exists promo_code text;
 alter table public.orders add column if not exists discount_cents integer not null default 0;
+
+-- Staff order page: delivery address and tracking, manual payments, internal notes and activity log
+alter table public.orders
+  add column if not exists ship_name text, add column if not exists ship_line1 text, add column if not exists ship_line2 text,
+  add column if not exists ship_city text, add column if not exists ship_state text, add column if not exists ship_zip text,
+  add column if not exists ship_country text, add column if not exists return_carrier text, add column if not exists return_tracking text,
+  add column if not exists payment_method text, add column if not exists paid_at timestamptz;
+create table if not exists public.order_notes (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id) on delete cascade,
+  kind text not null default 'note' check (kind in ('note','event')),
+  author_id uuid, author_name text, body text not null, created_at timestamptz not null default now()
+);
+create index if not exists order_notes_order_idx on public.order_notes (order_id, created_at desc);
+alter table public.order_notes enable row level security;
+-- (policies, the log_order_event trigger and the sanitize_order_insert trigger were applied directly in Supabase on 2026-12-14)

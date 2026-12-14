@@ -7,6 +7,7 @@ import ProcessingQueue, { isProcessingComplete } from '../components/ProcessingQ
 import OrderMessages from '../components/OrderMessages'
 import CourierJobsPanel from '../components/CourierJobsPanel'
 import { checkUpload } from '../lib/uploadCheck'
+import { OrderHeaderBar, PaymentCard, DeliveryCard, NotesCard } from '../components/StaffOrderPanels'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
 const SERVICES = [
@@ -62,6 +63,13 @@ export default function StaffOrderDetail() {
   const [togglingCompleted, setTogglingCompleted] = useState(false)
   const [completedToggleResult, setCompletedToggleResult] = useState(null)
   const [unpaidFeesEmailResult, setUnpaidFeesEmailResult] = useState(null)
+  const [activityKey, setActivityKey] = useState(0)
+
+  // Panels call this after saving: merge the changes into the page and refresh the activity list
+  const panelChanged = (fields, refresh) => {
+    if (fields && Object.keys(fields).length) setOrder((prev) => ({ ...prev, ...fields }))
+    if (refresh) setTimeout(() => setActivityKey((k) => k + 1), 400)
+  }
 
   useEffect(() => {
     load()
@@ -514,9 +522,7 @@ export default function StaffOrderDetail() {
             {deleting ? 'Deleting…' : 'Delete order'}
           </button>
         </div>
-        <p className="mt-1 font-mono text-xs uppercase tracking-widest text-[var(--slate)]">
-          Submitted {new Date(order.created_at).toLocaleDateString()}
-        </p>
+        <OrderHeaderBar order={order} clientEmail={order.profiles?.email} />
 
         {/* 1. Assigned to */}
         <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
@@ -573,6 +579,10 @@ export default function StaffOrderDetail() {
             <InfoBlock label="Requested completion" value={new Date(order.needed_by_date).toLocaleDateString()} />
           )}
         </div>
+
+        <PaymentCard order={order} clientEmail={order.profiles?.email} isAdmin={isAdmin} onChanged={panelChanged} />
+        <DeliveryCard order={order} clientEmail={order.profiles?.email} onChanged={panelChanged} />
+        <NotesCard orderId={order.id} refreshKey={activityKey} />
 
         {/* 3. Service requested */}
         <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
@@ -830,7 +840,7 @@ export default function StaffOrderDetail() {
         </div>
 
         {/* Update status */}
-        <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+        <div id="update-status" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Update status</p>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {STATUSES.map((s) => (

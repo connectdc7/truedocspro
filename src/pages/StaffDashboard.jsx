@@ -189,7 +189,9 @@ export default function StaffDashboard() {
                     o.completed ? 'bg-[var(--complete-bg)] hover:bg-[var(--complete-bg)]' : 'hover:bg-white/40'
                   }`}
                 >
-                  <td className="px-4 py-3 font-mono text-xs text-[var(--slate)]">{o.order_number}</td>
+                  <td className="px-4 py-3 font-mono text-xs">
+                    <Link to={`/staff/orders/${o.id}`} className="font-medium text-[var(--wax)] underline-offset-2 hover:underline">{o.order_number}</Link>
+                  </td>
                   <td className="px-4 py-3">
                     <Link to={`/staff/orders/${o.id}`} className="text-[var(--ink)] hover:text-[var(--wax)]">
                       {o.profiles?.email ?? '—'}
