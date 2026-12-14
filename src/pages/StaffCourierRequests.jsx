@@ -129,6 +129,7 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
       {open && (
         <div className="mt-4 space-y-3 border-t border-[var(--line)] pt-4 text-sm text-[var(--ink)]">
           <p><strong>Item:</strong> {r.item_description}</p>
+          <p><strong>Order:</strong> {r.order_number}</p>
           <p><strong>Contact:</strong> {r.contact_email}{r.contact_phone ? ` · ${r.contact_phone}` : ''}</p>
           {r.notes && <p><strong>Notes:</strong> {r.notes}</p>}
           <p className="flex flex-wrap gap-x-5 gap-y-1">

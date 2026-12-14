@@ -2000,3 +2000,15 @@ update public.orders o set order_number = 'TD-' || nextval('public.order_number_
 alter table public.orders alter column order_number set default ('TD-' || nextval('public.order_number_seq')::text);
 alter table public.orders alter column order_number set not null;
 create unique index if not exists orders_order_number_key on public.orders (order_number);
+
+-- Courier and online notary requests share the same TD- numbering
+alter table public.courier_requests add column if not exists order_number text;
+alter table public.ron_requests add column if not exists order_number text;
+update public.courier_requests c set order_number = 'TD-' || nextval('public.order_number_seq')::text from (select id from public.courier_requests where order_number is null order by created_at) s where c.id = s.id;
+update public.ron_requests c set order_number = 'TD-' || nextval('public.order_number_seq')::text from (select id from public.ron_requests where order_number is null order by created_at) s where c.id = s.id;
+alter table public.courier_requests alter column order_number set default ('TD-' || nextval('public.order_number_seq')::text);
+alter table public.ron_requests alter column order_number set default ('TD-' || nextval('public.order_number_seq')::text);
+alter table public.courier_requests alter column order_number set not null;
+alter table public.ron_requests alter column order_number set not null;
+create unique index if not exists courier_requests_order_number_key on public.courier_requests (order_number);
+create unique index if not exists ron_requests_order_number_key on public.ron_requests (order_number);

@@ -77,7 +77,7 @@ export default function RonTrack() {
     <Layout>
       <section className="border-b border-[var(--line)] px-6 py-10">
         <div className="mx-auto max-w-2xl">
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Online notary</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Online notary · {r.order_number}</p>
           <h1 className="font-display mt-2 text-3xl font-semibold text-[var(--ink)]">{title}</h1>
           <p className="mt-1 text-sm text-[var(--slate)]">{r.document_description}</p>
           {justPaid && r.status === 'pending_payment' && (

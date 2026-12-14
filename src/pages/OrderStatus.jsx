@@ -43,7 +43,7 @@ export default function OrderStatus() {
     setBusy(true); setError('')
     try {
       const d = await call({ order_number: num, email })
-      navigate(`/order-status/${d.token}`)
+      navigate(d.path || `/order-status/${d.token}`)
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 
@@ -53,7 +53,7 @@ export default function OrderStatus() {
         {!token && (
           <>
             <h1 className="font-display text-3xl font-semibold text-[var(--ink)]">Where is my order?</h1>
-            <p className="mt-2 text-sm text-[var(--slate)]">Enter your order number (in your confirmation emails and on your order page) and the email you used. No login needed.</p>
+            <p className="mt-2 text-sm text-[var(--slate)]">Enter your order number (it starts with TD- and is in your confirmation emails) and the email you used. Works for document orders, courier deliveries and online notary appointments. No login needed.</p>
             <form onSubmit={lookup} className="mt-6 space-y-4">
               <input required aria-label="Order number" placeholder="Order number, e.g. TD-1001" value={num} onChange={(e) => setNum(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-white/60 px-4 py-3 text-sm uppercase outline-none focus:border-[var(--wax)]" />
               <input required type="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-white/60 px-4 py-3 text-sm outline-none focus:border-[var(--wax)]" />

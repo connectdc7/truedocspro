@@ -92,7 +92,7 @@ export default function CourierTrack() {
     <Layout>
       <section className="border-b border-[var(--line)] px-6 py-10">
         <div className="mx-auto max-w-2xl">
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Courier tracking</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Courier tracking · {r.order_number}</p>
           <h1 className="font-display mt-2 text-3xl font-semibold text-[var(--ink)]">
             {r.status === 'cancelled' ? 'Request cancelled' : r.status === 'completed' ? 'Delivered' : r.status === 'pending_payment' ? 'Awaiting payment' : `Hi ${r.first_name}, here’s your delivery`}
           </h1>

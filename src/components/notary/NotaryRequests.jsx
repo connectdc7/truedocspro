@@ -116,6 +116,7 @@ function RequestCard({ r, onChanged }) {
       </button>
       {open && (
         <div className="mt-4 space-y-3 border-t border-[var(--line)] pt-4 text-sm text-[var(--ink)]">
+          <p><strong>Order:</strong> {r.order_number}</p>
           <p><strong>Contact:</strong> <a className="text-[var(--wax)] underline" href={`mailto:${r.contact_email}`}>{r.contact_email}</a>{r.contact_phone ? <> · <a className="text-[var(--wax)] underline" href={`tel:${r.contact_phone}`}>{r.contact_phone}</a></> : ''}</p>
           {r.notes && <p><strong>Customer notes:</strong> {r.notes}</p>}
           <p className="text-[var(--slate)]">The customer starts the session from their private page at the appointment time. Join your Proof session when they begin.</p>
