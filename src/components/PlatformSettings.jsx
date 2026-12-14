@@ -9,6 +9,10 @@ export default function PlatformSettings() {
   const [ps, setPs] = useState(null)
   const [feeText, setFeeText] = useState('')
   const [addrText, setAddrText] = useState('')
+  const [pctText, setPctText] = useState('0')
+  const [docFeeText, setDocFeeText] = useState('0.00')
+  const [docPriceText, setDocPriceText] = useState('0.00')
+  const [maxNotary, setMaxNotary] = useState(0)
   const [providers, setProviders] = useState([])
   const [stats, setStats] = useState({})
   const [open, setOpen] = useState(false)
@@ -17,13 +21,15 @@ export default function PlatformSettings() {
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
-    const [{ data: s }, { data: p }, { data: cr }, { data: rr }] = await Promise.all([
+    const [{ data: s }, { data: p }, { data: cr }, { data: rr }, { data: rs }] = await Promise.all([
       supabase.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
       supabase.from('profiles').select('id, full_name, email, is_courier, is_notary, stripe_account_id, stripe_payouts_enabled, stripe_details_submitted').or('is_courier.eq.true,is_notary.eq.true'),
       supabase.from('courier_requests').select('courier_id, status, quote_cents, application_fee_cents, stripe_account_id').in('status', ['paid', 'assigned', 'en_route', 'picked_up', 'completed']),
       supabase.from('ron_requests').select('status, amount_cents, application_fee_cents, stripe_account_id').in('status', ['booked', 'completed']),
+      supabase.from('ron_settings').select('extra_doc_cents, max_notary_fee_cents').eq('id', 1).maybeSingle(),
     ])
-    if (s) { setPs(s); setFeeText((s.job_fee_cents / 100).toFixed(2)); setAddrText(s.mail_in_address || '') }
+    if (s) { setPs(s); setFeeText((s.job_fee_cents / 100).toFixed(2)); setAddrText(s.mail_in_address || ''); setPctText(String(Number(s.courier_fee_pct || 0))); setDocFeeText(((s.ron_fee_per_extra_doc_cents || 0) / 100).toFixed(2)) }
+    if (rs) { setDocPriceText(((rs.extra_doc_cents || 0) / 100).toFixed(2)); setMaxNotary(rs.max_notary_fee_cents || 0) }
     setProviders(p || [])
     const st = {}
     for (const r of cr || []) {
@@ -62,6 +68,26 @@ export default function PlatformSettings() {
     save({ job_fee_cents: Math.round(n * 100) })
   }
 
+  function savePct() {
+    const n = Number(String(pctText).replace(/[^0-9.]/g, ''))
+    if (!Number.isFinite(n) || n < 0 || n > 50) return setError('Enter a percentage between 0 and 50.')
+    save({ courier_fee_pct: n })
+  }
+  function saveDocFee() {
+    const n = Number(String(docFeeText).replace(/[^0-9.]/g, ''))
+    if (!Number.isFinite(n) || n < 0 || n > 100) return setError('Enter an amount between $0 and $100.')
+    save({ ron_fee_per_extra_doc_cents: Math.round(n * 100) })
+  }
+  async function saveDocPrice() {
+    const n = Number(String(docPriceText).replace(/[^0-9.]/g, ''))
+    if (!Number.isFinite(n) || n < 0 || Math.round(n * 100) > maxNotary) return setError(`Enter an amount between $0 and the notary fee cap (${usd(maxNotary)}).`)
+    setBusy(true); setError(''); setMsg('')
+    const { error: e } = await supabase.from('ron_settings').update({ extra_doc_cents: Math.round(n * 100) }).eq('id', 1)
+    setBusy(false)
+    if (e) return setError(e.message)
+    setMsg('Saved.'); load()
+  }
+
   if (!ps) return null
   const couriers = providers.filter((p) => p.is_courier)
   const notaries = providers.filter((p) => p.is_notary)
@@ -97,6 +123,25 @@ export default function PlatformSettings() {
               <button type="button" disabled={busy} onClick={saveFee} className="rounded-full bg-[var(--wax)] px-4 py-2 text-xs font-medium text-[var(--parchment)] disabled:opacity-50">Save fee</button>
             </div>
             <p className="mt-1 text-xs text-[var(--slate)]">Applies to new bookings from now on. It is taken automatically when the customer pays and never exceeds the job price.</p>
+          </div>
+
+          <div>
+            <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Courier jobs: also take a percentage</label>
+            <div className="flex items-center gap-2">
+              <input value={pctText} onChange={(e) => setPctText(e.target.value)} inputMode="decimal" className={`${input} w-20`} />
+              <span>% of the delivery price</span>
+              <button type="button" disabled={busy} onClick={savePct} className="rounded-full bg-[var(--wax)] px-4 py-2 text-xs font-medium text-[var(--parchment)] disabled:opacity-50">Save</button>
+            </div>
+            <p className="mt-1 text-xs text-[var(--slate)]">Each courier job pays you the larger of the flat fee above and this percentage (tips are never charged). Leave at 0 to keep the flat fee only. Example at 12%: a $30 job keeps $5, a $100 job keeps $12.</p>
+          </div>
+
+          <div>
+            <label className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">Online notary: extra documents in one session</label>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="flex items-center gap-2">Client pays $<input value={docPriceText} onChange={(e) => setDocPriceText(e.target.value)} inputMode="decimal" className={`${input} w-24`} /><button type="button" disabled={busy} onClick={saveDocPrice} className="rounded-full bg-[var(--wax)] px-4 py-2 text-xs font-medium text-[var(--parchment)] disabled:opacity-50">Save</button></span>
+              <span className="flex items-center gap-2">You keep $<input value={docFeeText} onChange={(e) => setDocFeeText(e.target.value)} inputMode="decimal" className={`${input} w-24`} /><button type="button" disabled={busy} onClick={saveDocFee} className="rounded-full bg-[var(--wax)] px-4 py-2 text-xs font-medium text-[var(--parchment)] disabled:opacity-50">Save</button></span>
+            </div>
+            <p className="mt-1 text-xs text-[var(--slate)]">Per additional document beyond the first. While the client price is $0, the booking form does not ask for a document count. The client price can’t exceed the notary fee cap ({usd(maxNotary)}); the notary receives it minus your amount. Confirm with the Maryland Secretary of State before charging for extra documents.</p>
           </div>
 
           <div>

@@ -110,7 +110,7 @@ function RequestCard({ r, onChanged }) {
         <div>
           <p className="font-medium text-[var(--ink)]">{fmtWhen(r.slot_start)}</p>
           <p className="text-sm text-[var(--ink)]">{r.contact_name} · {r.document_description}</p>
-          <p className="font-mono text-[11px] text-[var(--slate)]">{r.signer_count} signer{r.signer_count === 1 ? '' : 's'} · {usdExact(r.amount_cents)}</p>
+          <p className="font-mono text-[11px] text-[var(--slate)]">{r.signer_count} signer{r.signer_count === 1 ? '' : 's'}{r.document_count > 1 ? ` · ${r.document_count} documents` : ''} · {usdExact(r.amount_cents)}</p>
         </div>
         <span className="shrink-0 rounded-full bg-[var(--navy)] px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-[var(--parchment)]">{STATUS_TEXT[r.status]}</span>
       </button>

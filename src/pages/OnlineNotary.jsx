@@ -27,7 +27,7 @@ export default function OnlineNotary() {
   const [day, setDay] = useState('')
   const [slot, setSlot] = useState('')
   const [form, setForm] = useState({
-    contact_name: '', contact_email: '', contact_phone: '', document_description: '', signer_count: 1, notes: '', agree: false,
+    contact_name: '', contact_email: '', contact_phone: '', document_description: '', signer_count: 1, document_count: 1, notes: '', agree: false,
   })
   const [busy, setBusy] = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
@@ -82,6 +82,8 @@ export default function OnlineNotary() {
 
   const input = 'mt-1 w-full rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2.5 text-sm outline-none focus:border-[var(--wax)]'
   const lab = 'font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]'
+  const extraDocs = info?.extra_doc_cents > 0 ? Math.max(0, Number(form.document_count) - 1) : 0
+  const totalNow = (info?.total_cents || 0) + extraDocs * (info?.extra_doc_cents || 0)
   const p = info?.profile
 
   return (
@@ -140,6 +142,14 @@ export default function OnlineNotary() {
                       {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
                     </select>
                   </div>
+                  {info.extra_doc_cents > 0 && (
+                    <div><label className={lab}>Number of documents</label>
+                      <select value={form.document_count} onChange={set('document_count')} className={input}>
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n}</option>)}
+                      </select>
+                      <span className="mt-1 block text-[11px] text-[var(--slate)]">{usd(info.extra_doc_cents)} for each document after the first</span>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className={lab}>What are we notarizing?</label>
@@ -157,16 +167,17 @@ export default function OnlineNotary() {
 
               <div className="rounded-2xl border border-[var(--wax)]/50 bg-white/60 p-6">
                 <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">3. Pay and book</p>
-                <p className="font-display mt-2 text-4xl font-semibold text-[var(--ink)]">{usd(info.total_cents)}</p>
+                <p className="font-display mt-2 text-4xl font-semibold text-[var(--ink)]">{usd(totalNow)}</p>
                 <ul className="mt-2 space-y-1 text-sm text-[var(--slate)]">
                   <li>Notary fee: {usd(info.notary_fee_cents)}</li>
                   {info.service_fee_cents > 0 && <li>Service fee: {usd(info.service_fee_cents)}</li>}
+                  {extraDocs > 0 && <li>{extraDocs} additional document{extraDocs > 1 ? 's' : ''}: {usd(extraDocs * (info.extra_doc_cents || 0))}</li>}
                 </ul>
                 <Turnstile onVerify={setCaptchaToken} />
                 {error && <p role="alert" className="mt-3 text-sm text-[var(--wax)]">{error}</p>}
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button type="submit" disabled={busy || !slot} className="rounded-full bg-[var(--wax)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] disabled:opacity-50">
-                    {busy ? 'Redirecting to payment…' : `Pay ${usd(info.total_cents)} & book`}
+                    {busy ? 'Redirecting to payment…' : `Pay ${usd(totalNow)} & book`}
                   </button>
                   {!slot && <span className="text-xs text-[var(--slate)]">Choose a time first</span>}
                 </div>
