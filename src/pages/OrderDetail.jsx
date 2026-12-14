@@ -41,6 +41,7 @@ export default function OrderDetail() {
   const [isFirstOrder, setIsFirstOrder] = useState(false)
   const [payingFees, setPayingFees] = useState(false)
   const [retrying, setRetrying] = useState(false)
+  const [payError, setPayError] = useState('')
 
   const [responseFile, setResponseFile] = useState(null)
   const [uploadingResponse, setUploadingResponse] = useState(false)
@@ -267,11 +268,15 @@ export default function OrderDetail() {
 
   const handlePayNow = async () => {
     setRetrying(true)
+    setPayError('')
     const { data, error } = await supabase.functions.invoke('create-checkout-session', {
       body: { order_id: order.id },
     })
     setRetrying(false)
-    if (!error && data?.url) window.location.href = data.url
+    if (!error && data?.url) { window.location.href = data.url; return }
+    let msg = ''
+    if (error) { try { msg = (await error.context?.json())?.error } catch { /* ignore */ } }
+    setPayError(msg || 'We could not start checkout. Please try again.')
   }
 
   return (
@@ -406,7 +411,7 @@ export default function OrderDetail() {
             <StatusTracker status={order.status} />
           </div>
           {order.payment_status !== 'paid' && paymentResult !== 'cancelled' && (
-            <div className="mt-6 flex items-center justify-between rounded-lg border border-[var(--brass)]/40 bg-[var(--parchment-dim)] px-4 py-3">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--brass)]/40 bg-[var(--parchment-dim)] px-4 py-3">
               <span className="font-mono text-xs uppercase tracking-widest text-[var(--brass)]">Payment pending</span>
               <button
                 type="button"
@@ -416,6 +421,7 @@ export default function OrderDetail() {
               >
                 {retrying ? 'Loading…' : 'Pay now'}
               </button>
+              {payError && <p className="basis-full text-sm text-[var(--wax)]">{payError}</p>}
             </div>
           )}
           {order.payment_status === 'paid' && (
@@ -453,6 +459,7 @@ export default function OrderDetail() {
             >
               {retrying ? 'Loading…' : 'Complete payment'}
             </button>
+            {payError && <p className="mt-2 text-sm text-[var(--wax)]">{payError}</p>}
           </div>
         )}
 

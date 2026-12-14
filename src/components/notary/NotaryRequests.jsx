@@ -85,6 +85,7 @@ function RequestCard({ r, onChanged }) {
     const { error: e } = await supabase.rpc('ron_update_request', { p_id: r.id, p_status: status ?? null, p_notes: notes })
     setBusy(false)
     if (e) return setError(e.message)
+    if (status === 'completed') supabase.functions.invoke('ron-complete-notify', { body: { request_id: r.id } }).catch(() => {})
     onChanged()
   }
 

@@ -45,6 +45,10 @@ export default function NewOrder() {
   const [needsConfirm, setNeedsConfirm] = useState(false)
   const [photoWarn, setPhotoWarn] = useState({})
   const [restored, setRestored] = useState(false)
+  const [promoInput, setPromoInput] = useState('')
+  const [promo, setPromo] = useState(null)
+  const [promoMsg, setPromoMsg] = useState('')
+  const [promoBusy, setPromoBusy] = useState(false)
 
   // Restore a draft saved before the client had to confirm their email or log in (files can't be saved)
   useEffect(() => {
@@ -60,6 +64,7 @@ export default function NewOrder() {
           setDocuments(d.documents.map((x) => ({ name: x.name || '', file: null, mailIn: Boolean(x.mailIn), documentType: x.documentType || 'personal' })))
         }
         setAccEmail(d.accEmail || '')
+        setPromoInput(d.promoInput || '')
         setRestored(true)
       }
     } catch { /* ignore a bad draft */ }
@@ -68,7 +73,7 @@ export default function NewOrder() {
   const saveDraft = () => {
     try {
       sessionStorage.setItem('tdp_order_draft', JSON.stringify({
-        contactName, companyName, contactPhone, destinationCountry, neededByDate, service, expedited, notaryCopy, notes, originState, accEmail,
+        contactName, companyName, contactPhone, destinationCountry, neededByDate, service, expedited, notaryCopy, notes, originState, accEmail, promoInput: promo ? promo.code : promoInput,
         documents: documents.map((d) => ({ name: d.name, mailIn: d.mailIn, documentType: d.documentType })),
       }))
     } catch { /* storage unavailable */ }
@@ -165,7 +170,26 @@ export default function NewOrder() {
     if (!originState || !sosFeeCents) return 0
     return (sosFeeCents / 100) * quantity
   }, [originState, sosFeeCents, quantity])
-  const total = baseTotal + embassyFeeTotal + sosFeeTotal
+  // Promo discount applies to our service fee only (never government, Secretary of State or embassy fees)
+  const discountTotal = useMemo(() => {
+    if (!promo) return 0
+    const perDoc = (selected.price + (expedited ? selected.expedite : 0) + (notaryCopy ? NOTARY_COPY.price : 0))
+    const each = promo.percent_off ? Math.floor(perDoc * 100 * promo.percent_off / 100) / 100 : Math.min((promo.amount_off_cents || 0) / 100, perDoc)
+    return each * quantity
+  }, [promo, selected, expedited, notaryCopy, quantity])
+  const total = Math.max(0, baseTotal + embassyFeeTotal + sosFeeTotal - discountTotal)
+
+  async function applyPromo() {
+    const code = promoInput.trim()
+    if (!code) return
+    setPromoBusy(true); setPromoMsg('')
+    try {
+      const { data } = await supabase.functions.invoke('promo-check', { body: { code } })
+      if (data?.valid) { setPromo({ code: data.code, percent_off: data.percent_off, amount_off_cents: data.amount_off_cents }); setPromoInput(data.code) }
+      else { setPromo(null); setPromoMsg(data?.error || 'That promo code is not valid.') }
+    } catch { setPromo(null); setPromoMsg('We could not check that code. Please try again.') }
+    setPromoBusy(false)
+  }
 
   const setQty = (n) => {
     const clamped = Math.max(1, Math.min(10, n))
@@ -250,6 +274,7 @@ export default function NewOrder() {
             needed_by_date: neededByDate || null,
             origin_state: originState || null,
             sos_fee_cents: sosFeeCents,
+            promo_code: promo ? promo.code : null,
           })
           .select()
           .single()
@@ -268,7 +293,11 @@ export default function NewOrder() {
         'create-checkout-session',
         { body: { order_ids: orderIds } }
       )
-      if (sessionError) throw sessionError
+      if (sessionError) {
+        let msg = ''
+        try { msg = (await sessionError.context?.json())?.error } catch { /* ignore */ }
+        throw new Error(msg || sessionError.message)
+      }
       if (!sessionData?.url) throw new Error('Could not start checkout — please try again.')
 
       try { sessionStorage.removeItem('tdp_order_draft') } catch { /* ignore */ }
@@ -646,6 +675,23 @@ export default function NewOrder() {
           {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
 
           <div className="rounded-lg border border-[var(--line)] p-4">
+            <label htmlFor="promo-code" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Promo code (optional)</label>
+            {promo ? (
+              <div className="mt-2 flex items-center justify-between rounded-lg bg-[var(--brass)]/10 px-3 py-2 text-sm text-[var(--ink)]">
+                <span><strong>{promo.code}</strong> applied — {promo.percent_off ? `${promo.percent_off}% off` : `$${(promo.amount_off_cents / 100).toFixed(2)} off`} our service fee per document</span>
+                <button type="button" onClick={() => { setPromo(null); setPromoInput(''); setPromoMsg('') }} className="text-xs text-[var(--wax)] underline">Remove</button>
+              </div>
+            ) : (
+              <div className="mt-2 flex gap-2">
+                <input id="promo-code" value={promoInput} onChange={(e) => setPromoInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyPromo() } }} placeholder="Enter code" autoCapitalize="characters" autoComplete="off" className="w-full rounded-lg border border-[var(--line)] bg-white/60 px-4 py-2.5 text-sm uppercase outline-none focus:border-[var(--wax)]" />
+                <button type="button" onClick={applyPromo} disabled={promoBusy || !promoInput.trim()} className="whitespace-nowrap rounded-full border border-[var(--ink)]/25 px-5 py-2 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] disabled:opacity-50">{promoBusy ? 'Checking…' : 'Apply'}</button>
+              </div>
+            )}
+            {promoMsg && <p className="mt-2 text-sm text-[var(--wax)]">{promoMsg}</p>}
+            {promo && <p className="mt-2 text-xs text-[var(--slate)]">Government, Secretary of State and embassy fees are not discounted. The code is checked again when you pay.</p>}
+          </div>
+
+          <div className="rounded-lg border border-[var(--line)] p-4">
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">
               Preliminary invoice {quantity > 1 && `(${quantity} documents)`}
             </p>
@@ -670,6 +716,12 @@ export default function NewOrder() {
                 <div className="flex justify-between text-[var(--ink)]/85">
                   <span>Secretary of State fee ({originState}){quantity > 1 ? ` × ${quantity}` : ''}</span>
                   <span>${sosFeeTotal.toFixed(2)}</span>
+                </div>
+              )}
+              {discountTotal > 0 && (
+                <div className="flex justify-between text-[var(--complete)]">
+                  <span>Promo {promo.code}</span>
+                  <span>−${discountTotal.toFixed(2)}</span>
                 </div>
               )}
               {embassyFeeTotal > 0 && (

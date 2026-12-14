@@ -2015,3 +2015,27 @@ create unique index if not exists ron_requests_order_number_key on public.ron_re
 
 -- Google review link used in the "order completed" and "package delivered" emails (set it in Platform settings)
 alter table public.platform_settings add column if not exists google_review_url text;
+
+-- Online notary completion email is sent once per booking
+alter table public.ron_requests add column if not exists completion_email_sent boolean not null default false;
+
+-- Promo codes for document orders (admin-only table; customers check codes through the promo-check function)
+create table if not exists public.promo_codes (
+  id uuid primary key default gen_random_uuid(),
+  code text not null,
+  percent_off integer check (percent_off between 1 and 99),
+  amount_off_cents integer check (amount_off_cents > 0),
+  max_customers integer check (max_customers > 0),
+  expires_at timestamptz,
+  active boolean not null default true,
+  note text,
+  created_at timestamptz not null default now(),
+  constraint promo_one_kind check ((percent_off is not null)::int + (amount_off_cents is not null)::int = 1),
+  constraint promo_code_upper check (code = upper(code) and code ~ '^[A-Z0-9_-]{3,30}$')
+);
+create unique index if not exists promo_codes_code_key on public.promo_codes (upper(code));
+alter table public.promo_codes enable row level security;
+drop policy if exists promo_admin_all on public.promo_codes;
+create policy promo_admin_all on public.promo_codes for all to authenticated using (public.is_admin()) with check (public.is_admin());
+alter table public.orders add column if not exists promo_code text;
+alter table public.orders add column if not exists discount_cents integer not null default 0;

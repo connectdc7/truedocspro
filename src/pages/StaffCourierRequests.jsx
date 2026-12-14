@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import StaffShell from '../components/StaffShell'
 import CourierRates from '../components/CourierRates'
 import PlatformSettings from '../components/PlatformSettings'
+import PromoCodes from '../components/PromoCodes'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { usd, fmt, fmtPickup, fmtDay, easternNow, addDays, routeUrl, PICKUP_WINDOWS } from '../lib/courier'
@@ -294,6 +295,7 @@ export default function StaffCourierRequests() {
       <section className="mx-auto max-w-4xl space-y-4 px-6 py-8">
         <CourierRates />
         {isAdmin && <PlatformSettings />}
+        {isAdmin && <PromoCodes />}
         {loading && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
         {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
         {couriers.length === 0 && !loading && (
