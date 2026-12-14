@@ -7,7 +7,7 @@ import ProcessingQueue, { isProcessingComplete } from '../components/ProcessingQ
 import OrderMessages from '../components/OrderMessages'
 import CourierJobsPanel from '../components/CourierJobsPanel'
 import { checkUpload } from '../lib/uploadCheck'
-import { OrderHeaderBar, PaymentCard, DeliveryCard, NotesCard, NextStepBanner, ProgressStrip } from '../components/StaffOrderPanels'
+import { OrderHeaderBar, PaymentCard, DeliveryCard, FloatingNotes, NextStepBanner, ProgressStrip } from '../components/StaffOrderPanels'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
 const SERVICES = [
@@ -1096,7 +1096,7 @@ export default function StaffOrderDetail() {
           </div>
         </div>
 
-        <NotesCard orderId={order.id} refreshKey={activityKey} />
+        <FloatingNotes orderId={order.id} refreshKey={activityKey} />
       </section>
       </div>
     </StaffShell>

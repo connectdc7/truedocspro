@@ -453,3 +453,38 @@ export function ProgressStrip({ order, hasCompletedDoc }) {
     </ol>
   )
 }
+
+// Notes that stay with the staff member while they scroll: a button fixed beside the jump button
+// opens a floating panel, so a note can be added from anywhere on the order page.
+export function FloatingNotes({ orderId, refreshKey }) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+  return (
+    <>
+      {open && (
+        <div role="dialog" aria-label="Internal notes" className="fixed bottom-20 right-5 z-40 flex max-h-[75vh] w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--parchment)] shadow-2xl">
+          <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-2">
+            <span className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Notes</span>
+            <button type="button" onClick={() => setOpen(false)} className="rounded-full px-3 py-1 text-xs text-[var(--ink)] hover:text-[var(--wax)]" aria-label="Close notes">Close</button>
+          </div>
+          <div className="overflow-y-auto p-3 [&>div]:mt-0 [&>div]:border-0 [&>div]:bg-transparent [&>div]:p-2">
+            <NotesCard orderId={orderId} refreshKey={refreshKey} />
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="fixed bottom-5 right-36 z-40 rounded-full border border-[var(--ink)]/20 bg-[var(--navy)] px-5 py-3 text-sm font-medium text-[var(--parchment)] shadow-lg hover:bg-[var(--wax)] transition-colors"
+      >
+        {open ? 'Hide notes' : 'Notes'}
+      </button>
+    </>
+  )
+}
