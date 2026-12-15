@@ -6,7 +6,17 @@ import SignaturePad from '../components/SignaturePad'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import CourierRates from '../components/CourierRates'
-import { JOB_TYPES, STATUS_LABELS, nextStep, eventLabel, fmt, fmtPickup, mapsUrl as mapsLink, routeUrl } from '../lib/courier'
+import { JOB_TYPES, STATUS_LABELS, nextStep, eventLabel, fmt, fmtPickup, mapsUrl as mapsLink, routeUrl, easternNow, addDays, usd } from '../lib/courier'
+
+const etDate = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+const ago = (d) => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000))
+  if (m < 1) return 'just now'
+  if (m < 60) return `${m} min ago`
+  if (m < 1440) return `${Math.round(m / 60)} hr ago`
+  return `${Math.round(m / 1440)} d ago`
+}
+const STATUS_BAR = { offered: 'bg-[var(--wax)]', assigned: 'bg-[var(--navy)]', en_route: 'bg-amber-500', picked_up: 'bg-emerald-600', completed: 'bg-[var(--complete)]' }
 
 function JobCard({ job, userId, onChanged }) {
   const [open, setOpen] = useState(false)
@@ -42,6 +52,7 @@ function JobCard({ job, userId, onChanged }) {
   }
 
   async function submit(status) {
+    if (job.demo) return setError('Preview only. Nothing is saved here.')
     setBusy(true)
     setError('')
     try {
@@ -73,6 +84,7 @@ function JobCard({ job, userId, onChanged }) {
   }
 
   async function respond(accept) {
+    if (job.demo) return setError('Preview only. Nothing is saved here.')
     setBusy(true)
     setError('')
     const { error } = await supabase.rpc('courier_respond_job', { p_job: job.id, p_accept: accept, p_reason: accept ? null : reason.trim() || null })
@@ -87,6 +99,7 @@ function JobCard({ job, userId, onChanged }) {
   }
 
   async function addNote() {
+    if (job.demo) return setError('Preview only. Nothing is saved here.')
     if (!note.trim() && !photo) return
     setBusy(true)
     setError('')
@@ -111,8 +124,9 @@ function JobCard({ job, userId, onChanged }) {
   const mapsUrl = job.address ? mapsLink(job.address) : null
 
   return (
-    <div className={`rounded-2xl border bg-white/40 p-5 ${closed ? 'border-[var(--line)] opacity-75' : 'border-[var(--wax)]/40'}`}>
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-start justify-between gap-3 text-left">
+    <div className={`relative overflow-hidden rounded-2xl border bg-white/60 p-5 pl-6 shadow-sm ${closed ? 'border-[var(--line)] opacity-75' : 'border-[var(--wax)]/40'}`}>
+      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${STATUS_BAR[job.status] || 'bg-[var(--line)]'}`} />
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-start justify-between gap-3 text-left">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--wax)]">{JOB_TYPES[job.job_type]}</p>
           <p className="font-display mt-1 text-lg font-semibold text-[var(--ink)]">{job.location_name || job.document_name}</p>
@@ -126,11 +140,37 @@ function JobCard({ job, userId, onChanged }) {
           )}
           {job.pickup_date && <p className="mt-1 text-sm font-medium text-[var(--ink)]">Pickup: {fmtPickup(job.pickup_date, job.pickup_window)}</p>}
           {job.scheduled_for && <p className="mt-1 text-xs text-[var(--slate)]">By {fmt(job.scheduled_for)}</p>}
+          {offered && job.created_at && <p className="mt-1 text-xs text-[var(--wax)]">Offered {ago(job.created_at)}</p>}
+          {job.address && !open && (
+            <p className="mt-2 text-sm text-[var(--ink)]">
+              <span className="text-[var(--slate)]">From</span> {job.address}
+              {job.dropoff_address && <><br /><span className="text-[var(--slate)]">To</span> {job.dropoff_address}</>}
+            </p>
+          )}
         </div>
         <span className={`shrink-0 rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-wide ${closed ? 'bg-[var(--complete)] text-white' : 'bg-[var(--navy)] text-[var(--parchment)]'}`}>
           {STATUS_LABELS[job.status]}
         </span>
       </button>
+
+      {!open && !closed && (offered || (step && !step.needsProof)) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {offered ? (
+            <>
+              <button type="button" disabled={busy} onClick={() => respond(true)} className="min-h-11 rounded-full bg-[var(--navy)] px-6 text-sm font-medium text-white hover:bg-[var(--wax)] disabled:opacity-50">{busy ? 'Saving…' : 'Accept'}</button>
+              <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-full border border-[var(--navy)] px-5 text-sm font-medium text-[var(--navy)]">Details or decline</button>
+            </>
+          ) : (
+            <button type="button" disabled={busy} onClick={() => submit(step.status)} className="min-h-11 rounded-full bg-[var(--wax)] px-6 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] disabled:opacity-50">{busy ? 'Saving…' : step.label}</button>
+          )}
+          {error && <span className="text-sm text-[var(--wax)]">{error}</span>}
+        </div>
+      )}
+      {!open && !closed && !offered && step?.needsProof && (
+        <div className="mt-3">
+          <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-full bg-[var(--wax)] px-6 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)]">Add proof &amp; complete</button>
+        </div>
+      )}
 
       {open && (
         <div className="mt-4 space-y-4 border-t border-[var(--line)] pt-4 text-sm text-[var(--ink)]">
@@ -296,14 +336,37 @@ function JobCard({ job, userId, onChanged }) {
   )
 }
 
+const DEMO_JOBS = (() => {
+  const t = easternNow().date
+  const iso = (m) => new Date(Date.now() - m * 60000).toISOString()
+  return [
+    { id: 'demo1', job_type: 'courier_run', status: 'offered', location_name: 'Rush courier run', document_name: 'Sealed envelope, 3 contracts', service: 'courier', address: '1600 K St NW, Washington, DC', dropoff_address: '8000 Westpark Dr, McLean, VA', client_name: 'Sample client', rush: true, pickup_date: t, pickup_window: '11:00-13:00', earn_cents: 4500, tip_cents: 0, created_at: iso(6), stops: [] },
+    { id: 'demo2', job_type: 'courier_run', status: 'assigned', location_name: 'Courier run', document_name: 'Signed lease packet', service: 'courier', address: '4800 Hampden Ln, Bethesda, MD', dropoff_address: '1300 Pennsylvania Ave NW, Washington, DC', client_name: 'Sample client', pickup_date: t, pickup_window: '13:00-15:00', earn_cents: 3000, tip_cents: 500, created_at: iso(90), stops: [] },
+    { id: 'demo3', job_type: 'courier_run', status: 'picked_up', location_name: 'Courier run', document_name: 'Medical records', service: 'courier', address: '2000 Pennsylvania Ave NW, Washington, DC', dropoff_address: '900 N Glebe Rd, Arlington, VA', client_name: 'Sample client', pickup_date: t, pickup_window: '09:00-11:00', earn_cents: 3500, tip_cents: 0, created_at: iso(240), stops: [] },
+    { id: 'demo4', job_type: 'courier_run', status: 'assigned', location_name: 'Courier run', document_name: 'Contract originals', service: 'courier', address: '1 Research Ct, Rockville, MD', dropoff_address: '1100 Wilson Blvd, Arlington, VA', client_name: 'Sample client', pickup_date: addDays(t, 2), pickup_window: '11:00-13:00', earn_cents: 5000, tip_cents: 0, created_at: iso(300), stops: [] },
+    { id: 'demo5', job_type: 'courier_run', status: 'completed', location_name: 'Courier run', document_name: 'Legal filing', service: 'courier', address: '500 E St SW, Washington, DC', dropoff_address: '6400 Goldsboro Rd, Bethesda, MD', client_name: 'Sample client', pickup_date: t, pickup_window: '09:00-11:00', earn_cents: 3000, tip_cents: 700, completed_at: iso(120), created_at: iso(500), stops: [] },
+  ].map((j) => ({ ...j, demo: true }))
+})()
+
+function Stat({ label, value, sub }) {
+  return (
+    <div className="rounded-xl border border-[var(--line)] bg-white/70 px-4 py-3">
+      <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">{label}</p>
+      <p className="font-display mt-1 text-2xl font-semibold text-[var(--ink)]">{value}</p>
+      {sub && <p className="text-xs text-[var(--slate)]">{sub}</p>}
+    </div>
+  )
+}
+
 export default function Courier() {
   const { user, profile, isCourier } = useAuth()
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [tab, setTab] = useState(null)
 
   const load = useCallback(async () => {
-    if (!isCourier) { setLoading(false); return } // admin preview: nothing is assigned to this account
+    if (!isCourier) { setJobs(DEMO_JOBS); setLoading(false); return } // admin preview: sample jobs, nothing is saved
     const { data, error } = await supabase.rpc('courier_my_jobs')
     if (error) setError(error.message)
     else setJobs(data || [])
@@ -314,54 +377,127 @@ export default function Courier() {
     load()
   }, [load])
 
+  const today = easternNow().date
   const offers = jobs.filter((j) => j.status === 'offered')
-  const active = jobs.filter((j) => j.status !== 'completed' && j.status !== 'offered')
+  const open = jobs.filter((j) => j.status !== 'completed' && j.status !== 'offered')
+  const isUpcoming = (j) => j.pickup_date && j.pickup_date > today && j.status === 'assigned'
+  const todayJobs = open.filter((j) => !isUpcoming(j))
+  const upcoming = open.filter(isUpcoming)
   const done = jobs.filter((j) => j.status === 'completed')
+
+  // Earnings from completed courier runs (document legs have no per-job pay figure)
+  const weekStart = (() => {
+    const d = new Date(`${today}T12:00:00Z`)
+    const back = (d.getUTCDay() + 6) % 7
+    return addDays(today, -back)
+  })()
+  const sum = (list) => list.reduce((n, j) => n + (j.earn_cents || 0) + (j.tip_cents || 0), 0)
+  const doneOn = (fn) => done.filter((j) => j.completed_at && fn(etDate(j.completed_at)))
+  const earnToday = sum(doneOn((d) => d === today))
+  const earnWeek = sum(doneOn((d) => d >= weekStart))
+  const earnMonth = sum(doneOn((d) => d.slice(0, 7) === today.slice(0, 7)))
+  const tipsMonth = doneOn((d) => d.slice(0, 7) === today.slice(0, 7)).reduce((n, j) => n + (j.tip_cents || 0), 0)
+
+  const tabs = [
+    { id: 'offers', label: 'Offers', n: offers.length, list: offers },
+    { id: 'today', label: 'Today', n: todayJobs.length, list: todayJobs },
+    { id: 'upcoming', label: 'Upcoming', n: upcoming.length, list: upcoming },
+    { id: 'done', label: 'Completed', n: done.length, list: done },
+  ]
+  const current = tab || (offers.length ? 'offers' : todayJobs.length ? 'today' : upcoming.length ? 'upcoming' : 'today')
+  const shown = tabs.find((t) => t.id === current)
+
+  // One route for today's open jobs, in the order of their pickup windows
+  const routeStops = []
+  todayJobs
+    .filter((j) => j.address)
+    .sort((a, b) => String(a.pickup_window || '').localeCompare(String(b.pickup_window || '')))
+    .forEach((j) => {
+      ;[j.address, ...(j.stops || []).map((x) => x.address), j.dropoff_address].filter(Boolean).forEach((addr) => {
+        if (routeStops[routeStops.length - 1] !== addr) routeStops.push(addr)
+      })
+    })
+  const dayRoute = routeStops.length >= 2 ? routeStops.slice(0, 10) : null
+
+  const first = profile?.full_name ? profile.full_name.split(' ')[0] : ''
 
   return (
     <Layout>
       <ScrollJump />
-      <section className="border-b border-[var(--line)] px-6 py-10">
-        <div className="mx-auto max-w-3xl">
+      <section className="border-b border-[var(--line)] bg-white/40 px-6 py-8">
+        <div className="mx-auto max-w-5xl">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Courier</p>
-          <h1 className="font-display mt-2 text-3xl font-semibold text-[var(--ink)]">
-            {profile?.full_name ? `Hi, ${profile.full_name.split(' ')[0]}` : 'Your jobs'}
-          </h1>
+          <h1 className="font-display mt-2 text-3xl font-semibold text-[var(--ink)]">{first ? `Hi, ${first}` : 'Your jobs'}</h1>
           <p className="mt-1 text-sm text-[var(--slate)]">
-            Tap a job to see the details. Every step you tap is logged with a timestamp, and a photo or signature
-            is required to complete a handoff.
+            {offers.length > 0 ? `${offers.length} new ${offers.length === 1 ? 'offer is' : 'offers are'} waiting. ` : ''}
+            {todayJobs.length} {todayJobs.length === 1 ? 'job' : 'jobs'} on your list today. Every step you tap is logged with a timestamp, and a photo or signature is required to complete a handoff.
           </p>
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat label="Earned today" value={usd(earnToday)} />
+            <Stat label="This week" value={usd(earnWeek)} />
+            <Stat label="This month" value={usd(earnMonth)} sub={tipsMonth > 0 ? `incl. ${usd(tipsMonth)} in tips` : undefined} />
+            <Stat label="Open jobs" value={open.length + offers.length} sub={upcoming.length ? `${upcoming.length} upcoming` : undefined} />
+          </div>
         </div>
       </section>
-      <section className="mx-auto max-w-3xl space-y-4 px-6 py-8">
-        {!isCourier && (
-          <p className="rounded-xl border border-[var(--wax)]/40 bg-[var(--wax)]/5 p-4 text-sm text-[var(--ink)]">
-            <strong>Admin preview.</strong> This is the page couriers see. Jobs assigned to couriers appear in their accounts, not here.
-          </p>
-        )}
-        {isCourier && <PayoutsCard role="courier" />}
-        <CourierRates />
-        {loading && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
-        {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
-        {!loading && active.length === 0 && offers.length === 0 && (
-          <p className="rounded-xl border border-[var(--line)] bg-white/40 p-5 text-sm text-[var(--slate)]">
-            No open jobs right now. New assignments appear here.
-          </p>
-        )}
-        {offers.length > 0 && (
-          <>
-            <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">New offers ({offers.length})</p>
-            {offers.map((j) => <JobCard key={j.id} job={j} userId={user.id} onChanged={load} />)}
-          </>
-        )}
-        {active.map((j) => <JobCard key={j.id} job={j} userId={user.id} onChanged={load} />)}
-        {done.length > 0 && (
-          <>
-            <p className="pt-4 font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Completed</p>
-            {done.map((j) => <JobCard key={j.id} job={j} userId={user.id} onChanged={load} />)}
-          </>
-        )}
-      </section>
+
+      <section className="px-6 py-8"><div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+          {!isCourier && (
+            <p className="rounded-xl border border-[var(--wax)]/40 bg-[var(--wax)]/5 p-4 text-sm text-[var(--ink)]">
+              <strong>Admin preview with sample jobs.</strong> This is what couriers see. The buttons don’t save anything here.
+            </p>
+          )}
+          <div role="tablist" aria-label="Job lists" className="sticky top-0 z-10 -mx-1 flex gap-2 overflow-x-auto bg-[var(--parchment)]/95 px-1 py-2 backdrop-blur">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={current === t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${
+                  current === t.id ? 'border-[var(--navy)] bg-[var(--navy)] text-[var(--parchment)]' : 'border-[var(--line)] bg-white/70 text-[var(--ink)] hover:border-[var(--wax)]'
+                }`}
+              >
+                {t.label}
+                {t.n > 0 && (
+                  <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${t.id === 'offers' && current !== 'offers' ? 'bg-[var(--wax)] text-white' : 'bg-black/10'}`}>{t.n}</span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {current === 'today' && dayRoute && (
+            <a
+              href={routeUrl(dayRoute[0], dayRoute[dayRoute.length - 1], dayRoute.slice(1, -1))}
+              target="_blank"
+              rel="noreferrer"
+              className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-[var(--navy)]/30 bg-[var(--navy)] px-5 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)]"
+            >
+              <span>Start today’s route in Maps</span>
+              <span className="font-mono text-xs opacity-80">{dayRoute.length} stops →</span>
+            </a>
+          )}
+
+          {loading && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
+          {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
+          {!loading && shown.list.length === 0 && (
+            <p className="rounded-xl border border-[var(--line)] bg-white/40 p-5 text-sm text-[var(--slate)]">
+              {current === 'offers' && 'No new offers right now. When a job is offered to you it appears here and we email you.'}
+              {current === 'today' && 'Nothing on your list today. New assignments appear here.'}
+              {current === 'upcoming' && 'No upcoming jobs yet.'}
+              {current === 'done' && 'Completed jobs will be listed here.'}
+            </p>
+          )}
+          {shown.list.map((j) => <JobCard key={j.id} job={j} userId={user.id} onChanged={load} />)}
+        </div>
+
+        <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+          {isCourier && <PayoutsCard role="courier" />}
+          <CourierRates />
+        </aside>
+      </div></section>
     </Layout>
   )
 }
