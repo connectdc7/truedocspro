@@ -35,7 +35,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--parchment)]/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-4">
         <Link to="/" className="flex shrink-0 items-center gap-3 whitespace-nowrap">
           <SealGraphic size={52} large />
           <span className="logo-entrance font-display text-xl font-semibold tracking-tight text-[var(--ink)]">
