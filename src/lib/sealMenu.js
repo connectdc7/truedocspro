@@ -57,7 +57,7 @@ export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier, isNot
   if (pathname === '/portal') {
     const items = [{ to: '/portal/new', label: '+ Submit a document' }]
     if (isStaff) items.push({ to: '/staff', label: 'Staff home' })
-    if (isCourier) items.push({ to: '/courier', label: 'Courier jobs' })
+    if (isCourier || isAdmin) items.push({ to: '/courier', label: isCourier ? 'Courier jobs' : 'Courier page (preview)' })
     if (isNotary || isAdmin) items.push({ to: '/notary', label: 'Online notary dashboard' })
     items.push({ to: '/app', label: 'Get the app' }, { to: '/blog', label: 'Blog & updates' })
     return { section: 'Your documents', items }
@@ -81,7 +81,7 @@ export function getContextualMenu(pathname, { isStaff, isAdmin, isCourier, isNot
     { to: '/portal', label: 'My documents' },
   ]
   if (isStaff) items.push({ to: '/staff', label: 'Staff home' })
-  if (isCourier) items.push({ to: '/courier', label: 'Courier jobs' })
+  if (isCourier || isAdmin) items.push({ to: '/courier', label: isCourier ? 'Courier jobs' : 'Courier page (preview)' })
   if (isNotary || isAdmin) items.push({ to: '/notary', label: 'Online notary dashboard' })
   items.push({ to: '/app', label: 'Get the app' }, { to: '/blog', label: 'Blog & updates' })
   return { section: 'Quick links', items }

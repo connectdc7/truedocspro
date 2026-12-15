@@ -297,17 +297,18 @@ function JobCard({ job, userId, onChanged }) {
 }
 
 export default function Courier() {
-  const { user, profile } = useAuth()
+  const { user, profile, isCourier } = useAuth()
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
+    if (!isCourier) { setLoading(false); return } // admin preview: nothing is assigned to this account
     const { data, error } = await supabase.rpc('courier_my_jobs')
     if (error) setError(error.message)
     else setJobs(data || [])
     setLoading(false)
-  }, [])
+  }, [isCourier])
 
   useEffect(() => {
     load()
@@ -333,7 +334,12 @@ export default function Courier() {
         </div>
       </section>
       <section className="mx-auto max-w-3xl space-y-4 px-6 py-8">
-        <PayoutsCard role="courier" />
+        {!isCourier && (
+          <p className="rounded-xl border border-[var(--wax)]/40 bg-[var(--wax)]/5 p-4 text-sm text-[var(--ink)]">
+            <strong>Admin preview.</strong> This is the page couriers see. Jobs assigned to couriers appear in their accounts, not here.
+          </p>
+        )}
+        {isCourier && <PayoutsCard role="courier" />}
         <CourierRates />
         {loading && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
         {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
