@@ -19,7 +19,14 @@ function Card({ to, count, label, hint, tone }) {
 
 export default function StaffHome() {
   useDocumentHead({ title: 'Staff home', description: 'Staff home', path: '/staff', noindex: true })
-  const { isAdmin, profile } = useAuth()
+  const { isAdmin, profile, refreshProfile } = useAuth()
+  const [alertsOn, setAlertsOn] = useState(true)
+  useEffect(() => { if (profile && profile.notify_new_orders === false) setAlertsOn(false) }, [profile])
+  async function toggleAlerts(on) {
+    setAlertsOn(on)
+    const { error } = await supabase.rpc('set_my_order_alerts', { p_on: on })
+    if (error) setAlertsOn(!on); else refreshProfile?.()
+  }
   const [c, setC] = useState({})
 
   useEffect(() => {
@@ -66,6 +73,10 @@ export default function StaffHome() {
             <Card to="/staff/orders" count={c.inProcess} label="In process" hint="Being worked on" />
             <Card to="/staff/orders" count={c.unpaidOrders} label="Unpaid over 24 hours" hint="Follow up with the client" tone="urgent" />
           </div>
+          <label className="mt-3 flex items-center gap-2 text-sm text-[var(--slate)]">
+            <input type="checkbox" checked={alertsOn} onChange={(e) => toggleAlerts(e.target.checked)} />
+            Email me when a new paid order is waiting in the open queue
+          </label>
         </div>
         {isAdmin && (
           <>
