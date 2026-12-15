@@ -2075,3 +2075,13 @@ alter table public.orders add column if not exists open_alert_sent boolean not n
 -- cron job 'notify-open-orders-5min' posts to /functions/v1/notify-open-orders
 
 -- rpc admin_stats(): admin-only jsonb used by /staff/reports
+
+-- ---------------------------------------------------------------------------------------------
+-- Promo codes on courier and notary, homepage reviews (added Dec 2026; already applied to the live project)
+-- ---------------------------------------------------------------------------------------------
+-- promo_codes.applies_to text[] ('document','courier','notary'); courier_requests / ron_requests gained promo_code + discount_cents.
+-- rpc promo_lookup(code, email, scope): service-role only; one use per customer email across all three products; customer limit.
+-- rpc admin_promo_usage(): admin-only usage numbers for the staff panel.
+-- Courier and notary discounts come out of the platform fee only (capped at it), so provider pay never drops.
+-- Founding code created: FOUNDING20, 20% off, first 25 customers, all three products (editable in Staff > Courier rates & platform fee > Promo codes).
+-- site_reviews table (admin-managed, real reviews only) and rpc public_reviews() (published reviews + Google review link) for the homepage.

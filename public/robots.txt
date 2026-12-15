@@ -4,6 +4,7 @@ Disallow: /portal
 Disallow: /staff
 Disallow: /login
 Disallow: /track/
+Disallow: /order-status/
 Disallow: /ron/
 Disallow: /notary
 
