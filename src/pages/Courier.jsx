@@ -364,6 +364,21 @@ export default function Courier() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [tab, setTab] = useState(null)
+  const [available, setAvailable] = useState(true)
+  const [availBusy, setAvailBusy] = useState(false)
+  const [availErr, setAvailErr] = useState('')
+  useEffect(() => { if (profile && profile.courier_available === false) setAvailable(false) }, [profile])
+
+  async function toggleAvailable() {
+    const next = !available
+    setAvailable(next)
+    if (!isCourier) return // admin preview: nothing is saved
+    setAvailBusy(true)
+    setAvailErr('')
+    const { error } = await supabase.rpc('set_my_courier_availability', { p_available: next })
+    if (error) { setAvailable(!next); setAvailErr('Could not save. Check your connection and try again.') }
+    setAvailBusy(false)
+  }
 
   const load = useCallback(async () => {
     if (!isCourier) { setJobs(DEMO_JOBS); setLoading(false); return } // admin preview: sample jobs, nothing is saved
@@ -432,7 +447,27 @@ export default function Courier() {
             {offers.length > 0 ? `${offers.length} new ${offers.length === 1 ? 'offer is' : 'offers are'} waiting. ` : ''}
             {todayJobs.length} {todayJobs.length === 1 ? 'job' : 'jobs'} on your list today. Every step you tap is logged with a timestamp, and a photo or signature is required to complete a handoff.
           </p>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className={`mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${available ? 'border-emerald-300 bg-emerald-50' : 'border-amber-300 bg-amber-50'}`}>
+            <div>
+              <p className="text-sm font-semibold text-[var(--ink)]">{available ? 'You’re available for new jobs' : 'You’re off — no new jobs'}</p>
+              <p className="text-xs text-[var(--slate)]">
+                {available ? 'New customer bookings can be assigned to you.' : 'New bookings skip you until you switch back on. Jobs you already have stay on your list.'}
+              </p>
+              {availErr && <p className="text-xs text-[var(--wax)]">{availErr}</p>}
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={available}
+              aria-label="Available for new jobs"
+              disabled={availBusy}
+              onClick={toggleAvailable}
+              className={`relative h-8 w-14 shrink-0 rounded-full transition-colors disabled:opacity-60 ${available ? 'bg-emerald-600' : 'bg-slate-400'}`}
+            >
+              <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${available ? 'left-7' : 'left-1'}`} />
+            </button>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="Earned today" value={usd(earnToday)} />
             <Stat label="This week" value={usd(earnWeek)} />
             <Stat label="This month" value={usd(earnMonth)} sub={tipsMonth > 0 ? `incl. ${usd(tipsMonth)} in tips` : undefined} />

@@ -46,7 +46,7 @@ export default function StaffTeam() {
   const [courierMsg, setCourierMsg] = useState(null)
 
   async function loadCouriers() {
-    const { data } = await supabase.from('profiles').select('id, email, full_name, phone').eq('is_courier', true).order('email')
+    const { data } = await supabase.from('profiles').select('id, email, full_name, phone, courier_available').eq('is_courier', true).order('email')
     setCouriers(data || [])
   }
   useEffect(() => {
@@ -334,7 +334,10 @@ export default function StaffTeam() {
             {couriers.map((c) => (
               <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--line)] bg-white/60 px-4 py-2.5 text-sm">
                 <Link to={`/staff/team/${c.id}`} className="text-[var(--ink)] hover:text-[var(--wax)] hover:underline">{c.full_name ? `${c.full_name} · ` : ''}{c.email}</Link>
-                <button type="button" onClick={() => removeCourier(c.id)} className="text-xs text-[var(--wax)] underline">Remove</button>
+                <span className="flex items-center gap-3">
+                  <span className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wide ${c.courier_available === false ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'}`}>{c.courier_available === false ? 'Off — no new jobs' : 'Available'}</span>
+                  <button type="button" onClick={() => removeCourier(c.id)} className="text-xs text-[var(--wax)] underline">Remove</button>
+                </span>
               </div>
             ))}
           </div>

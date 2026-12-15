@@ -2085,3 +2085,9 @@ alter table public.orders add column if not exists open_alert_sent boolean not n
 -- Courier and notary discounts come out of the platform fee only (capped at it), so provider pay never drops.
 -- Founding code created: FOUNDING20, 20% off, first 25 customers, all three products (editable in Staff > Courier rates & platform fee > Promo codes).
 -- site_reviews table (admin-managed, real reviews only) and rpc public_reviews() (published reviews + Google review link) for the homepage.
+
+-- Courier availability toggle (added 2026-12-15): couriers can switch "available for new jobs" off.
+-- courier-request-create skips unavailable couriers when picking who a customer pays.
+alter table public.profiles add column if not exists courier_available boolean not null default true;
+alter table public.profiles add column if not exists courier_available_changed_at timestamptz;
+-- rpc set_my_courier_availability(p_available boolean): security definer, couriers only, updates own row.

@@ -24,7 +24,7 @@ export default function PlatformSettings() {
   const load = useCallback(async () => {
     const [{ data: s }, { data: p }, { data: cr }, { data: rr }, { data: rs }] = await Promise.all([
       supabase.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('profiles').select('id, full_name, email, is_courier, is_notary, stripe_account_id, stripe_payouts_enabled, stripe_details_submitted').or('is_courier.eq.true,is_notary.eq.true'),
+      supabase.from('profiles').select('id, full_name, email, is_courier, is_notary, courier_available, stripe_account_id, stripe_payouts_enabled, stripe_details_submitted').or('is_courier.eq.true,is_notary.eq.true'),
       supabase.from('courier_requests').select('courier_id, status, quote_cents, application_fee_cents, stripe_account_id').in('status', ['paid', 'assigned', 'en_route', 'picked_up', 'completed']),
       supabase.from('ron_requests').select('status, amount_cents, application_fee_cents, stripe_account_id').in('status', ['booked', 'completed']),
       supabase.from('ron_settings').select('extra_doc_cents, max_notary_fee_cents').eq('id', 1).maybeSingle(),
@@ -103,6 +103,7 @@ export default function PlatformSettings() {
         <span className="flex flex-wrap items-center gap-3">
           {s && <span className="text-xs text-[var(--slate)]">{s.jobs} paid job{s.jobs === 1 ? '' : 's'} · {usd(s.gross)} collected · {usd(s.fees)} your fees</span>}
           <span className={`rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-wide ${cls}`}>{label}</span>
+          {p.is_courier && p.courier_available === false && <span className="rounded-full bg-amber-100 px-3 py-1 font-mono text-[10px] uppercase tracking-wide text-amber-900">Off today</span>}
         </span>
       </li>
     )
@@ -159,7 +160,7 @@ export default function PlatformSettings() {
                 </select>
               )}
             </div>
-            <p className="mt-1 text-xs text-[var(--slate)]">Only couriers who finished Stripe setup can be picked. Customers pay the picked courier directly.</p>
+            <p className="mt-1 text-xs text-[var(--slate)]">Only couriers who finished Stripe setup and are marked available can be picked. Customers pay the picked courier directly.</p>
           </div>
 
           <div>
