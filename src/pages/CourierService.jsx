@@ -65,7 +65,7 @@ function DeliveryOptions({ form, setForm, onChange }) {
   }
   const card = (on) => `flex-1 rounded-xl border p-4 text-left transition-colors ${on ? 'border-[var(--navy)] bg-[var(--navy)]/5 ring-1 ring-[var(--navy)]' : 'border-[var(--line)] bg-white/60 hover:border-[var(--navy)]/50'}`
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className={lab}>Delivery option</legend>
       <div className="mt-1 flex flex-col gap-3 sm:flex-row">
         <button type="button" onClick={choosePriority} disabled={!priorityOk} aria-pressed={priority} className={`${card(priority)} disabled:cursor-not-allowed disabled:opacity-50`}>
@@ -233,21 +233,13 @@ export default function CourierService() {
         </p>
       </section>
 
-      <section className="mx-auto grid max-w-5xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr]">
-        <div>
+      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)] lg:gap-14">
+        <div className="min-w-0">
           {cancelled && (
             <p className="mb-4 rounded-lg bg-[var(--wax)]/10 p-3 text-sm text-[var(--ink)]">
               Payment was cancelled — your request wasn’t booked. You can request a new quote below.
             </p>
           )}
-          <div className="mb-6 overflow-hidden rounded-2xl border border-[var(--line)] bg-white/40">
-            <Suspense fallback={<div className="flex h-[340px] items-center justify-center font-mono text-xs text-[var(--slate)] md:h-[400px]">Loading map…</div>}>
-              <CourierMap points={mapPoints} line={quote?.line} className="h-[340px] w-full md:h-[400px]" />
-            </Suspense>
-            <p className="px-4 py-2 text-xs text-[var(--slate)]">
-              {quote ? 'Your route, in the order we’ll drive it.' : 'We serve Washington, DC, Maryland and Virginia. Pick your addresses and your route appears here.'}
-            </p>
-          </div>
           <form onSubmit={getQuote} className="space-y-4 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Request a courier</p>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -319,6 +311,7 @@ export default function CourierService() {
               <p className="mt-1 text-sm text-[var(--slate)]">
                 {quote.distance_miles} driving miles · about {fmtMins(quote.drive_minutes)} of driving{quote.stops.length > 0 ? ` across ${quote.stops.length + 1} legs` : ''}
               </p>
+              <a href="#route-map" className="mt-2 inline-block text-xs text-[var(--wax)] underline">See your route on the map ↓</a>
               {quote.approximate_route && (
                 <p className="mt-1 text-xs text-[var(--wax)]">Route service was busy, so distance and time are estimates. Your final price is confirmed at booking.</p>
               )}
@@ -396,6 +389,16 @@ export default function CourierService() {
             Need documents notarized, apostilled, or legalized too? <Link to="/services" className="text-[var(--wax)] underline">See our document services</Link>.
           </p>
         </aside>
+      </section>
+      <section id="route-map" className="mx-auto max-w-6xl px-6 pb-16">
+        <div className="overflow-hidden rounded-2xl border border-[var(--line)] bg-white/40">
+          <Suspense fallback={<div className="flex h-[340px] items-center justify-center font-mono text-xs text-[var(--slate)] md:h-[440px]">Loading map…</div>}>
+            <CourierMap points={mapPoints} line={quote?.line} className="h-[340px] w-full md:h-[440px]" />
+          </Suspense>
+          <p className="px-4 py-2 text-xs text-[var(--slate)]">
+            {quote ? 'Your route, in the order we’ll drive it.' : 'We serve Washington, DC, Maryland and Virginia. Pick your addresses and your route appears here.'}
+          </p>
+        </div>
       </section>
     </Layout>
   )
