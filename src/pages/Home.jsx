@@ -7,6 +7,7 @@ import CountryChecker from '../components/CountryChecker'
 import CountryFinder from '../components/CountryFinder'
 import { NotaryVisual, ApostilleVisual, EmbassyVisual, CourierVisual, OnlineNotaryVisual } from '../components/ServiceVisuals'
 import { NotaryFrontVisual, ApostilleFrontVisual, EmbassyFrontVisual, CourierFrontVisual, OnlineNotaryFrontVisual } from '../components/ServiceFrontVisuals'
+import ReviewsSection from '../components/ReviewsSection'
 import useDocumentHead from '../lib/useDocumentHead'
 
 const SERVICES = [
@@ -234,6 +235,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <ReviewsSection />
 
       {/* CTA */}
       <section className="mx-auto max-w-6xl px-6 py-20 text-center">

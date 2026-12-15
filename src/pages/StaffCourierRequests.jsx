@@ -4,6 +4,7 @@ import StaffShell from '../components/StaffShell'
 import CourierRates from '../components/CourierRates'
 import PlatformSettings from '../components/PlatformSettings'
 import PromoCodes from '../components/PromoCodes'
+import ReviewsManager from '../components/ReviewsManager'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { usd, fmt, fmtPickup, fmtDay, easternNow, addDays, routeUrl, PICKUP_WINDOWS } from '../lib/courier'
@@ -296,6 +297,7 @@ export default function StaffCourierRequests() {
         <CourierRates />
         {isAdmin && <PlatformSettings />}
         {isAdmin && <PromoCodes />}
+        {isAdmin && <ReviewsManager />}
         {loading && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
         {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
         {couriers.length === 0 && !loading && (
