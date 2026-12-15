@@ -76,6 +76,10 @@ export function PaymentCard({ order, clientEmail, isAdmin, onChanged }) {
   const [method, setMethod] = useState('cash')
   const [amount, setAmount] = useState('')
   const [payNote, setPayNote] = useState('')
+  const [showRefund, setShowRefund] = useState(false)
+  const [refundAmt, setRefundAmt] = useState('')
+  const [refundWhy, setRefundWhy] = useState('')
+  const [refundEmail, setRefundEmail] = useState(true)
 
   const paid = order.payment_status === 'paid'
   const expected = orderTotalCents(order)
@@ -138,6 +142,32 @@ export function PaymentCard({ order, clientEmail, isAdmin, onChanged }) {
     onChanged({ payment_status: 'unpaid', payment_method: null, paid_at: null }, true)
   }
 
+  async function refund(e) {
+    e.preventDefault()
+    setError(''); setMsg('')
+    const left = (order.amount_cents || 0) - (order.refunded_cents || 0)
+    const dollars = refundAmt === '' ? left / 100 : Number(refundAmt)
+    if (!(dollars > 0)) return setError('Enter the amount to refund.')
+    const cents = Math.round(dollars * 100)
+    if (cents > left) return setError(`The most you can still refund is ${usd(left)}.`)
+    const onlineCard = !order.payment_method && order.stripe_checkout_session_id
+    const ok = window.confirm(onlineCard
+      ? `Refund ${usd(cents)} to the client's card? This sends real money back through Stripe and cannot be undone.`
+      : `Record a ${usd(cents)} refund? Nothing is sent automatically. You must return the money yourself (${order.payment_method ? order.payment_method.replace('_', ' ') : 'how it was paid'}).`)
+    if (!ok) return
+    setBusy(true)
+    const { data, error: fnErr } = await supabase.functions.invoke('refund-order', {
+      body: { order_id: order.id, amount_cents: cents, reason: refundWhy, email_client: refundEmail },
+    })
+    let problem = data?.error
+    if (fnErr && !problem) { try { problem = (await fnErr.context.json())?.error } catch { problem = fnErr.message } }
+    setBusy(false)
+    if (problem) return setError(problem)
+    setShowRefund(false); setRefundAmt(''); setRefundWhy('')
+    setMsg(`Refunded ${usd(cents)}${data?.emailed ? ' and the client was emailed' : ''}.`)
+    onChanged({ refunded_cents: data.refunded_cents, refunded_at: new Date().toISOString() }, true)
+  }
+
   const how = order.payment_method ? order.payment_method.replace('_', ' ') : order.stripe_checkout_session_id ? 'card online (Stripe)' : ''
 
   return (
@@ -150,7 +180,37 @@ export function PaymentCard({ order, clientEmail, isAdmin, onChanged }) {
             {how ? `Received by ${how}` : 'Received'}{order.paid_at ? ` on ${new Date(order.paid_at).toLocaleDateString()}` : ''}
             {order.promo_code ? ` · Promo ${order.promo_code} (−${usd(order.discount_cents)})` : ''}
           </p>
-          {isAdmin && <button type="button" onClick={markUnpaid} disabled={busy} className="mt-3 text-xs text-[var(--wax)] underline">Mark as unpaid (fix a mistake)</button>}
+          {order.refunded_cents > 0 && (
+            <p className="mt-2 rounded-lg bg-[var(--wax)]/10 px-3 py-2 text-sm text-[var(--wax)]">
+              Refunded {usd(order.refunded_cents)}{order.refunded_cents >= order.amount_cents ? ' (in full)' : ` of ${usd(order.amount_cents)}`}
+            </p>
+          )}
+          {msg && <p className="mt-2 text-sm text-[var(--complete)]">{msg}</p>}
+          {error && <p className="mt-2 text-sm text-[var(--wax)]">{error}</p>}
+          {isAdmin && order.amount_cents - (order.refunded_cents || 0) > 0 && (
+            <button type="button" onClick={() => setShowRefund(!showRefund)} className={`${btnLine} mt-3`}>Refund…</button>
+          )}
+          {showRefund && (
+            <form onSubmit={refund} className="mt-3 grid gap-3 rounded-lg border border-[var(--line)] bg-white/50 p-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="refund-amt" className={label}>Amount ($)</label>
+                <input id="refund-amt" value={refundAmt} onChange={(e) => setRefundAmt(e.target.value)} inputMode="decimal" placeholder={((order.amount_cents - (order.refunded_cents || 0)) / 100).toFixed(2)} className={`${field} mt-1`} />
+                <p className="mt-1 text-xs text-[var(--slate)]">Leave blank to refund everything left.</p>
+              </div>
+              <div>
+                <label htmlFor="refund-why" className={label}>Reason</label>
+                <input id="refund-why" value={refundWhy} onChange={(e) => setRefundWhy(e.target.value)} placeholder="Document could not be certified" className={`${field} mt-1`} />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-[var(--ink)] sm:col-span-2">
+                <input type="checkbox" checked={refundEmail} onChange={(e) => setRefundEmail(e.target.checked)} /> Email the client about this refund
+              </label>
+              <div className="sm:col-span-2">
+                <button type="submit" disabled={busy} className={btnDark}>{busy ? 'Working…' : 'Issue refund'}</button>
+                <p className="mt-2 text-xs text-[var(--slate)]">Card payments are refunded through Stripe to the original card. Cash, check and Zelle payments are only recorded here; you return that money yourself.</p>
+              </div>
+            </form>
+          )}
+          {isAdmin && !(order.refunded_cents > 0) && <button type="button" onClick={markUnpaid} disabled={busy} className="mt-3 block text-xs text-[var(--wax)] underline">Mark as unpaid (fix a mistake)</button>}
         </div>
       ) : (
         <div className="mt-3">

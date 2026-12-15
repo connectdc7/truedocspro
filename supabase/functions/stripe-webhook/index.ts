@@ -25,6 +25,9 @@ async function sendEmail(to: string, subject: string, inner: string) {
 
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
 
+// Shown in the customer emails so they can always find the order again (also searchable at /order-status with their email)
+const numberLine = (n: unknown) => (n ? `<p><strong>Order number:</strong> ${esc(n)}<br/><span style="font-size:12px;color:#57616F;">Keep this number. You can look up your order any time at truedocpros.com/order-status with this number and your email.</span></p>` : '')
+
 const WINDOW_LABELS: Record<string, string> = {
   asap: 'As soon as possible',
   '09:00-11:00': '9–11 am',
@@ -54,6 +57,7 @@ async function sendBookingEmails(admin: any, id: string) {
     await sendEmail(r.contact_email, 'Your courier is booked — track it here', `
       <h2 style="font-family:Georgia,serif;">Courier booked</h2>
       <p>Hi ${esc(r.contact_name.split(' ')[0])}, we received your payment of <strong>${price}</strong>.</p>
+      ${numberLine(r.order_number)}
       ${when ? `<p><strong>Pickup time:</strong> ${esc(when)}</p>` : ''}
       <p><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/>${stopsLine(r)}<strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
       <p>We'll email you as your courier is assigned, picks up, and delivers.</p>
@@ -142,6 +146,7 @@ async function sendRonBookingEmails(admin: any, id: string) {
   await sendEmail(r.contact_email, `Your online notary appointment — ${when}`, `
     <h2 style="font-family:Georgia,serif;">You're booked</h2>
     <p>Hi ${esc(r.contact_name.split(' ')[0])}, we received your payment of <strong>${price}</strong>.</p>
+    ${numberLine(r.order_number)}
     <p><strong>Appointment:</strong> ${esc(when)}<br/><strong>Document:</strong> ${esc(r.document_description)}</p>
     <p>At your appointment time, open your private page and click <strong>Start your notarization</strong>. Have ready:</p>
     <ul style="line-height:1.7;"><li>A valid government-issued photo ID for every signer</li><li>A computer or phone with a camera, microphone and internet</li><li>Your document as a PDF or clear photo</li></ul>
@@ -200,9 +205,10 @@ Deno.serve(async (req) => {
     if (orderIds.length > 0) {
       await supabaseAdmin
         .from('orders')
-        .update({ payment_status: 'paid' })
+        .update({ payment_status: 'paid', paid_at: new Date().toISOString() })
         .in('id', orderIds)
         .eq('stripe_checkout_session_id', session.id)
+        .neq('payment_status', 'paid')
     }
 
     const courierRequestId = session.metadata?.courier_request_id
