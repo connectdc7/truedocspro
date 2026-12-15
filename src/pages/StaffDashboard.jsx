@@ -7,6 +7,27 @@ import OpenOrders from '../components/OpenOrders'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
 const STATUS_LABEL = { received: 'Received', in_process: 'In process', ready: 'Ready', shipped: 'Shipped / Returned' }
+// Why an order needs a person's attention, most urgent first. Returns { score, reasons[] }.
+const DAY = 86400000
+function attention(o, isAdmin) {
+  if (o.completed || o.status === 'shipped') return { score: 0, reasons: [] }
+  const now = Date.now()
+  const reasons = []
+  let score = 0
+  const add = (pts, text) => { score = Math.max(score, pts); reasons.push(text) }
+  if (o.needed_by_date) {
+    const today = new Date(); today.setHours(0, 0, 0, 0)
+    const days = Math.round((new Date(o.needed_by_date + 'T00:00:00').getTime() - today.getTime()) / DAY)
+    if (days < 0) add(100, 'Overdue')
+    else if (days <= 3) add(60, days === 0 ? 'Due today' : `Due in ${days}d`)
+  }
+  if (o.status === 'ready' && now - new Date(o.ready_at || o.updated_at || o.created_at).getTime() > 2 * DAY) add(50, 'Ready, not shipped')
+  if (o.payment_status !== 'paid' && now - new Date(o.created_at).getTime() > DAY) add(40, 'Unpaid')
+  if (o.status === 'received' && o.payment_status === 'paid' && now - new Date(o.created_at).getTime() > 2 * DAY) add(30, 'Not started')
+  if (isAdmin && !o.assigned_to && o.payment_status === 'paid') add(20, 'Unassigned')
+  return { score, reasons }
+}
+
 const TABS = ['all', 'received', 'in_process', 'ready', 'shipped']
 
 export default function StaffDashboard() {
@@ -22,6 +43,7 @@ export default function StaffDashboard() {
   const [fAssignee, setFAssignee] = useState('')
   const [fCountry, setFCountry] = useState('')
   const [sort, setSort] = useState('newest')
+  const [onlyAttention, setOnlyAttention] = useState(false)
   const [params] = useSearchParams()
   const [view, setView] = useState(params.get('view') === 'open' ? 'open' : 'mine')
   const [openCount, setOpenCount] = useState(null)
@@ -72,6 +94,7 @@ export default function StaffDashboard() {
     if (fPay) list = list.filter((o) => (fPay === 'paid' ? o.payment_status === 'paid' : o.payment_status !== 'paid'))
     if (fAssignee) list = list.filter((o) => (fAssignee === 'none' ? !o.assigned_to : o.assigned_to === fAssignee))
     if (fCountry) list = list.filter((o) => o.destination_country === fCountry)
+    if (onlyAttention) list = list.filter((o) => attention(o, isAdmin).score > 0)
     if (search.trim()) {
       const q = search.trim().toLowerCase().replace(/^#/, '')
       list = list.filter(
@@ -87,8 +110,16 @@ export default function StaffDashboard() {
     const sorted = [...list]
     if (sort === 'oldest') sorted.sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
     if (sort === 'needed') sorted.sort((a, b) => (a.needed_by_date || '9999').localeCompare(b.needed_by_date || '9999'))
+    if (sort === 'attention') sorted.sort((a, b) => attention(b, isAdmin).score - attention(a, isAdmin).score || new Date(a.created_at) - new Date(b.created_at))
     return sorted
-  }, [orders, tab, search, fService, fPay, fAssignee, fCountry, sort])
+  }, [orders, tab, search, fService, fPay, fAssignee, fCountry, sort, onlyAttention, isAdmin])
+
+  const attentionCount = useMemo(() => orders.filter((o) => attention(o, isAdmin).score > 0).length, [orders, isAdmin])
+
+  // Remember the list as shown, so the order page can offer Previous and Next in the same order
+  useEffect(() => {
+    try { sessionStorage.setItem('tdp_order_nav', JSON.stringify(filtered.map((o) => o.id))) } catch { /* private mode */ }
+  }, [filtered])
 
   const counts = useMemo(() => {
     const c = { all: orders.length, received: 0, in_process: 0, ready: 0, shipped: 0 }
@@ -161,12 +192,16 @@ export default function StaffDashboard() {
             {staffList.map((m) => <option key={m.id} value={m.id}>{m.full_name || m.email}</option>)}
           </select>
           <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} className="rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2 text-sm outline-none focus:border-[var(--wax)]">
+            <option value="attention">Needs attention first</option>
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
             <option value="needed">Needed soonest</option>
           </select>
-          {(fService || fPay || fAssignee || fCountry || search) && (
-            <button type="button" onClick={() => { setFService(''); setFPay(''); setFAssignee(''); setFCountry(''); setSearch('') }} className="text-sm text-[var(--wax)] hover:underline">Clear filters</button>
+          <label className="flex items-center gap-2 rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2 text-sm text-[var(--ink)]">
+            <input type="checkbox" checked={onlyAttention} onChange={(e) => setOnlyAttention(e.target.checked)} /> Needs attention ({attentionCount})
+          </label>
+          {(fService || fPay || fAssignee || fCountry || search || onlyAttention) && (
+            <button type="button" onClick={() => { setFService(''); setFPay(''); setFAssignee(''); setFCountry(''); setSearch(''); setOnlyAttention(false) }} className="text-sm text-[var(--wax)] hover:underline">Clear filters</button>
           )}
           <span className="ml-auto font-mono text-xs text-[var(--slate)]">{filtered.length} shown</span>
         </div>
@@ -222,6 +257,9 @@ export default function StaffDashboard() {
                         Expedited
                       </span>
                     )}
+                    {attention(o, isAdmin).reasons.map((r) => (
+                      <span key={r} className="ml-2 rounded-full bg-[var(--wax)]/15 px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--wax)]">{r}</span>
+                    ))}
                     {o.mail_in && (
                       <span className="ml-2 rounded-full bg-[var(--line)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--slate)]">
                         Mail-in

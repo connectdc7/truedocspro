@@ -492,9 +492,12 @@ export default function StaffOrderDetail() {
         style={order.completed ? { backgroundColor: 'var(--complete-bg)' } : undefined}
       >
       <section className="mx-auto max-w-6xl px-6 py-10">
-        <Link to="/staff/orders" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">
-          ← All documents
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link to="/staff/orders" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)] hover:text-[var(--wax)]">
+            ← All documents
+          </Link>
+          <OrderNav id={order.id} />
+        </div>
 
         <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
           <div className="flex-1">
@@ -1100,6 +1103,23 @@ export default function StaffOrderDetail() {
       </section>
       </div>
     </StaffShell>
+  )
+}
+
+// Previous / Next within the list the staff member just came from (saved by the orders list)
+function OrderNav({ id }) {
+  let ids = []
+  try { ids = JSON.parse(sessionStorage.getItem('tdp_order_nav') || '[]') } catch { ids = [] }
+  const i = ids.indexOf(id)
+  if (i === -1 || ids.length < 2) return null
+  const cls = 'rounded-full border border-[var(--line)] px-3 py-1.5 font-mono text-xs uppercase tracking-wide text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)]'
+  const off = 'rounded-full border border-[var(--line)] px-3 py-1.5 font-mono text-xs uppercase tracking-wide text-[var(--slate)] opacity-40'
+  return (
+    <nav aria-label="Orders in your list" className="flex items-center gap-2">
+      {i > 0 ? <Link to={`/staff/orders/${ids[i - 1]}`} className={cls}>← Previous</Link> : <span className={off}>← Previous</span>}
+      <span className="font-mono text-xs text-[var(--slate)]">{i + 1} of {ids.length}</span>
+      {i < ids.length - 1 ? <Link to={`/staff/orders/${ids[i + 1]}`} className={cls}>Next →</Link> : <span className={off}>Next →</span>}
+    </nav>
   )
 }
 
