@@ -5,7 +5,8 @@ import HeroVideo from '../components/HeroVideo'
 import ServiceFlipCard from '../components/ServiceFlipCard'
 import CountryChecker from '../components/CountryChecker'
 import CountryFinder from '../components/CountryFinder'
-import { NotaryVisual, ApostilleVisual, EmbassyVisual, CourierVisual, OnlineNotaryVisual } from '../components/ServiceVisuals'
+import { SERVICE_PRICING, ONLINE_NOTARY, usd } from '../lib/pricing'
+import { COURIER_FROM_PRICE } from '../lib/courierAreas'
 import { NotaryFrontVisual, ApostilleFrontVisual, EmbassyFrontVisual, CourierFrontVisual, OnlineNotaryFrontVisual } from '../components/ServiceFrontVisuals'
 import ReviewsSection from '../components/ReviewsSection'
 import useDocumentHead from '../lib/useDocumentHead'
@@ -18,6 +19,14 @@ const SERVICES = [
     turnaround: '3–7 business days',
     definition:
       'An apostille is a standardized certificate — recognized by every member of the 1961 Hague Convention — that authenticates a document for use in another member country, without any embassy visit required. One certificate, accepted everywhere in the Convention.',
+    gets: {
+      send: 'Your original document, or a scan to start (we tell you which one your document needs)',
+      back: 'The document with the state’s apostille certificate attached',
+      time: `${SERVICE_PRICING.apostille.standard} (${SERVICE_PRICING.apostille.expedited} expedited)`,
+      price: `From ${usd(SERVICE_PRICING.apostille.price)} per document, plus government fees at cost`,
+    },
+    steps: ['Upload', 'We get the apostille', 'You receive it'],
+    ctaLabel: 'Start an apostille order', ctaTo: '/portal/new',
   },
   {
     id: 'embassy',
@@ -26,6 +35,14 @@ const SERVICES = [
     turnaround: '4–6 weeks',
     definition:
       'For countries that haven\'t joined the Hague Convention, a document needs a full chain of authentication instead of a single apostille: notarization, then state-level authentication, then U.S. State Department authentication, and finally legalization by the destination country\'s own embassy or consulate.',
+    gets: {
+      send: 'Your original or a certified copy, plus the details of where it will be used',
+      back: 'The document legalized through every step, ending with the embassy or consulate',
+      time: `${SERVICE_PRICING.embassy.standard} (${SERVICE_PRICING.embassy.expedited} expedited)`,
+      price: `From ${usd(SERVICE_PRICING.embassy.price)} per document, plus government and embassy fees at cost`,
+    },
+    steps: ['Upload', 'We run the chain', 'You receive it'],
+    ctaLabel: 'Start a legalization order', ctaTo: '/portal/new',
   },
   {
     id: 'online',
@@ -34,6 +51,13 @@ const SERVICES = [
     turnaround: 'book a time slot',
     definition:
       'A remote online notarization (RON) lets you sign in front of a commissioned Maryland notary over a secure live video session, with identity verification and an electronic notarial record. Pick a time, pay online, and join from your phone or computer. Not every document or destination accepts RON, so check with the receiving party.',
+    gets: {
+      send: 'A valid photo ID and your document as a PDF, ready to sign on camera',
+      back: 'Your notarized document with an electronic notarial record',
+      time: 'You pick the time slot, and the session happens by live video',
+      price: `${usd(ONLINE_NOTARY.price)} per notarization`,
+    },
+    steps: ['Book and pay', 'Meet on video', 'Download it'],
   },
   {
     id: 'courier',
@@ -42,6 +66,13 @@ const SERVICES = [
     turnaround: 'same-day available',
     definition:
       'Our courier picks up documents or small packages from any address in DC, Maryland or Virginia and delivers them to another — to a client, an office, a Secretary of State, or an embassy. Get an instant price by distance, pay online, and track every step. You don\'t need a notary service to use it.',
+    gets: {
+      send: 'The pickup and drop-off addresses and what we are carrying',
+      back: 'Delivery to the address you chose, with tracking and email updates',
+      time: 'Same-day available, chosen when you book',
+      price: `From ${COURIER_FROM_PRICE}, priced by distance`,
+    },
+    steps: ['Get a quote', 'We pick it up', 'We deliver it'],
   },
 ]
 
@@ -131,12 +162,11 @@ export default function Home() {
                 name={s.name}
                 turnaround={s.turnaround}
                 definition={s.definition}
-                clip={s.id}
+                gets={s.gets}
+                steps={s.steps}
+                cta={s.ctaTo ? { to: s.ctaTo, label: s.ctaLabel } : null}
                 frontVisual={
                   s.id === 'notary' ? <NotaryFrontVisual /> : s.id === 'apostille' ? <ApostilleFrontVisual /> : s.id === 'courier' ? <CourierFrontVisual /> : s.id === 'online' ? <OnlineNotaryFrontVisual /> : <EmbassyFrontVisual />
-                }
-                visual={
-                  s.id === 'notary' ? <NotaryVisual /> : s.id === 'apostille' ? <ApostilleVisual /> : s.id === 'courier' ? <CourierVisual /> : s.id === 'online' ? <OnlineNotaryVisual /> : <EmbassyVisual />
                 }
                 checker={
                   s.id === 'apostille' ? (
