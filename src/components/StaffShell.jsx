@@ -16,6 +16,7 @@ function groups(isAdmin) {
           ? [
               { to: '/staff/courier-requests', label: 'Courier requests' },
               { to: '/notary', label: 'Notary sessions' },
+              { to: '/staff/reports', label: 'Reports' },
             ]
           : []),
       ],

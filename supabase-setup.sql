@@ -2058,3 +2058,20 @@ alter table public.order_notes enable row level security;
 
 -- Open orders queue: agents see a limited preview of unassigned orders and can take one (first come, first served)
 -- (functions open_orders(), claim_order(uuid), release_order(uuid) were applied directly in Supabase on 2026-12-14)
+
+-- ---------------------------------------------------------------------------------------------
+-- Refunds, staff alerts and reports (added Dec 2026; already applied to the live project)
+-- ---------------------------------------------------------------------------------------------
+-- orders.refunded_cents / refunded_at are written ONLY by the refund-order edge function (service role);
+-- trigger orders_guard_refund blocks any other update.
+alter table public.orders add column if not exists refunded_cents integer not null default 0 check (refunded_cents >= 0);
+alter table public.orders add column if not exists refunded_at timestamptz;
+-- (function guard_refund_fields + trigger orders_guard_refund: raise unless auth.role() = 'service_role')
+
+-- Staff email alerts for new paid, untaken orders (edge function notify-open-orders, pg_cron every 5 minutes)
+alter table public.profiles add column if not exists notify_new_orders boolean not null default true;
+alter table public.orders add column if not exists open_alert_sent boolean not null default false;
+-- rpc set_my_order_alerts(boolean): staff toggle their own alerts
+-- cron job 'notify-open-orders-5min' posts to /functions/v1/notify-open-orders
+
+-- rpc admin_stats(): admin-only jsonb used by /staff/reports

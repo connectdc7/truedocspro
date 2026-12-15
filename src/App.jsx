@@ -52,6 +52,7 @@ const OnlineNotary = lazy(() => import('./pages/OnlineNotary'))
 const RonTrack = lazy(() => import('./pages/RonTrack'))
 const NotaryDashboard = lazy(() => import('./pages/NotaryDashboard'))
 const StaffTeam = lazy(() => import('./pages/StaffTeam'))
+const StaffAnalytics = lazy(() => import('./pages/StaffAnalytics'))
 const StaffTeamMember = lazy(() => import('./pages/StaffTeamMember'))
 const StaffEmbassyFees = lazy(() => import('./pages/StaffEmbassyFees'))
 const StaffSosFees = lazy(() => import('./pages/StaffSosFees'))
@@ -130,6 +131,14 @@ export default function App() {
           element={
             <AdminRoute>
               <StaffTeamMember />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/staff/reports"
+          element={
+            <AdminRoute>
+              <StaffAnalytics />
             </AdminRoute>
           }
         />
