@@ -60,7 +60,7 @@ export default function OrderStatus() {
               {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
               <button disabled={busy} className="w-full rounded-full bg-[var(--navy)] px-6 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] disabled:opacity-60">{busy ? 'Looking…' : 'Check status'}</button>
             </form>
-            <p className="mt-6 text-sm text-[var(--slate)]">Have an account? <Link to="/portal" className="text-[var(--wax)] underline">Open your portal</Link>.</p>
+            <p className="mt-6 text-sm text-[var(--slate)]">You don’t need an account for this. Your order number (starting with TD-) is in your confirmation email. Have an account? <Link to="/portal" className="text-[var(--wax)] underline">Open your portal</Link> to see all your orders, download documents and message us.</p>
           </>
         )}
         {token && error && (

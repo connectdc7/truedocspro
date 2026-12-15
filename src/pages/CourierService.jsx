@@ -348,7 +348,7 @@ export default function CourierService() {
               </div>
               <div className="mt-5 border-t border-[var(--line)] pt-4">
                 <PromoField scope="courier" email={form.contact_email} value={promo} onChange={setPromo} />
-                <p className="mt-2 text-xs text-[var(--slate)]">Codes take money off our service fee, never your courier's pay or tip.</p>
+                <p className="mt-2 text-xs text-[var(--slate)]">The discount comes out of our own service fee, so it can be less than the percentage a code advertises (it never lowers your courier's pay).</p>
               </div>
               <Turnstile onVerify={setCaptchaToken} />
               <div className="mt-4 flex flex-wrap gap-3">

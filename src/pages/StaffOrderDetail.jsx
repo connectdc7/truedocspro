@@ -558,11 +558,6 @@ export default function StaffOrderDetail() {
         {/* 2. Client info */}
         <div className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <InfoBlock label="Client" value={order.profiles?.email ?? '—'} />
-          <InfoBlock
-            label="Payment"
-            value={order.payment_status === 'paid' ? `Paid ($${(order.amount_cents / 100).toFixed(2)})` : 'Unpaid'}
-            highlight={order.payment_status !== 'paid'}
-          />
           {order.contact_name && <InfoBlock label="Contact name" value={order.contact_name} />}
           {order.company_name && <InfoBlock label="Company" value={order.company_name} />}
           {order.contact_phone && <InfoBlock label="Phone" value={order.contact_phone} />}

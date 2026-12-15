@@ -177,7 +177,7 @@ export default function OnlineNotary() {
                 </ul>
                 <div className="mt-4">
                   <PromoField scope="notary" email={form.contact_email} value={promo} onChange={setPromo} />
-                  <p className="mt-2 text-xs text-[var(--slate)]">Codes take money off our service fee, never the notary's pay.</p>
+                  <p className="mt-2 text-xs text-[var(--slate)]">The discount comes out of our own service fee, so it can be less than the percentage a code advertises (it never lowers the notary's pay).</p>
                 </div>
                 <Turnstile onVerify={setCaptchaToken} />
                 {error && <p role="alert" className="mt-3 text-sm text-[var(--wax)]">{error}</p>}

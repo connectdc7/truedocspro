@@ -23,7 +23,7 @@ export default function PromoField({ scope, email, value, onChange }) {
       <label htmlFor={`promo-${scope}`} className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Promo code (optional)</label>
       {value ? (
         <p className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-[var(--brass)]/40 bg-[var(--brass)]/10 px-4 py-2.5 text-sm text-[var(--ink)]">
-          <span><strong>{value.code}</strong> applied. Your discount is shown on the payment page.</span>
+          <span><strong>{value.code}</strong> applied. Your exact discount is shown on the payment page.</span>
           <button type="button" onClick={() => onChange(null)} className="text-xs text-[var(--wax)] underline">Remove</button>
         </p>
       ) : (

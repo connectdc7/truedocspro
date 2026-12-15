@@ -248,6 +248,10 @@ export default function Login() {
           New here?{' '}
           <Link to="/signup" state={location.state} className="text-[var(--wax)] hover:underline">Create an account</Link>
         </p>
+        <p className="mt-2 text-center text-sm text-[var(--slate)]">
+          Ordered without an account?{' '}
+          <Link to="/order-status" className="text-[var(--wax)] hover:underline">Track it with your order number</Link>
+        </p>
       </section>
     </Layout>
   )

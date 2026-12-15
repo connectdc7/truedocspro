@@ -54,12 +54,15 @@ export default function Portal() {
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Portal</p>
             <h1 className="font-display mt-1 text-3xl font-semibold text-[var(--ink)]">Your documents</h1>
           </div>
+          <div className="flex flex-wrap items-center gap-4">
           <Link
             to="/portal/new"
             className="rounded-full bg-[var(--wax)] px-6 py-3 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] transition-colors"
           >
             + Submit a new document
           </Link>
+          <Link to="/order-status" className="text-sm text-[var(--slate)] underline hover:text-[var(--wax)]">Track an order by number</Link>
+          </div>
         </div>
       </section>
 
