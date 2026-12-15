@@ -1,3 +1,4 @@
+import PromoField from '../components/PromoField'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
@@ -26,6 +27,7 @@ export default function OnlineNotary() {
   const [error, setError] = useState('')
   const [day, setDay] = useState('')
   const [slot, setSlot] = useState('')
+  const [promo, setPromo] = useState(null)
   const [form, setForm] = useState({
     contact_name: '', contact_email: '', contact_phone: '', document_description: '', signer_count: 1, document_count: 1, notes: '', agree: false,
   })
@@ -63,7 +65,7 @@ export default function OnlineNotary() {
     setBusy(true)
     setError('')
     const { data, error: err } = await supabase.functions.invoke('ron-request-create', {
-      body: { ...form, slot_start: slot, captchaToken },
+      body: { ...form, slot_start: slot, captchaToken, promo_code: promo?.code || undefined },
     })
     let msg = data?.error
     if (!msg && err) {
@@ -173,6 +175,10 @@ export default function OnlineNotary() {
                   {info.service_fee_cents > 0 && <li>Service fee: {usd(info.service_fee_cents)}</li>}
                   {extraDocs > 0 && <li>{extraDocs} additional document{extraDocs > 1 ? 's' : ''}: {usd(extraDocs * (info.extra_doc_cents || 0))}</li>}
                 </ul>
+                <div className="mt-4">
+                  <PromoField scope="notary" email={form.contact_email} value={promo} onChange={setPromo} />
+                  <p className="mt-2 text-xs text-[var(--slate)]">Codes take money off our service fee, never the notary's pay.</p>
+                </div>
                 <Turnstile onVerify={setCaptchaToken} />
                 {error && <p role="alert" className="mt-3 text-sm text-[var(--wax)]">{error}</p>}
                 <div className="mt-4 flex flex-wrap items-center gap-3">

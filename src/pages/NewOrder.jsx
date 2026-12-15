@@ -184,7 +184,7 @@ export default function NewOrder() {
     if (!code) return
     setPromoBusy(true); setPromoMsg('')
     try {
-      const { data } = await supabase.functions.invoke('promo-check', { body: { code } })
+      const { data } = await supabase.functions.invoke('promo-check', { body: { code, scope: 'document' } })
       if (data?.valid) { setPromo({ code: data.code, percent_off: data.percent_off, amount_off_cents: data.amount_off_cents }); setPromoInput(data.code) }
       else { setPromo(null); setPromoMsg(data?.error || 'That promo code is not valid.') }
     } catch { setPromo(null); setPromoMsg('We could not check that code. Please try again.') }

@@ -1,3 +1,4 @@
+import PromoField from '../components/PromoField'
 import { useState, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
@@ -138,6 +139,7 @@ export default function CourierService() {
   })
   const [form, setForm] = useState(initialForm)
   const [quote, setQuote] = useState(null)
+  const [promo, setPromo] = useState(null)
   const [stops, setStops] = useState([]) // [{ id, address, place }]
   const [places, setPlaces] = useState({ pickup: null, dropoff: null })
   const [busy, setBusy] = useState(false)
@@ -200,7 +202,7 @@ export default function CourierService() {
     setBusy(true)
     setError('')
     const { data, error } = await supabase.functions.invoke('courier-request-create', {
-      body: { ...form, stops: stopAddresses(), captchaToken, tip_cents: tip },
+      body: { ...form, stops: stopAddresses(), captchaToken, tip_cents: tip, promo_code: promo?.code || undefined },
     })
     let msg = data?.error
     if (!msg && error) {
@@ -343,6 +345,10 @@ export default function CourierService() {
                 <p className="mb-2 mt-1 text-xs text-[var(--slate)]">100% goes to your courier. You can also tip after delivery.</p>
                 <TipPicker value={tip} onChange={setTip} />
                 {tip > 0 && <p className="mt-2 text-sm text-[var(--ink)]">Tip: {usd(tip)} · Total: <strong>{usd(quote.quote_cents + tip)}</strong></p>}
+              </div>
+              <div className="mt-5 border-t border-[var(--line)] pt-4">
+                <PromoField scope="courier" email={form.contact_email} value={promo} onChange={setPromo} />
+                <p className="mt-2 text-xs text-[var(--slate)]">Codes take money off our service fee, never your courier's pay or tip.</p>
               </div>
               <Turnstile onVerify={setCaptchaToken} />
               <div className="mt-4 flex flex-wrap gap-3">
