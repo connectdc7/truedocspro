@@ -3,10 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import StaffShell from '../components/StaffShell'
 import { useAuth } from '../lib/AuthContext'
 import { supabase, DOCUMENTS_BUCKET } from '../lib/supabaseClient'
-import ProcessingQueue, { isProcessingComplete } from '../components/ProcessingQueue'
+import ProcessingQueue, { isProcessingComplete, SERVICE_STEPS } from '../components/ProcessingQueue'
 import OrderMessages from '../components/OrderMessages'
 import CourierJobsPanel from '../components/CourierJobsPanel'
 import { checkUpload } from '../lib/uploadCheck'
+import { STEPS, Stepper, StepHeading, StepNav } from '../components/OrderSteps'
 import { OrderHeaderBar, PaymentCard, DeliveryCard, FloatingNotes, NextStepBanner, ProgressStrip } from '../components/StaffOrderPanels'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
@@ -40,6 +41,18 @@ function savedReplies(order, staffName) {
   ]
 }
 
+// Which step an order is at, from its data (used to open the guided view on the right step)
+function computeAutoStep(order, attachments, fees) {
+  const hasDoc = attachments.some((a) => a.category === 'completed_document')
+  const steps = SERVICE_STEPS[order.service] || SERVICE_STEPS.notary
+  const count = steps.filter((k) => Boolean(order[`${k}_complete_date`])).length
+  if (order.completed || hasDoc) return 'close'
+  if (isProcessingComplete(order)) return fees.some((f) => !f.paid) ? 'fees' : 'deliver'
+  if (count > 0 || order.status === 'in_process') return 'process'
+  if (order.request_status === 'requested') return 'docs'
+  return 'review'
+}
+
 export default function StaffOrderDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -64,6 +77,31 @@ export default function StaffOrderDetail() {
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [savingName, setSavingName] = useState(false)
+
+  // Guided steps (default) or the old single long page
+  const [view, setView] = useState(() => { try { return localStorage.getItem('tdp_order_view') === 'all' ? 'all' : 'steps' } catch { return 'steps' } })
+  const [step, setStep] = useState(null)
+  function switchView(v) { setView(v); try { localStorage.setItem('tdp_order_view', v) } catch { /* ignore */ } }
+  useEffect(() => {
+    if (!loading && order && step === null) setStep(computeAutoStep(order, attachments, fees))
+  }, [loading, order, attachments, fees, step])
+  // The "Update status", "Go to processing" and similar links jump to a panel; in guided view open its step first
+  useEffect(() => {
+    const where = { 'update-status': 'close', processing: 'process', 'completed-doc': 'deliver', messages: 'docs' }
+    function onClick(e) {
+      const a = e.target.closest?.('a[href^="#"]')
+      if (!a || view !== 'steps') return
+      const id = a.getAttribute('href').slice(1)
+      const target = where[id]
+      if (!target) return
+      e.preventDefault()
+      setStep(target)
+      setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [view])
+  function goStep(id) { setStep(id); setTimeout(() => document.getElementById('order-steps')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0) }
 
   const [staffList, setStaffList] = useState([])
   const [assigning, setAssigning] = useState(false)
@@ -485,6 +523,32 @@ export default function StaffOrderDetail() {
     )
   }
 
+  // Where this order is in the job, worked out from its data
+  const hasCompletedDocNow = attachments.some((a) => a.category === 'completed_document')
+  const unpaidFees = fees.filter((f) => !f.paid)
+  const procDone = isProcessingComplete(order)
+  const procSteps = SERVICE_STEPS[order.service] || SERVICE_STEPS.notary
+  const procCount = procSteps.filter((k) => Boolean(order[`${k}_complete_date`])).length
+  const waitingOnClient = order.request_status === 'requested'
+  const autoStep = computeAutoStep(order, attachments, fees)
+  const furthest = STEPS.findIndex((s) => s.id === autoStep)
+  const stepInfo = {
+    review: { state: furthest > 0 ? 'done' : 'todo' },
+    docs: waitingOnClient ? { state: 'attention', note: 'Waiting on client' } : { state: furthest > 1 ? 'done' : 'todo' },
+    process: { state: procDone ? 'done' : 'todo', note: `${procCount} of ${procSteps.length} done` },
+    fees: unpaidFees.length > 0 ? { state: 'attention', note: `${unpaidFees.length} unpaid` } : { state: fees.length > 0 ? 'done' : 'todo', note: fees.length ? 'All paid' : undefined },
+    deliver: { state: hasCompletedDocNow ? 'done' : 'todo', note: hasCompletedDocNow ? 'Uploaded' : undefined },
+    close: { state: order.completed ? 'done' : 'todo', note: order.completed ? 'Completed' : undefined },
+  }
+  const warnings = {
+    docs: waitingOnClient ? 'You’re still waiting on documents from the client. You can continue, but the order may stall.' : '',
+    process: !procDone ? `${procCount} of ${procSteps.length} processing steps are done. You can continue, but the completed document can’t be uploaded until all are ticked.` : '',
+    fees: unpaidFees.length > 0 ? `${unpaidFees.length} additional fee${unpaidFees.length > 1 ? 's are' : ' is'} unpaid. The client must pay before the finished document can be delivered.` : '',
+    deliver: !hasCompletedDocNow ? 'No completed document has been uploaded yet.' : '',
+  }
+  const current = step || autoStep
+  const show = (id) => view === 'all' || current === id
+
   return (
     <StaffShell>
       <div
@@ -623,75 +687,13 @@ export default function StaffOrderDetail() {
 
         <div className="mt-2">
           <div className="min-w-0">
-        {/* Update status */}
-        <div id="update-status" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Update status</p>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {STATUSES.map((s) => (
-              <button type="button"
-                key={s.value}
-                onClick={() => updateStatus(s.value)}
-                disabled={saving}
-                className={`rounded-lg border px-3 py-2.5 text-sm transition-colors disabled:opacity-50 ${
-                  order.status === s.value
-                    ? 'border-[var(--wax)] bg-[var(--wax)]/10 text-[var(--wax)]'
-                    : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--wax)]'
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-          {saved && <p className="mt-3 font-mono text-xs text-[var(--brass)]">Saved — client sees this instantly.</p>}
-          {order.status === 'ready' && (
-            <p className="mt-3 text-xs text-[var(--slate)]">
-              The client's 30-day download window started the moment this was first marked Ready.
-            </p>
-          )}
-          {order.payment_status === 'paid' ? (
-            <p className="mt-3 text-xs text-[var(--brass)]">✓ Paid at submission — ${(order.amount_cents / 100).toFixed(2)}.</p>
-          ) : (
-            <p className="mt-3 text-xs text-[var(--wax)]">Payment pending from client.</p>
-          )}
-
-          <div className="mt-5 border-t border-[var(--line)] pt-5">
-            <label className="flex items-center justify-between gap-3">
-              <span>
-                <span className="block text-sm font-medium text-[var(--ink)]">Order completed</span>
-                <span className="block text-xs text-[var(--slate)]">
-                  Marks this order fully done and emails the client a final confirmation.
-                </span>
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={order.completed}
-                onClick={toggleCompleted}
-                disabled={togglingCompleted}
-                className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
-                  order.completed ? 'bg-[var(--complete)]' : 'bg-[var(--line)]'
-                }`}
-              >
-                <span
-                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                    order.completed ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </label>
-            {order.completed && order.completed_at && (
-              <p className="mt-2 text-xs text-[var(--complete)]">
-                ✓ Completed {new Date(order.completed_at).toLocaleDateString()}
-              </p>
-            )}
-            {completedToggleResult && (
-              <p className={`mt-2 text-sm ${completedToggleResult.ok ? 'text-[var(--complete)]' : 'text-[var(--wax)]'}`}>
-                {completedToggleResult.message}
-              </p>
-            )}
-          </div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[var(--slate)]">{view === 'steps' ? 'Guided steps: one part of the job at a time.' : 'All steps on one page.'}</p>
+          <button type="button" onClick={() => switchView(view === 'steps' ? 'all' : 'steps')} className="text-sm text-[var(--wax)] underline">{view === 'steps' ? 'Show all steps on one page' : 'Back to guided steps'}</button>
         </div>
-
+        {view === 'steps' && <div id="order-steps" className="mt-3 scroll-mt-20"><Stepper current={current} onPick={goStep} info={stepInfo} /></div>}
+        <div className={show('review') ? '' : 'hidden'} data-step="review">
+          <StepHeading step={STEPS[0]} index={0} />
         {/* 3. Service requested */}
         <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Service requested</p>
@@ -720,12 +722,44 @@ export default function StaffOrderDetail() {
             <p className="mt-1 text-sm text-[var(--ink)]">Client is mailing the physical document — no file uploaded.</p>
           </div>
         ) : null}
-
-        {/* 4. Internal processing queue */}
-        <div id="processing" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
-          <ProcessingQueue order={order} onUpdate={(fields) => setOrder((prev) => ({ ...prev, ...fields }))} />
+        <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+            <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Client uploaded docs</p>
+            {attachments.filter((a) => a.category !== 'return_label' && a.category !== 'completed_document' && a.uploaded_by === 'client').length === 0 ? (
+              <p className="mt-3 text-sm text-[var(--slate)]">None uploaded yet.</p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {attachments
+                  .filter((a) => a.category !== 'return_label' && a.category !== 'completed_document' && a.uploaded_by === 'client')
+                  .map((a) => (
+                    <div
+                      key={a.id}
+                      className="flex items-center justify-between rounded-lg border border-[var(--line)] px-4 py-2.5"
+                    >
+                      <a href={a.url} target="_blank" rel="noreferrer" className="text-sm text-[var(--ink)] hover:text-[var(--wax)]">
+                        {a.file_name || 'Document'}
+                      </a>
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-xs text-[var(--slate)]">
+                          {new Date(a.created_at).toLocaleDateString()}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => deleteClientAttachment(a)}
+                          disabled={deletingAttachmentId === a.id}
+                          className="font-mono text-xs uppercase tracking-wide text-[var(--wax)] hover:underline disabled:opacity-50"
+                        >
+                          {deletingAttachmentId === a.id ? 'Removing…' : 'Delete'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
         </div>
-
+          {view === 'steps' && <StepNav current="review" onPick={goStep} warning={warnings['review']} />}
+        </div>
+        <div className={show('docs') ? '' : 'hidden'} data-step="docs">
+          <StepHeading step={STEPS[1]} index={1} />
         {/* 5. Email client for supporting documents */}
         <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Email client for supporting documents</p>
@@ -766,71 +800,24 @@ export default function StaffOrderDetail() {
             </div>
           )}
 
-          <div className="mt-6 border-t border-[var(--line)] pt-5">
-            <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Client uploaded docs</p>
-            {attachments.filter((a) => a.category !== 'return_label' && a.category !== 'completed_document' && a.uploaded_by === 'client').length === 0 ? (
-              <p className="mt-3 text-sm text-[var(--slate)]">None uploaded yet.</p>
-            ) : (
-              <div className="mt-3 space-y-2">
-                {attachments
-                  .filter((a) => a.category !== 'return_label' && a.category !== 'completed_document' && a.uploaded_by === 'client')
-                  .map((a) => (
-                    <div
-                      key={a.id}
-                      className="flex items-center justify-between rounded-lg border border-[var(--line)] px-4 py-2.5"
-                    >
-                      <a href={a.url} target="_blank" rel="noreferrer" className="text-sm text-[var(--ink)] hover:text-[var(--wax)]">
-                        {a.file_name || 'Document'}
-                      </a>
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-xs text-[var(--slate)]">
-                          {new Date(a.created_at).toLocaleDateString()}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => deleteClientAttachment(a)}
-                          disabled={deletingAttachmentId === a.id}
-                          className="font-mono text-xs uppercase tracking-wide text-[var(--wax)] hover:underline disabled:opacity-50"
-                        >
-                          {deletingAttachmentId === a.id ? 'Removing…' : 'Delete'}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            )}
-          </div>
         </div>
-
         <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <div id="messages" className="scroll-mt-24"><OrderMessages orderId={order.id} sender="staff" title="Messages with client" templates={savedReplies(order, staffFirstName)} /></div>
         </div>
 
         <CourierJobsPanel orderId={order.id} />
-
-        {/* Return shipping label */}
-        {attachments.filter((a) => a.category === 'return_label').length > 0 && (
-          <div className="mt-6 rounded-2xl border border-[var(--brass)]/40 bg-[var(--brass)]/10 p-6">
-            <p className="font-mono text-xs uppercase tracking-widest text-[var(--brass)]">Return shipping label</p>
-            <div className="mt-3 space-y-2">
-              {attachments.filter((a) => a.category === 'return_label').map((a) => (
-                <a
-                  key={a.id}
-                  href={a.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between rounded-lg border border-[var(--brass)]/40 bg-white/40 px-4 py-2.5 hover:border-[var(--brass)] transition-colors"
-                >
-                  <span className="text-sm text-[var(--ink)]">{a.file_name || 'Return label'}</span>
-                  <span className="font-mono text-xs text-[var(--brass)]">
-                    Uploaded {new Date(a.created_at).toLocaleDateString()}
-                  </span>
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
-
+          {view === 'steps' && <StepNav current="docs" onPick={goStep} warning={warnings['docs']} />}
+        </div>
+        <div className={show('process') ? '' : 'hidden'} data-step="process">
+          <StepHeading step={STEPS[2]} index={2} />
+        {/* 4. Internal processing queue */}
+        <div id="processing" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+          <ProcessingQueue order={order} onUpdate={(fields) => setOrder((prev) => ({ ...prev, ...fields }))} />
+        </div>
+          {view === 'steps' && <StepNav current="process" onPick={goStep} warning={warnings['process']} />}
+        </div>
+        <div className={show('fees') ? '' : 'hidden'} data-step="fees">
+          <StepHeading step={STEPS[3]} index={3} />
         {/* 6. Additional fees */}
         <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">
@@ -946,7 +933,60 @@ export default function StaffOrderDetail() {
             </button>
           </div>
         </div>
+        {/* 8. Preliminary invoice */}
+        <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Preliminary invoice</p>
+          <p className="mt-1 text-xs text-[var(--slate)]">
+            An itemized breakdown of this order's cost, based on the handling fee, any surcharges, and fees added so far.
+          </p>
 
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowInvoice((v) => !v)}
+              className="rounded-full border border-[var(--ink)]/25 px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
+            >
+              {showInvoice ? 'Hide invoice' : 'View preliminary invoice'}
+            </button>
+            <button
+              type="button"
+              onClick={emailInvoice}
+              disabled={sendingInvoice}
+              className="rounded-full bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
+            >
+              {sendingInvoice ? 'Sending…' : 'Email preliminary invoice to client'}
+            </button>
+          </div>
+          {invoiceSentResult && (
+            <p className={`mt-3 text-sm ${invoiceSentResult.ok ? 'text-[var(--brass)]' : 'text-[var(--wax)]'}`}>
+              {invoiceSentResult.message}
+            </p>
+          )}
+
+          {showInvoice && (() => {
+            const { items, total } = invoiceBreakdown()
+            return (
+              <div className="mt-4 rounded-lg border border-[var(--line)] bg-white/70 p-4">
+                <div className="space-y-1.5">
+                  {items.map((item, i) => (
+                    <div key={i} className="flex justify-between text-sm text-[var(--ink)]/85">
+                      <span>{item.label}</span>
+                      <span>${item.amount.toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 flex justify-between border-t border-[var(--line)] pt-3">
+                  <span className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Total</span>
+                  <span className="font-display text-lg font-semibold text-[var(--ink)]">${total.toFixed(2)}</span>
+                </div>
+              </div>
+            )
+          })()}
+        </div>
+          {view === 'steps' && <StepNav current="fees" onPick={goStep} warning={warnings['fees']} />}
+        </div>
+        <div className={show('deliver') ? '' : 'hidden'} data-step="deliver">
+          <StepHeading step={STEPS[4]} index={4} />
         {/* 7. Upload completed document */}
         <div id="completed-doc" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Completed document</p>
@@ -1040,56 +1080,101 @@ export default function StaffOrderDetail() {
             )
           })()}
         </div>
-
-        {/* 8. Preliminary invoice */}
-        <div className="mt-6 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Preliminary invoice</p>
-          <p className="mt-1 text-xs text-[var(--slate)]">
-            An itemized breakdown of this order's cost, based on the handling fee, any surcharges, and fees added so far.
-          </p>
-
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setShowInvoice((v) => !v)}
-              className="rounded-full border border-[var(--ink)]/25 px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
-            >
-              {showInvoice ? 'Hide invoice' : 'View preliminary invoice'}
-            </button>
-            <button
-              type="button"
-              onClick={emailInvoice}
-              disabled={sendingInvoice}
-              className="rounded-full bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors disabled:opacity-50"
-            >
-              {sendingInvoice ? 'Sending…' : 'Email preliminary invoice to client'}
-            </button>
+        {/* Return shipping label */}
+        {attachments.filter((a) => a.category === 'return_label').length > 0 && (
+          <div className="mt-6 rounded-2xl border border-[var(--brass)]/40 bg-[var(--brass)]/10 p-6">
+            <p className="font-mono text-xs uppercase tracking-widest text-[var(--brass)]">Return shipping label</p>
+            <div className="mt-3 space-y-2">
+              {attachments.filter((a) => a.category === 'return_label').map((a) => (
+                <a
+                  key={a.id}
+                  href={a.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between rounded-lg border border-[var(--brass)]/40 bg-white/40 px-4 py-2.5 hover:border-[var(--brass)] transition-colors"
+                >
+                  <span className="text-sm text-[var(--ink)]">{a.file_name || 'Return label'}</span>
+                  <span className="font-mono text-xs text-[var(--brass)]">
+                    Uploaded {new Date(a.created_at).toLocaleDateString()}
+                  </span>
+                </a>
+              ))}
+            </div>
           </div>
-          {invoiceSentResult && (
-            <p className={`mt-3 text-sm ${invoiceSentResult.ok ? 'text-[var(--brass)]' : 'text-[var(--wax)]'}`}>
-              {invoiceSentResult.message}
+        )}
+          {view === 'steps' && <StepNav current="deliver" onPick={goStep} warning={warnings['deliver']} />}
+        </div>
+        <div className={show('close') ? '' : 'hidden'} data-step="close">
+          <StepHeading step={STEPS[5]} index={5} />
+        {/* Update status */}
+        <div id="update-status" className="mt-6 scroll-mt-24 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Update status</p>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {STATUSES.map((s) => (
+              <button type="button"
+                key={s.value}
+                onClick={() => updateStatus(s.value)}
+                disabled={saving}
+                className={`rounded-lg border px-3 py-2.5 text-sm transition-colors disabled:opacity-50 ${
+                  order.status === s.value
+                    ? 'border-[var(--wax)] bg-[var(--wax)]/10 text-[var(--wax)]'
+                    : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--wax)]'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          {saved && <p className="mt-3 font-mono text-xs text-[var(--brass)]">Saved — client sees this instantly.</p>}
+          {order.status === 'ready' && (
+            <p className="mt-3 text-xs text-[var(--slate)]">
+              The client's 30-day download window started the moment this was first marked Ready.
             </p>
           )}
+          {order.payment_status === 'paid' ? (
+            <p className="mt-3 text-xs text-[var(--brass)]">✓ Paid at submission — ${(order.amount_cents / 100).toFixed(2)}.</p>
+          ) : (
+            <p className="mt-3 text-xs text-[var(--wax)]">Payment pending from client.</p>
+          )}
 
-          {showInvoice && (() => {
-            const { items, total } = invoiceBreakdown()
-            return (
-              <div className="mt-4 rounded-lg border border-[var(--line)] bg-white/70 p-4">
-                <div className="space-y-1.5">
-                  {items.map((item, i) => (
-                    <div key={i} className="flex justify-between text-sm text-[var(--ink)]/85">
-                      <span>{item.label}</span>
-                      <span>${item.amount.toFixed(2)}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 flex justify-between border-t border-[var(--line)] pt-3">
-                  <span className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Total</span>
-                  <span className="font-display text-lg font-semibold text-[var(--ink)]">${total.toFixed(2)}</span>
-                </div>
-              </div>
-            )
-          })()}
+          <div className="mt-5 border-t border-[var(--line)] pt-5">
+            <label className="flex items-center justify-between gap-3">
+              <span>
+                <span className="block text-sm font-medium text-[var(--ink)]">Order completed</span>
+                <span className="block text-xs text-[var(--slate)]">
+                  Marks this order fully done and emails the client a final confirmation.
+                </span>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={order.completed}
+                onClick={toggleCompleted}
+                disabled={togglingCompleted}
+                className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+                  order.completed ? 'bg-[var(--complete)]' : 'bg-[var(--line)]'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                    order.completed ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </label>
+            {order.completed && order.completed_at && (
+              <p className="mt-2 text-xs text-[var(--complete)]">
+                ✓ Completed {new Date(order.completed_at).toLocaleDateString()}
+              </p>
+            )}
+            {completedToggleResult && (
+              <p className={`mt-2 text-sm ${completedToggleResult.ok ? 'text-[var(--complete)]' : 'text-[var(--wax)]'}`}>
+                {completedToggleResult.message}
+              </p>
+            )}
+          </div>
+        </div>
+          {view === 'steps' && <StepNav current="close" onPick={goStep} warning={warnings['close']} />}
         </div>
           </div>
         </div>
