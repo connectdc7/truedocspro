@@ -367,6 +367,7 @@ export default function Courier() {
   const [available, setAvailable] = useState(true)
   const [availBusy, setAvailBusy] = useState(false)
   const [availErr, setAvailErr] = useState('')
+  const [payout, setPayout] = useState(null) // Stripe status from PayoutsCard
   useEffect(() => { if (profile && profile.courier_available === false) setAvailable(false) }, [profile])
 
   async function toggleAvailable() {
@@ -418,6 +419,7 @@ export default function Courier() {
     { id: 'today', label: 'Today', n: todayJobs.length, list: todayJobs },
     { id: 'upcoming', label: 'Upcoming', n: upcoming.length, list: upcoming },
     { id: 'done', label: 'Completed', n: done.length, list: done },
+    { id: 'settings', label: 'Settings', n: 0, list: [] },
   ]
   const current = tab || (offers.length ? 'offers' : todayJobs.length ? 'today' : upcoming.length ? 'upcoming' : 'today')
   const shown = tabs.find((t) => t.id === current)
@@ -467,6 +469,19 @@ export default function Courier() {
               <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${available ? 'left-7' : 'left-1'}`} />
             </button>
           </div>
+          {isCourier && payout && (
+            <button
+              type="button"
+              onClick={() => { setTab('settings'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+              className={`mt-3 flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left text-sm ${payout.ready ? 'border-[var(--line)] bg-white/70' : 'border-amber-300 bg-amber-50'}`}
+            >
+              <span>
+                <strong>Stripe payouts:</strong>{' '}
+                {payout.ready ? 'taking payments' : payout.connected ? 'setup not finished. You won’t get new jobs until it is' : 'not set up. You won’t get new jobs until it is'}
+              </span>
+              <span className="text-xs font-medium text-[var(--wax)] underline">{payout.ready ? 'Manage' : 'Finish setup'}</span>
+            </button>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="Earned today" value={usd(earnToday)} />
             <Stat label="This week" value={usd(earnWeek)} />
@@ -476,7 +491,7 @@ export default function Courier() {
         </div>
       </section>
 
-      <section className="px-6 py-8"><div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <section className="px-6 py-8"><div className="mx-auto max-w-5xl">
         <div className="min-w-0 space-y-4">
           {!isCourier && (
             <p className="rounded-xl border border-[var(--wax)]/40 bg-[var(--wax)]/5 p-4 text-sm text-[var(--ink)]">
@@ -515,9 +530,18 @@ export default function Courier() {
             </a>
           )}
 
-          {loading && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
+          {current === 'settings' && !isCourier && (
+            <p className="rounded-xl border border-[var(--line)] bg-white/40 p-5 text-sm text-[var(--slate)]">Couriers see their Stripe payout setup here. It isn’t shown in the admin preview.</p>
+          )}
+          {isCourier && (
+            <div className={current === 'settings' ? 'space-y-4' : 'hidden'}>
+              <PayoutsCard role="courier" onState={setPayout} />
+              <CourierRates />
+            </div>
+          )}
+          {loading && current !== 'settings' && <p className="font-mono text-sm text-[var(--slate)]">Loading…</p>}
           {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
-          {!loading && shown.list.length === 0 && (
+          {!loading && current !== 'settings' && shown.list.length === 0 && (
             <p className="rounded-xl border border-[var(--line)] bg-white/40 p-5 text-sm text-[var(--slate)]">
               {current === 'offers' && 'No new offers right now. When a job is offered to you it appears here and we email you.'}
               {current === 'today' && 'Nothing on your list today. New assignments appear here.'}
@@ -528,10 +552,6 @@ export default function Courier() {
           {shown.list.map((j) => <JobCard key={j.id} job={j} userId={user.id} onChanged={load} />)}
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
-          {isCourier && <PayoutsCard role="courier" />}
-          <CourierRates />
-        </aside>
       </div></section>
     </Layout>
   )

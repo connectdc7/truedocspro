@@ -5,7 +5,7 @@ const money = (c) => `$${(c / 100).toFixed(2).replace(/\.00$/, '')}`
 
 // Lets a courier or notary connect their own Stripe account (Stripe collects and holds the
 // identity and bank details) so customers pay them directly for each job.
-export default function PayoutsCard({ role = 'courier' }) {
+export default function PayoutsCard({ role = 'courier', onState }) {
   const [state, setState] = useState(null) // { connected, ready, details_submitted, fee_cents }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -13,8 +13,8 @@ export default function PayoutsCard({ role = 'courier' }) {
   const refresh = useCallback(async () => {
     const { data, error: e } = await supabase.functions.invoke('connect', { body: { action: 'status' } })
     if (e || data?.error) setError(data?.error || 'Could not check your Stripe status.')
-    else { setError(''); setState(data) }
-  }, [])
+    else { setError(''); setState(data); onState?.(data) }
+  }, [onState])
   useEffect(() => { refresh() }, [refresh])
 
   async function go(action) {
