@@ -350,10 +350,10 @@ const DEMO_JOBS = (() => {
 
 function Stat({ label, value, sub }) {
   return (
-    <div className="rounded-xl border border-[var(--line)] bg-white/70 px-4 py-3">
-      <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--slate)]">{label}</p>
-      <p className="font-display mt-1 text-2xl font-semibold text-[var(--ink)]">{value}</p>
-      {sub && <p className="text-xs text-[var(--slate)]">{sub}</p>}
+    <div className="rounded-xl border border-white/20 bg-white/10 px-4 py-3">
+      <p className="font-mono text-[10px] uppercase tracking-widest text-white/70">{label}</p>
+      <p className="font-display mt-1 text-2xl font-semibold text-[var(--gold)]">{value}</p>
+      {sub && <p className="text-xs text-white/75">{sub}</p>}
     </div>
   )
 }
@@ -441,11 +441,12 @@ export default function Courier() {
   return (
     <Layout>
       <ScrollJump />
-      <section className="border-b border-[var(--line)] bg-white/40 px-6 py-8">
-        <div className="mx-auto max-w-5xl">
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--wax)]">Courier</p>
-          <h1 className="font-display mt-2 text-3xl font-semibold text-[var(--ink)]">{first ? `Hi, ${first}` : 'Your jobs'}</h1>
-          <p className="mt-1 text-sm text-[var(--slate)]">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B2E6B] via-[#123F8C] to-[#1B4FA6] px-6 py-8 text-white">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10" />
+        <div className="relative mx-auto max-w-5xl">
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--gold)]">Courier</p>
+          <h1 className="font-display mt-2 text-3xl font-semibold text-[var(--gold)]">{first ? `Hi, ${first}` : 'Your jobs'}</h1>
+          <p className="mt-1 text-sm text-white/85">
             {offers.length > 0 ? `${offers.length} new ${offers.length === 1 ? 'offer is' : 'offers are'} waiting. ` : ''}
             {todayJobs.length} {todayJobs.length === 1 ? 'job' : 'jobs'} on your list today. Every step you tap is logged with a timestamp, and a photo or signature is required to complete a handoff.
           </p>
