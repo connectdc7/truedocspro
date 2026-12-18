@@ -2,6 +2,9 @@ import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import HeroGraphic from '../components/HeroGraphic'
 import HeroVideo from '../components/HeroVideo'
+
+// The overview video footage still shows the old $85 apostille price (twice). Turn this back on once it is remade with the current prices.
+const SHOW_OVERVIEW_VIDEO = false
 import ServiceFlipCard from '../components/ServiceFlipCard'
 import CountryChecker from '../components/CountryChecker'
 import CountryFinder from '../components/CountryFinder'
@@ -141,7 +144,7 @@ export default function Home() {
               Track my order
             </Link>
           </div>
-          <HeroVideo className="relative" />
+          {SHOW_OVERVIEW_VIDEO && <HeroVideo className="relative" />}
         </div>
         </div>
       </section>
