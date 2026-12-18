@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    { "source": "/faq", "destination": "/pricing", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/((?!robots.txt|sitemap.xml|og-image.png|seal.svg|manifest.webmanifest|icons/|sw.js|workbox-).*)",

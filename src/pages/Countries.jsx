@@ -11,7 +11,7 @@ function List({ title, countries }) {
       <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">{title}</h2>
       <ul className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
         {countries.map((c) => (
-          <li key={c}><Link to={`/countries/${slugify(c)}`} className="text-[var(--ink)] hover:text-[var(--wax)] hover:underline">{c}</Link></li>
+          <li key={c}><Link to={`/countries/${slugify(c)}`} className="inline-block py-1.5 text-[var(--ink)] hover:text-[var(--wax)] hover:underline">{c}</Link></li>
         ))}
       </ul>
     </div>
