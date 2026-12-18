@@ -27,6 +27,9 @@ const SERVICES = [
       time: `${SERVICE_PRICING.apostille.standard} (${SERVICE_PRICING.apostille.expedited} expedited)`,
       price: `${usd(SERVICE_PRICING.apostille.price)} for the first document, ${usd(SERVICE_PRICING.apostille.extra)} for each additional, plus government fees at cost`,
     },
+    chip: `From ${usd(SERVICE_PRICING.apostille.price)}`,
+    points: ['For Hague Convention countries', `${usd(SERVICE_PRICING.apostille.extra)} for each additional document`, 'Track every step online'],
+    startCta: { to: '/portal/new', label: 'Start an order' },
     steps: ['Upload', 'We get the apostille', 'You receive it'],
     ctaLabel: 'Start an apostille order', ctaTo: '/portal/new',
   },
@@ -43,6 +46,9 @@ const SERVICES = [
       time: `${SERVICE_PRICING.embassy.standard} (${SERVICE_PRICING.embassy.expedited} expedited)`,
       price: `From ${usd(SERVICE_PRICING.embassy.price)} per document, plus government and embassy fees at cost`,
     },
+    chip: `From ${usd(SERVICE_PRICING.embassy.price)}`,
+    points: ['For countries outside the Hague Convention', 'County, state, federal and embassy steps', 'Government fees shown before you pay'],
+    startCta: { to: '/portal/new', label: 'Start an order' },
     steps: ['Upload', 'We run the chain', 'You receive it'],
     ctaLabel: 'Start a legalization order', ctaTo: '/portal/new',
   },
@@ -59,6 +65,9 @@ const SERVICES = [
       time: 'You pick the time slot, and the session happens by live video',
       price: `${usd(ONLINE_NOTARY.price)} per notarization`,
     },
+    chip: `${usd(ONLINE_NOTARY.price)} per notarization`,
+    points: ['Live video with a commissioned notary', 'Pick a time, join from any device', 'Notarized PDF delivered online'],
+    startCta: { to: '/online-notary', label: 'Book a time' },
     steps: ['Book and pay', 'Meet on video', 'Download it'],
   },
   {
@@ -74,6 +83,9 @@ const SERVICES = [
       time: 'Same-day available, chosen when you book',
       price: `From ${COURIER_FROM_PRICE}, priced by distance`,
     },
+    chip: `From ${COURIER_FROM_PRICE}`,
+    points: ['Pickup and delivery in DC, MD and VA', 'Same-day available', 'Instant price, tracked to the door'],
+    startCta: { to: '/courier-service', label: 'Get a quote' },
     steps: ['Get a quote', 'We pick it up', 'We deliver it'],
   },
 ]
@@ -159,7 +171,7 @@ export default function Home() {
         <p className="mt-3 text-sm text-[var(--slate)]">Tap any card to see what it actually means.</p>
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-6">
           {SERVICES.map((s, i) => (
-            <div key={s.id} id={s.id} className={i < 3 ? 'lg:col-span-2' : 'lg:col-span-3'}>
+            <div key={s.id} id={s.id} className="lg:col-span-3">
               <ServiceFlipCard
                 name={s.name}
                 turnaround={s.turnaround}
@@ -167,6 +179,9 @@ export default function Home() {
                 gets={s.gets}
                 steps={s.steps}
                 cta={s.ctaTo ? { to: s.ctaTo, label: s.ctaLabel } : null}
+                chip={s.chip}
+                points={s.points}
+                startCta={s.startCta}
                 frontVisual={
                   s.id === 'notary' ? <NotaryFrontVisual /> : s.id === 'apostille' ? <ApostilleFrontVisual /> : s.id === 'courier' ? <CourierFrontVisual /> : s.id === 'online' ? <OnlineNotaryFrontVisual /> : <EmbassyFrontVisual />
                 }
