@@ -8,9 +8,10 @@
   --navy-soft: #2D5399;  /* lighter brand blue */
   --parchment: #FFFFFF;  /* page background */
   --parchment-dim: #FAFAFB;
-  --wax: #8A5F0A;        /* rich gold - primary accent */
-  --wax-dark: #6B4A0A;   /* darker gold for hover */
-  --brass: #86683A;      /* muted bronze-gold - secondary accents */
+  --wax: #967000;        /* gold - primary accent (AA on white) */
+  --wax-dark: #765800;   /* darker gold for hover */
+  --brass: #977200;      /* gold - secondary accents (AA on white) */
+  --gold: #D9AE2C;       /* bright gold for fills on navy (use navy text) */
   --complete: #3F6B4A;   /* muted sage green - order completed */
   --complete-bg: #EEF3EE; /* soft sage tint for row/card backgrounds */
   --slate: #57616F;      /* secondary text */

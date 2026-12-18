@@ -109,7 +109,7 @@ export default function Home() {
             </p>
             <h1 className="font-display mt-4 text-4xl font-semibold leading-[1.1] text-[var(--ink)] md:text-5xl">
               Notarized, certified and delivered —
-              <span className="text-[var(--wax)]"> with every step in view.</span>
+              <span className="text-[#B8860B]"> with every step in view.</span>
             </h1>
             <p className="mt-6 max-w-md text-[17px] leading-relaxed text-[var(--slate)]">
               Notarize online by live video, get apostilles and embassy legalization, and have documents

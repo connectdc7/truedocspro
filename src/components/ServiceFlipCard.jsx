@@ -16,7 +16,7 @@ export default function ServiceFlipCard({ name, turnaround, definition, frontVis
             <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full border border-white/10" />
             <div aria-hidden="true" className="pointer-events-none absolute -left-8 -bottom-12 h-36 w-36 rounded-full border border-white/10" />
             {chip && (
-              <span className="absolute left-4 top-4 rounded-full bg-[var(--brass)] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-wide text-white">{chip}</span>
+              <span className="absolute left-4 top-4 rounded-full bg-[var(--gold)] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-[var(--navy)]">{chip}</span>
             )}
             {frontVisual && <div className="h-[170px] w-[170px] md:h-[160px] md:w-[160px] shrink-0 rounded-2xl bg-white/95 p-2 shadow-lg">{frontVisual}</div>}
           </div>

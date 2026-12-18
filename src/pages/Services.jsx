@@ -106,7 +106,7 @@ export default function Services() {
               <div className="relative flex h-40 items-center justify-center bg-gradient-to-br from-[#0B2E6B] via-[#123F8C] to-[#1B4FA6]">
                 <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full border border-white/10" />
                 <div aria-hidden="true" className="pointer-events-none absolute -left-8 -bottom-12 h-36 w-36 rounded-full border border-white/10" />
-                <span className="absolute left-4 top-4 rounded-full bg-[var(--brass)] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-wide text-white">{c.chip}</span>
+                <span className="absolute left-4 top-4 rounded-full bg-[var(--gold)] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-[var(--navy)]">{c.chip}</span>
                 <div className="h-[104px] w-[104px] rounded-2xl bg-white/95 p-1.5 shadow-lg">{c.visual}</div>
               </div>
               <div className="flex flex-1 flex-col p-6 md:p-7">
