@@ -222,18 +222,25 @@ export default function CourierService() {
 
   return (
     <Layout>
-      <section className="border-b border-[var(--line)] px-6 py-16 text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Courier service · DC, Maryland &amp; Virginia</p>
-        <h1 className="font-display mx-auto mt-3 max-w-2xl text-4xl font-semibold text-[var(--ink)]">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B2E6B] via-[#123F8C] to-[#1B4FA6] px-6 py-12 text-center text-white">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-12 -bottom-20 h-56 w-56 rounded-full border border-white/10" />
+        <p className="relative font-mono text-xs uppercase tracking-[0.2em] text-[var(--gold)]">Courier service · DC, Maryland &amp; Virginia</p>
+        <h1 className="font-display relative mx-auto mt-3 max-w-2xl text-4xl font-semibold">
           Documents and packages, picked up and delivered locally.
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-[var(--slate)]">
+        <p className="relative mx-auto mt-4 max-w-xl text-white/80">
           You don’t need a notary or apostille to use us. Tell us where to pick up and where to drop off, get an
           instant price based on distance, pay online, and follow your delivery step by step.
         </p>
+        <ul className="relative mx-auto mt-6 flex max-w-2xl flex-wrap justify-center gap-2 text-sm">
+          {['Instant price by distance', 'Same-day available', 'Pay online', 'Tracked step by step'].map((t) => (
+            <li key={t} className="rounded-full border border-white/25 bg-white/10 px-4 py-1.5">{t}</li>
+          ))}
+        </ul>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)] lg:gap-14">
+      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)] lg:gap-14 md:py-12">
         <div className="min-w-0">
           {cancelled && (
             <p className="mb-4 rounded-lg bg-[var(--wax)]/10 p-3 text-sm text-[var(--ink)]">
@@ -242,7 +249,7 @@ export default function CourierService() {
           )}
           <form onSubmit={getQuote} className="space-y-4 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Request a courier</p>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <div><label className={lab}>Your name</label><input aria-label="Your name" required value={form.contact_name} onChange={set('contact_name')} className={input} /></div>
               <div><label className={lab}>Email</label><input aria-label="Email" type="email" required value={form.contact_email} onChange={set('contact_email')} className={input} /></div>
               <div><label className={lab}>Phone</label><input aria-label="Phone" type="tel" value={form.contact_phone} onChange={set('contact_phone')} className={input} /></div>
@@ -368,13 +375,14 @@ export default function CourierService() {
               <li><strong>4. Proof.</strong> Every handoff is logged with a timestamp, plus a signature or photo.</li>
             </ol>
           </div>
-          <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6 text-sm text-[var(--ink)]">
-            <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Coverage</p>
-            <p className="mt-2">Washington, DC, Maryland and Virginia. Farther trips? <Link to="/contact" className="text-[var(--wax)] underline">Contact us</Link>.</p>
+          <div className="rounded-2xl bg-gradient-to-br from-[#0B2E6B] via-[#123F8C] to-[#1B4FA6] p-6 text-sm text-white shadow-sm">
+            <p className="font-mono text-xs uppercase tracking-widest text-white/70">Coverage</p>
+            <p className="font-display mt-2 text-xl font-semibold text-[var(--gold)]">DC, Maryland and Virginia</p>
+            <p className="mt-2 text-white/85">Farther trips? <Link to="/contact" className="text-[var(--gold)] underline">Contact us</Link>.</p>
           </div>
           <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6 text-sm text-[var(--ink)]">
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Courier by area</p>
-            <ul className="mt-3 space-y-1.5">
+            <ul className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-1">
               {COURIER_AREAS.map((a) => (
                 <li key={a.slug}><Link to={`/courier/${a.slug}`} className="text-[var(--wax)] underline">Courier in {a.name}</Link></li>
               ))}
