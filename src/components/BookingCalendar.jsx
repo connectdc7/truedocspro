@@ -26,7 +26,9 @@ export default function BookingCalendar({ open = [], filled = [], day, onDay, sl
   const [y, m] = month.split('-').map(Number)
   const lead = new Date(Date.UTC(y, m - 1, 1)).getUTCDay()
   const count = new Date(Date.UTC(y, m, 0)).getUTCDate()
-  const cells = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => `${month}-${pad(i + 1)}`)]
+  const cells = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => `${month}-${pad(i + 1)}`)].map((k) => (k && k < today ? null : k))
+  // Past days are hidden, and so are leading weeks that are entirely in the past.
+  while (cells.length >= 7 && cells.slice(0, 7).every((c) => !c)) cells.splice(0, 7)
   const shift = (d) => {
     const dt = new Date(Date.UTC(y, m - 1 + d, 1))
     setMonth(`${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}`)

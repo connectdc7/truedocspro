@@ -7,6 +7,7 @@ import BookingCalendar from '../components/BookingCalendar'
 import useDocumentHead from '../lib/useDocumentHead'
 import { supabase } from '../lib/supabaseClient'
 import { usd, dayKey, fmtWhen } from '../lib/ron'
+import { ONLINE_NOTARY } from '../lib/pricing'
 
 const FAQ = [
   ['What do I need?', 'A valid government-issued photo ID for every signer, a computer or phone with a camera, microphone and internet, and your document as a PDF or clear photo. Do not sign it beforehand.'],
@@ -90,14 +91,21 @@ export default function OnlineNotary() {
 
   return (
     <Layout>
-      <section className="border-b border-[var(--line)] px-6 py-16 text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Online notary · Remote notarization</p>
-        <h1 className="font-display mx-auto mt-3 max-w-2xl text-4xl font-semibold text-[var(--ink)]">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B2E6B] via-[#123F8C] to-[#1B4FA6] px-6 py-12 text-center text-white">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-12 -bottom-20 h-56 w-56 rounded-full border border-white/10" />
+        <p className="relative font-mono text-xs uppercase tracking-[0.2em] text-[var(--gold)]">Online notary · Remote notarization</p>
+        <h1 className="font-display relative mx-auto mt-3 max-w-2xl text-4xl font-semibold">
           Get documents notarized by video, from anywhere.
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-[var(--slate)]">
+        <p className="relative mx-auto mt-4 max-w-xl text-white/80">
           Book a time, pay securely, and meet a commissioned Maryland remote online notary. No travel, no waiting room.
         </p>
+        <ul className="relative mx-auto mt-6 flex max-w-2xl flex-wrap justify-center gap-2 text-sm">
+          {[`$${ONLINE_NOTARY.price} per notarization`, 'Live video session', 'Maryland remote notary', 'Notarized PDF delivered online'].map((t) => (
+            <li key={t} className="rounded-full border border-white/25 bg-white/10 px-4 py-1.5">{t}</li>
+          ))}
+        </ul>
       </section>
 
       <section className="mx-auto grid max-w-5xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr]">
@@ -196,11 +204,11 @@ export default function OnlineNotary() {
 
         <aside className="space-y-6">
           {p?.display_name && (
-            <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6">
-              <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Your notary</p>
-              <p className="font-display mt-2 text-xl font-semibold text-[var(--ink)]">{p.display_name}</p>
-              {p.bio && <p className="mt-2 text-sm text-[var(--slate)]">{p.bio}</p>}
-              <ul className="mt-3 space-y-1 text-sm text-[var(--ink)]">
+            <div className="rounded-2xl bg-gradient-to-br from-[#0B2E6B] via-[#123F8C] to-[#1B4FA6] p-6 text-white shadow-sm">
+              <p className="font-mono text-xs uppercase tracking-widest text-white/70">Your notary</p>
+              <p className="font-display mt-2 text-2xl font-semibold text-[var(--gold)]">{p.display_name}</p>
+              {p.bio && <p className="mt-2 text-sm text-white/80">{p.bio}</p>}
+              <ul className="mt-3 space-y-1 text-sm text-white/90">
                 {p.remote_registered && <li>✓ Registered Maryland remote notary</li>}
                 {p.commission_number && <li>Commission no. {p.commission_number}</li>}
                 {p.commission_expires && <li>Commission expires {new Date(`${p.commission_expires}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</li>}
@@ -208,6 +216,14 @@ export default function OnlineNotary() {
               </ul>
             </div>
           )}
+          <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+            <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">What you need</p>
+            <ul className="mt-3 space-y-2 text-sm text-[var(--ink)]">
+              <li>✓ A valid government-issued photo ID</li>
+              <li>✓ A phone or computer with camera and microphone</li>
+              <li>✓ Your document, unsigned, ready to sign on camera</li>
+            </ul>
+          </div>
           <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6">
             <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">How it works</p>
             <ol className="mt-3 space-y-3 text-sm text-[var(--ink)]">
