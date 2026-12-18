@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import CountryFinder from '../components/CountryFinder'
 import useDocumentHead from '../lib/useDocumentHead'
+import { NotaryFrontVisual, ApostilleFrontVisual, EmbassyFrontVisual, CourierFrontVisual, OnlineNotaryFrontVisual } from '../components/ServiceFrontVisuals'
 
 const DETAIL = [
   {
@@ -22,6 +23,66 @@ const DETAIL = [
   },
 ]
 
+const CARDS = [
+  {
+    id: 'online-notary',
+    name: 'Online notary',
+    chip: '$30 per notarization',
+    price: '$30 / notarization',
+    sub: 'Remote notarization over live video · Maryland-commissioned notary · Pay online, pick a time',
+    visual: <OnlineNotaryFrontVisual />,
+    to: '/online-notary',
+    cta: 'Book an online notary',
+    body: (
+      <>
+        <p>
+          Notarize your digital document from anywhere. Choose a time, pay securely online, and meet our notary on a
+          live video session to verify your ID and sign. Acceptance of remote notarizations depends on the document and
+          who receives it, so check with them first.
+        </p>
+        <p>
+          <strong className="text-[var(--ink)]">Already notarized?</strong> Upload your notarized document, or request to mail
+          in the paper original, and start your apostille or embassy legalization directly.
+        </p>
+        <p>
+          <strong className="text-[var(--ink)]">Digitally signed and not notarized?</strong> Skip the video session. Upload it with your
+          order and we notarize it as a true copy for $15 per document, so legalization can begin.
+        </p>
+      </>
+    ),
+  },
+  ...DETAIL.map((d) => ({
+    id: d.id,
+    name: d.name,
+    chip: d.id === 'apostille' ? 'From $175' : 'From $250',
+    price: d.price,
+    sub: d.expedited,
+    visual: d.id === 'apostille' ? <ApostilleFrontVisual /> : <EmbassyFrontVisual />,
+    to: '/portal/new',
+    cta: `Submit for ${d.name.toLowerCase()}`,
+    body: <p>{d.desc}</p>,
+    good: d.good,
+  })),
+  {
+    id: 'courier',
+    name: 'Local courier',
+    chip: 'Instant quote',
+    price: 'Instant quote by distance',
+    sub: 'DC, Maryland & Virginia · Rush option available',
+    visual: <CourierFrontVisual />,
+    to: '/courier-service',
+    cta: 'Get a courier quote',
+    body: (
+      <p>
+        Need something picked up and delivered locally — with or without a notary service? Enter the
+        pickup and drop-off addresses, see your price immediately, pay online, and track the handoff step by step.
+        Every pickup and delivery is logged with a timestamp and proof.
+      </p>
+    ),
+    good: ['Contracts and signed documents', 'Documents to and from SOS offices', 'Embassy and consulate drop-offs', 'Small packages and sealed envelopes'],
+  },
+]
+
 export default function Services() {
   useDocumentHead({
     title: 'Services & Pricing — Apostille, Notary, Courier',
@@ -33,96 +94,50 @@ export default function Services() {
     <Layout>
       <section className="border-b border-[var(--line)] px-6 py-16 text-center">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">Services &amp; pricing</p>
-        <h1 className="font-display mt-3 text-4xl font-semibold text-[var(--ink)]">
+        <h1 className="font-display mx-auto mt-3 max-w-3xl text-4xl font-semibold text-[var(--ink)]">
           Notarize online, authenticate for use abroad, and have it delivered — one place to track it all.
         </h1>
       </section>
 
-      <section className="mx-auto max-w-5xl px-6 py-16 space-y-16">
-        <div id="online-notary" className="grid gap-8 border-b border-[var(--line)] pb-16 md:grid-cols-[1fr_1.4fr]">
-          <div>
-            <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Online notary</h2>
-            <p className="mt-2 font-mono text-sm text-[var(--brass)]">$30 / notarization</p>
-            <p className="mt-1 font-mono text-xs text-[var(--slate)]">Remote notarization over live video · Maryland-commissioned notary · Pay online, pick a time</p>
-            <Link
-              to="/online-notary"
-              className="mt-6 inline-block rounded-full border border-[var(--ink)]/25 px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
-            >
-              Book an online notary
-            </Link>
-          </div>
-          <div>
-            <p className="text-[15px] leading-relaxed text-[var(--slate)]">
-              Notarize your digital document from anywhere. Choose a time, pay securely online, and meet our notary on a
-              live video session to verify your ID and sign. Acceptance of remote notarizations depends on the document and
-              who receives it, so check with them first.
-            </p>
-            <p className="mt-4 text-[15px] leading-relaxed text-[var(--slate)]">
-              <strong className="text-[var(--ink)]">Already notarized?</strong> Upload your notarized document, or request to mail
-              in the paper original, and start your apostille or embassy legalization directly.
-            </p>
-            <p className="mt-4 text-[15px] leading-relaxed text-[var(--slate)]">
-              <strong className="text-[var(--ink)]">Digitally signed and not notarized?</strong> Skip the video session. Upload it with your
-              order and we notarize it as a true copy for $15 per document, so legalization can begin.
-            </p>
-          </div>
-        </div>
-        {DETAIL.map((s) => (
-          <div key={s.id} id={s.id} className="grid gap-8 border-b border-[var(--line)] pb-16 last:border-0 md:grid-cols-[1fr_1.4fr]">
-            <div>
-              <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">{s.name}</h2>
-              <p className="mt-2 font-mono text-sm text-[var(--brass)]">{s.price}</p>
-              <p className="mt-1 font-mono text-xs text-[var(--slate)]">{s.expedited}</p>
-              <Link
-                to="/portal/new"
-                className="mt-6 inline-block rounded-full border border-[var(--ink)]/25 px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
-              >
-                Submit for {s.name.toLowerCase()}
-              </Link>
-            </div>
-            <div>
-              <p className="text-[15px] leading-relaxed text-[var(--slate)]">{s.desc}</p>
-              <p className="mt-5 font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Common documents</p>
-              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {s.good.map((g) => (
-                  <li key={g} className="flex items-start gap-2 text-sm text-[var(--ink)]/85">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--wax)]" />
-                    {g}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        ))}
-        <div id="courier" className="grid gap-8 pt-2 md:grid-cols-[1fr_1.4fr]">
-          <div>
-            <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Local courier</h2>
-            <p className="mt-2 font-mono text-sm text-[var(--brass)]">Instant quote by distance</p>
-            <p className="mt-1 font-mono text-xs text-[var(--slate)]">DC, Maryland &amp; Virginia · Rush option available</p>
-            <Link
-              to="/courier-service"
-              className="mt-6 inline-block rounded-full border border-[var(--ink)]/25 px-5 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
-            >
-              Get a courier quote
-            </Link>
-          </div>
-          <div>
-            <p className="text-[15px] leading-relaxed text-[var(--slate)]">
-              Need something picked up and delivered locally — with or without a notary service? Enter the
-              pickup and drop-off addresses, see your price immediately, pay online, and track the handoff step by step.
-              Every pickup and delivery is logged with a timestamp and proof.
-            </p>
-            <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {['Contracts and signed documents', 'Documents to and from SOS offices', 'Embassy and consulate drop-offs', 'Small packages and sealed envelopes'].map((g) => (
-                <li key={g} className="flex items-start gap-2 text-sm text-[var(--ink)]/85">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--wax)]" />
-                  {g}
-                </li>
-              ))}
-            </ul>
-          </div>
+      <section className="mx-auto max-w-6xl px-6 py-14">
+        <div className="grid gap-6 md:grid-cols-2">
+          {CARDS.map((c) => (
+            <article key={c.id} id={c.id} className="flex scroll-mt-24 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-sm">
+              <div className="relative flex h-40 items-center justify-center bg-gradient-to-br from-[#0B2E6B] via-[#123F8C] to-[#1B4FA6]">
+                <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full border border-white/10" />
+                <div aria-hidden="true" className="pointer-events-none absolute -left-8 -bottom-12 h-36 w-36 rounded-full border border-white/10" />
+                <span className="absolute left-4 top-4 rounded-full bg-[var(--brass)] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-wide text-white">{c.chip}</span>
+                <div className="h-[104px] w-[104px] rounded-2xl bg-white/95 p-1.5 shadow-lg">{c.visual}</div>
+              </div>
+              <div className="flex flex-1 flex-col p-6 md:p-7">
+                <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">{c.name}</h2>
+                <p className="mt-1.5 font-mono text-sm text-[var(--brass)]">{c.price}</p>
+                <p className="mt-1 font-mono text-xs text-[var(--slate)]">{c.sub}</p>
+                <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-[var(--slate)]">{c.body}</div>
+                {c.good && (
+                  <>
+                    <p className="mt-5 font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Common documents</p>
+                    <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {c.good.map((g) => (
+                        <li key={g} className="flex items-start gap-2 text-sm text-[var(--ink)]/85">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--wax)]" />
+                          {g}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <div className="mt-auto pt-6">
+                  <Link to={c.to} className="inline-block rounded-full bg-[var(--navy)] px-6 py-3 text-sm font-medium text-[var(--parchment)] transition-colors hover:bg-[var(--wax)]">
+                    {c.cta}
+                  </Link>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
+
       <section className="border-t border-[var(--line)] bg-[var(--parchment-dim)] px-6 py-14 text-center">
         <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Not sure which service you need?</h2>
         <p className="mx-auto mt-2 mb-7 max-w-md text-sm text-[var(--slate)]">Tell us the destination country and we’ll show the exact route and price.</p>

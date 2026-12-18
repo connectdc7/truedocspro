@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import Layout from '../components/Layout'
 import useDocumentHead from '../lib/useDocumentHead'
@@ -42,7 +43,8 @@ export default function Contact() {
         <p className="mt-3 text-[var(--slate)]">We usually reply within one business day.</p>
       </section>
 
-      <section className="mx-auto max-w-xl px-6 py-16">
+      <section className="mx-auto grid max-w-5xl gap-8 px-6 py-14 md:grid-cols-[1.3fr_1fr]">
+        <div>
         {status === 'sent' ? (
           <div className="rounded-2xl border border-[var(--line)] bg-white/50 p-8 text-center">
             <p className="font-display text-xl font-semibold text-[var(--ink)]">Message sent.</p>
@@ -79,6 +81,23 @@ export default function Contact() {
             </button>
           </form>
         )}
+        </div>
+        <aside className="space-y-4 md:pt-1">
+          <div className="rounded-2xl bg-gradient-to-br from-[#0B2E6B] to-[#1B4FA6] p-6 text-white shadow-sm">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-white/70">Email us</p>
+            <a href="mailto:info@truedocpros.com" className="font-display mt-2 block text-xl font-semibold">info@truedocpros.com</a>
+            <p className="mt-2 text-sm text-white/80">We usually reply within one business day.</p>
+          </div>
+          <div className="rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--slate)]">Quick answers</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              <li><Link to="/order-status" className="text-[var(--wax)] underline">Where is my order?</Link></li>
+              <li><Link to="/pricing" className="text-[var(--wax)] underline">Pricing and FAQ</Link></li>
+              <li><Link to="/guide" className="text-[var(--wax)] underline">What does my document need?</Link></li>
+              <li><Link to="/courier-service" className="text-[var(--wax)] underline">Get a courier quote</Link></li>
+            </ul>
+          </div>
+        </aside>
       </section>
     </Layout>
   )

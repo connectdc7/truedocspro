@@ -19,6 +19,21 @@ export default function About() {
         </h1>
       </section>
 
+      <section className="mx-auto max-w-5xl px-6 pt-12">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[
+            ['See every step', 'A live status for every document, and a timestamped log for every courier handoff.'],
+            ['Prices up front', 'Service fees are fixed, and government fees are shown before you pay.'],
+            ['Local and online', 'Online notary from anywhere, plus pickup and delivery across DC, Maryland and Virginia.'],
+          ].map(([t, d]) => (
+            <div key={t} className="rounded-2xl bg-gradient-to-br from-[#0B2E6B] to-[#1B4FA6] p-6 text-white shadow-sm">
+              <h2 className="font-display text-xl font-semibold">{t}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-white/80">{d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <section className="mx-auto grid max-w-4xl gap-10 px-6 py-14 md:grid-cols-[1fr_2fr]">
         <div className="space-y-4">
           {SITE_INFO.ownerPhoto && (
@@ -56,10 +71,10 @@ export default function About() {
           </p>
           <h2 className="font-display pt-2 text-2xl font-semibold">How we protect you</h2>
           <ul className="list-disc space-y-2 pl-5 text-[var(--slate)]">
-            <li>Two-step verification is required for everyone on our team.</li>
+            <li>Staff sign-ins are protected with two-step verification.</li>
             <li>Documents are stored privately and visible only to you and the authorized staff handling your order.</li>
             <li>Payments are handled by Stripe. We never see or store your card number.</li>
-            <li>Courier handoffs are recorded in a append-only chain-of-custody log.</li>
+            <li>Courier handoffs are recorded in an append-only chain-of-custody log.</li>
           </ul>
           <p className="pt-2">
             Questions? <Link to="/contact" className="text-[var(--wax)] underline">Get in touch</Link>, or see our <Link to="/pricing" className="text-[var(--wax)] underline">pricing and FAQ</Link>.

@@ -30,7 +30,25 @@ export default function Pricing() {
         </p>
       </section>
 
-      <section className="mx-auto max-w-4xl px-6 py-12">
+      <section className="mx-auto max-w-5xl px-6 pt-12">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { k: 'Online notary', v: usd(ONLINE_NOTARY.price), n: 'per notarization' },
+            { k: 'Apostille', v: usd(SERVICE_PRICING.apostille.price), n: `first document, ${usd(SERVICE_PRICING.apostille.extra)} each additional` },
+            { k: 'Embassy legalization', v: usd(SERVICE_PRICING.embassy.price), n: 'per document' },
+            { k: 'Local courier', v: 'Instant quote', n: 'priced by distance' },
+          ].map((c) => (
+            <div key={c.k} className="rounded-2xl bg-gradient-to-br from-[#0B2E6B] to-[#1B4FA6] p-5 text-white shadow-sm">
+              <p className="font-mono text-[11px] uppercase tracking-widest text-white/70">{c.k}</p>
+              <p className="font-display mt-2 text-3xl font-semibold">{c.v}</p>
+              <p className="mt-1 text-sm text-white/80">{c.n}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-center text-sm text-[var(--slate)]">Government fees and shipping are extra, at cost, and shown before you pay.</p>
+      </section>
+
+      <section className="mx-auto max-w-5xl px-6 py-10">
         <div className="overflow-x-auto rounded-2xl border border-[var(--line)] bg-white/40">
           <table className="w-full text-left text-sm text-[var(--ink)]">
             <caption className="sr-only">Service fees per document</caption>
