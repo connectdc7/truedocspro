@@ -7,13 +7,13 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase, DOCUMENTS_BUCKET } from '../lib/supabaseClient'
 import { HAGUE_COUNTRIES, US_STATES } from '../lib/countries'
 import LegalizationPath from '../components/LegalizationPath'
-import { NOTARY_COPY } from '../lib/pricing'
+import { NOTARY_COPY, baseFee, docFee } from '../lib/pricing'
 import { checkUpload, imageQualityWarning } from '../lib/uploadCheck'
 import Turnstile from '../components/Turnstile'
 import { Link, useLocation } from 'react-router-dom'
 
 const SERVICES = [
-  { value: 'apostille', label: 'Apostille', price: 85, expedite: 40, standardTurnaround: '3–7 business days', expeditedTurnaround: '1–2 business days' },
+  { value: 'apostille', label: 'Apostille', price: 175, extra: 75, expedite: 40, standardTurnaround: '3–7 business days', expeditedTurnaround: '1–2 business days' },
   { value: 'embassy', label: 'Embassy legalization', price: 150, expedite: 75, standardTurnaround: '4–6 weeks', expeditedTurnaround: '2–4 weeks' },
 ]
 
@@ -156,7 +156,7 @@ export default function NewOrder() {
 
   const selected = SERVICES.find((s) => s.value === service)
   const baseTotal = useMemo(
-    () => (selected.price + (expedited ? selected.expedite : 0) + (notaryCopy ? NOTARY_COPY.price : 0)) * quantity,
+    () => baseFee(selected, quantity) + ((expedited ? selected.expedite : 0) + (notaryCopy ? NOTARY_COPY.price : 0)) * quantity,
     [selected, expedited, notaryCopy, quantity]
   )
   const embassyFeeTotal = useMemo(() => {
@@ -173,9 +173,13 @@ export default function NewOrder() {
   // Promo discount applies to our service fee only (never government, Secretary of State or embassy fees)
   const discountTotal = useMemo(() => {
     if (!promo) return 0
-    const perDoc = (selected.price + (expedited ? selected.expedite : 0) + (notaryCopy ? NOTARY_COPY.price : 0))
-    const each = promo.percent_off ? Math.floor(perDoc * 100 * promo.percent_off / 100) / 100 : Math.min((promo.amount_off_cents || 0) / 100, perDoc)
-    return each * quantity
+    // Each document's own service fee (the first costs more than the extras) is discounted separately, like the checkout does
+    let sum = 0
+    for (let i = 0; i < quantity; i++) {
+      const perDoc = docFee(selected, i) + (expedited ? selected.expedite : 0) + (notaryCopy ? NOTARY_COPY.price : 0)
+      sum += promo.percent_off ? Math.floor(perDoc * 100 * promo.percent_off / 100) / 100 : Math.min((promo.amount_off_cents || 0) / 100, perDoc)
+    }
+    return sum
   }, [promo, selected, expedited, notaryCopy, quantity])
   const total = Math.max(0, baseTotal + embassyFeeTotal + sosFeeTotal - discountTotal)
 
@@ -483,7 +487,7 @@ export default function NewOrder() {
                   }`}
                 >
                   {s.label}
-                  <span className="block font-mono text-xs">${s.price}</span>
+                  <span className="block font-mono text-xs">${s.price}{s.extra ? ` + $${s.extra} each extra` : ''}</span>
                 </button>
               ))}
             </div>
@@ -697,9 +701,15 @@ export default function NewOrder() {
             </p>
             <div className="mt-3 space-y-1.5 text-sm">
               <div className="flex justify-between text-[var(--ink)]/85">
-                <span>{selected.label} handling fee{quantity > 1 ? ` × ${quantity}` : ''}</span>
-                <span>${(selected.price * quantity).toFixed(2)}</span>
+                <span>{selected.label} handling fee{quantity > 1 && selected.extra ? ' (first document)' : quantity > 1 ? ` × ${quantity}` : ''}</span>
+                <span>${(quantity > 1 && selected.extra ? selected.price : selected.price * quantity).toFixed(2)}</span>
               </div>
+              {quantity > 1 && selected.extra != null && (
+                <div className="flex justify-between text-[var(--ink)]/85">
+                  <span>{selected.label} handling fee, additional documents × {quantity - 1}</span>
+                  <span>${(selected.extra * (quantity - 1)).toFixed(2)}</span>
+                </div>
+              )}
               {expedited && (
                 <div className="flex justify-between text-[var(--ink)]/85">
                   <span>Expedited processing{quantity > 1 ? ` × ${quantity}` : ''}</span>

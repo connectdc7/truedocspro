@@ -23,7 +23,7 @@ const SERVICES = [
       send: 'Your original document, or a scan to start (we tell you which one your document needs)',
       back: 'The document with the state’s apostille certificate attached',
       time: `${SERVICE_PRICING.apostille.standard} (${SERVICE_PRICING.apostille.expedited} expedited)`,
-      price: `From ${usd(SERVICE_PRICING.apostille.price)} per document, plus government fees at cost`,
+      price: `${usd(SERVICE_PRICING.apostille.price)} for the first document, ${usd(SERVICE_PRICING.apostille.extra)} for each additional, plus government fees at cost`,
     },
     steps: ['Upload', 'We get the apostille', 'You receive it'],
     ctaLabel: 'Start an apostille order', ctaTo: '/portal/new',

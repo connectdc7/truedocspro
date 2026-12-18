@@ -57,7 +57,7 @@ export default function CountryPage() {
           <div className="rounded-2xl border border-[var(--line)] bg-white/40 p-6">
             <h2 className="font-display text-xl font-semibold text-[var(--ink)]">What to expect</h2>
             <ul className="mt-3 space-y-2 text-sm text-[var(--ink)]">
-              <li>Service fee: {usd(sp.price)} per document (expedited +{usd(sp.expedite)}).</li>
+              <li>Service fee: {sp.extra ? `${usd(sp.price)} for the first document and ${usd(sp.extra)} for each additional one` : `${usd(sp.price)} per document`} (expedited +{usd(sp.expedite)} per document).</li>
               <li>Typical turnaround: {sp.standard} ({sp.expedited} expedited).</li>
               <li>Government and shipping fees are passed through at cost and shown before you pay.</li>
               <li>Track every step online from received to returned.</li>

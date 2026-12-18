@@ -10,7 +10,7 @@ export default function Pricing() {
   useDocumentHead({
     title: 'Pricing & FAQ — Apostille, Legalization, Notary',
     description:
-      'Transparent pricing: online notary $30, apostille $85, embassy legalization $150 per document, plus government fees at cost. Answers to common questions.',
+      'Transparent pricing: online notary $30, apostille $175 for the first document and $75 for each additional one, embassy legalization $150 per document, plus government fees at cost. Answers to common questions.',
     path: '/pricing',
   })
   const ld = useMemo(() => ({
@@ -59,7 +59,7 @@ export default function Pricing() {
               {Object.values(SERVICE_PRICING).map((s) => (
                 <tr key={s.label} className="border-b border-[var(--line)] last:border-0">
                   <th scope="row" className="px-5 py-3 font-medium">{s.label}</th>
-                  <td className="px-5 py-3">{usd(s.price)}</td>
+                  <td className="px-5 py-3">{usd(s.price)}{s.extra ? <span className="text-[var(--slate)]"> first document, {usd(s.extra)} each additional</span> : null}</td>
                   <td className="px-5 py-3">+{usd(s.expedite)}</td>
                   <td className="px-5 py-3">{s.standard}</td>
                   <td className="px-5 py-3">{s.expedited}</td>

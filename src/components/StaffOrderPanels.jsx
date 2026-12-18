@@ -7,7 +7,9 @@ import { SERVICE_STEPS, STEP_LABELS } from './ProcessingQueue'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
 const STATUS_LABEL = { received: 'Received', in_process: 'In process', ready: 'Ready', shipped: 'Shipped / Returned' }
-const PRICE = { notary: 3000, apostille: 8500, embassy: 15000 }
+// Base service fee before the batch pricing existed (orders paid before it have no stored fee) and today's first-document fee
+const LEGACY_PRICE = { notary: 3000, apostille: 8500, embassy: 15000 }
+const PRICE = { notary: 3000, apostille: 17500, embassy: 15000 }
 const EXPEDITE = { notary: 1500, apostille: 4000, embassy: 7500 }
 const COPY_FEE = 1500
 const usd = (c) => `$${((c || 0) / 100).toFixed(2)}`
@@ -18,8 +20,14 @@ const btnDark = 'rounded-full bg-[var(--navy)] px-4 py-2 text-xs font-medium tex
 const btnLine = 'rounded-full border border-[var(--ink)]/25 px-4 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--wax)] hover:text-[var(--wax)] disabled:opacity-50'
 
 // What this order should cost before any promo (same prices the checkout uses)
+// The base service fee of one order: the amount stored at checkout, else the price in force when it was paid
+export function orderBaseCents(o) {
+  if (o.service_fee_cents != null) return o.service_fee_cents
+  return (o.payment_status === 'paid' ? LEGACY_PRICE : PRICE)[o.service] || 0
+}
+
 export function orderTotalCents(o) {
-  const service = (PRICE[o.service] || 0) + (o.is_expedited ? EXPEDITE[o.service] || 0 : 0) + (o.notary_copy ? COPY_FEE : 0)
+  const service = orderBaseCents(o) + (o.is_expedited ? EXPEDITE[o.service] || 0 : 0) + (o.notary_copy ? COPY_FEE : 0)
   return service + (o.embassy_fee_cents || 0) + (o.sos_fee_cents || 0)
 }
 

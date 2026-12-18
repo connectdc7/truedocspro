@@ -8,12 +8,12 @@ import OrderMessages from '../components/OrderMessages'
 import CourierJobsPanel from '../components/CourierJobsPanel'
 import { checkUpload } from '../lib/uploadCheck'
 import { STEPS, Stepper, StepHeading, StepNav } from '../components/OrderSteps'
-import { OrderHeaderBar, PaymentCard, DeliveryCard, FloatingNotes, NextStepBanner, ProgressStrip } from '../components/StaffOrderPanels'
+import { orderBaseCents, OrderHeaderBar, PaymentCard, DeliveryCard, FloatingNotes, NextStepBanner, ProgressStrip } from '../components/StaffOrderPanels'
 
 const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Embassy legalization' }
 const SERVICES = [
   { value: 'notary', label: 'Notary', price: 30, expedite: 15 },
-  { value: 'apostille', label: 'Apostille', price: 85, expedite: 40 },
+  { value: 'apostille', label: 'Apostille', price: 175, expedite: 40 },
   { value: 'embassy', label: 'Embassy legalization', price: 150, expedite: 75 },
 ]
 const STATUS_LABEL = { received: 'Received', in_process: 'In process', ready: 'Ready', shipped: 'Shipped / Returned' }
@@ -345,7 +345,7 @@ export default function StaffOrderDetail() {
 
   const invoiceBreakdown = () => {
     const service = SERVICES.find((s) => s.value === order.service) || SERVICES[0]
-    const items = [{ label: `${service.label} handling fee`, amount: service.price }]
+    const items = [{ label: `${service.label} handling fee`, amount: orderBaseCents(order) / 100 }]
     if (order.is_expedited) items.push({ label: 'Expedited processing', amount: service.expedite })
     if (order.arrived_notarized) items.push({ label: 'Notary fee (waived — arrived pre-notarized)', amount: 0 })
     if (order.sos_fee_cents > 0) items.push({ label: `Secretary of State fee${order.origin_state ? ` (${order.origin_state})` : ''}`, amount: order.sos_fee_cents / 100 })

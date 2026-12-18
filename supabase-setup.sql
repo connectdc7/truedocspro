@@ -2091,3 +2091,7 @@ alter table public.orders add column if not exists open_alert_sent boolean not n
 alter table public.profiles add column if not exists courier_available boolean not null default true;
 alter table public.profiles add column if not exists courier_available_changed_at timestamptz;
 -- rpc set_my_courier_availability(p_available boolean): security definer, couriers only, updates own row.
+
+-- Apostille pricing (2026-12-17): $175 first document, $75 each additional document in the same submission.
+-- create-checkout-session stores the base fee it charged per document in orders.service_fee_cents (display only, never trusted as input).
+alter table public.orders add column if not exists service_fee_cents integer;

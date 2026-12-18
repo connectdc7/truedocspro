@@ -7,7 +7,7 @@ const DETAIL = [
   {
     id: 'apostille',
     name: 'Apostille',
-    price: 'From $85 / document',
+    price: '$175 first document, $75 each additional',
     expedited: 'Expedited (1–2 business days): +$40',
     desc: 'An apostille is a single certificate recognized by every Hague Apostille Convention member country — no embassy visit required. We handle the state-level authentication for you.',
     good: ['Birth, marriage, and death certificates', 'Diplomas and transcripts', 'Corporate documents', 'FBI background checks'],
@@ -26,7 +26,7 @@ export default function Services() {
   useDocumentHead({
     title: 'Services & Pricing — Apostille, Notary, Courier',
     description:
-      'Online notary $30, apostille from $85, embassy legalization from $150, plus local courier across DC, Maryland and Virginia. See pricing and turnaround times.',
+      'Online notary $30, apostille from $175, embassy legalization from $150, plus local courier across DC, Maryland and Virginia. See pricing and turnaround times.',
     path: '/services',
   })
   return (
