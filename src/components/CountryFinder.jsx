@@ -44,7 +44,7 @@ export default function CountryFinder({ compact = false, exclude, onGold = false
           onChange={(e) => { setValue(e.target.value); setError('') }}
           placeholder="Where is your document going?"
           autoComplete="off"
-          className="w-full rounded-full border border-[var(--line)] bg-white/90 px-5 py-3.5 text-sm outline-none focus:border-[var(--wax)]"
+          className="w-full rounded-full border border-[var(--line)] bg-white px-5 py-3.5 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--slate)] focus:border-[var(--wax)]"
         />
         <datalist id={listId}>
           {EMBASSY_COUNTRIES.map((c) => <option key={c} value={c} />)}

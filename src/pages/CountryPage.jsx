@@ -38,16 +38,23 @@ export default function CountryPage() {
 
   return (
     <Layout>
-      <section className="border-b border-[var(--line)] px-6 py-14 text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--wax)]">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B2E6B] via-[#123F8C] to-[#1B4FA6] px-6 py-12 text-center text-white">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-12 -bottom-20 h-56 w-56 rounded-full border border-white/10" />
+        <p className="relative font-mono text-xs uppercase tracking-[0.2em] text-[var(--gold)]">
           {isHague ? 'Hague Apostille Convention member' : 'Embassy legalization required'}
         </p>
-        <h1 className="font-display mx-auto mt-3 max-w-2xl text-4xl font-semibold text-[var(--ink)]">{title}</h1>
-        <p className="mx-auto mt-4 max-w-xl text-[var(--slate)]">
+        <h1 className="font-display relative mx-auto mt-3 max-w-2xl text-4xl font-semibold">{title}</h1>
+        <p className="relative mx-auto mt-4 max-w-xl text-white/80">
           {isHague
             ? `${country} is a member of the Hague Apostille Convention, so your U.S. document needs a single apostille from the issuing state — no embassy visit.`
             : `${country} is not a member of the Hague Apostille Convention, so your U.S. document needs a chain of authentication ending with ${country}’s embassy or consulate.`}
         </p>
+        <ul className="relative mx-auto mt-6 flex max-w-2xl flex-wrap justify-center gap-2 text-sm">
+          {[`From ${usd(sp.price)} per document`, `${sp.standard} standard`, `${sp.expedited} expedited`, 'Track every step online'].map((t) => (
+            <li key={t} className="rounded-full border border-white/25 bg-white/10 px-4 py-1.5">{t}</li>
+          ))}
+        </ul>
       </section>
 
       <section className="mx-auto max-w-5xl space-y-12 px-6 py-12">
@@ -75,12 +82,12 @@ export default function CountryPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--parchment-dim)] p-8 text-center">
-          <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Ready to get started?</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[var(--slate)]">
+        <div className="rounded-2xl bg-gradient-to-br from-[#0B2E6B] via-[#123F8C] to-[#1B4FA6] p-8 text-center text-white shadow-sm">
+          <h2 className="font-display text-2xl font-semibold text-[var(--gold)]">Ready to get started?</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-white/85">
             Create a free account, upload your document and we handle {isHague ? 'the apostille' : 'the legalization'} for {country}.
           </p>
-          <Link to="/portal/new" className="mt-5 inline-block rounded-full bg-[var(--wax)] px-8 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax-dark)] transition-colors">
+          <Link to="/portal/new" className="mt-5 inline-block rounded-full bg-[var(--gold)] px-8 py-3.5 text-sm font-semibold text-[var(--navy)] hover:bg-white transition-colors">
             Submit a document
           </Link>
         </div>
