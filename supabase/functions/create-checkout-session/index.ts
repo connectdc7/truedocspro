@@ -15,7 +15,7 @@ import Stripe from 'npm:stripe@17'
 const PRICE_CENTS: Record<string, number> = {
   notary: 3000,
   apostille: 17500,
-  embassy: 15000,
+  embassy: 25000,
 }
 
 // Each additional document of the same service in the same submission (apostille: $175 first, $75 each extra).

@@ -14,7 +14,7 @@ const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Emba
 const SERVICES = [
   { value: 'notary', label: 'Notary', price: 30, expedite: 15 },
   { value: 'apostille', label: 'Apostille', price: 175, expedite: 40 },
-  { value: 'embassy', label: 'Embassy legalization', price: 150, expedite: 75 },
+  { value: 'embassy', label: 'Embassy legalization', price: 250, expedite: 75 },
 ]
 const STATUS_LABEL = { received: 'Received', in_process: 'In process', ready: 'Ready', shipped: 'Shipped / Returned' }
 const STATUSES = [

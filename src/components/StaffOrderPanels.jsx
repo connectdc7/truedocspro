@@ -9,7 +9,7 @@ const SERVICE_LABEL = { notary: 'Notary', apostille: 'Apostille', embassy: 'Emba
 const STATUS_LABEL = { received: 'Received', in_process: 'In process', ready: 'Ready', shipped: 'Shipped / Returned' }
 // Base service fee before the batch pricing existed (orders paid before it have no stored fee) and today's first-document fee
 const LEGACY_PRICE = { notary: 3000, apostille: 8500, embassy: 15000 }
-const PRICE = { notary: 3000, apostille: 17500, embassy: 15000 }
+const PRICE = { notary: 3000, apostille: 17500, embassy: 25000 }
 const EXPEDITE = { notary: 1500, apostille: 4000, embassy: 7500 }
 const COPY_FEE = 1500
 const usd = (c) => `$${((c || 0) / 100).toFixed(2)}`

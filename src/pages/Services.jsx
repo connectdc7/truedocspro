@@ -15,7 +15,7 @@ const DETAIL = [
   {
     id: 'embassy',
     name: 'Embassy legalization',
-    price: 'From $150 / document',
+    price: 'From $250 / document',
     expedited: 'Expedited (2–4 weeks): +$75',
     desc: 'For countries outside the Hague Convention, documents need a full chain of authentication: county or state, then the U.S. Department of State, then the destination country\u2019s embassy or consulate.',
     good: ['Documents bound for non-Hague countries', 'Commercial invoices and certificates of origin', 'Adoption paperwork', 'Multi-country document chains'],
@@ -26,7 +26,7 @@ export default function Services() {
   useDocumentHead({
     title: 'Services & Pricing — Apostille, Notary, Courier',
     description:
-      'Online notary $30, apostille from $175, embassy legalization from $150, plus local courier across DC, Maryland and Virginia. See pricing and turnaround times.',
+      'Online notary $30, apostille from $175, embassy legalization from $250, plus local courier across DC, Maryland and Virginia. See pricing and turnaround times.',
     path: '/services',
   })
   return (

@@ -14,7 +14,7 @@ import { Link, useLocation } from 'react-router-dom'
 
 const SERVICES = [
   { value: 'apostille', label: 'Apostille', price: 175, extra: 75, expedite: 40, standardTurnaround: '3–7 business days', expeditedTurnaround: '1–2 business days' },
-  { value: 'embassy', label: 'Embassy legalization', price: 150, expedite: 75, standardTurnaround: '4–6 weeks', expeditedTurnaround: '2–4 weeks' },
+  { value: 'embassy', label: 'Embassy legalization', price: 250, expedite: 75, standardTurnaround: '4–6 weeks', expeditedTurnaround: '2–4 weeks' },
 ]
 
 

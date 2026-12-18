@@ -10,7 +10,7 @@ export default function Pricing() {
   useDocumentHead({
     title: 'Pricing & FAQ — Apostille, Legalization, Notary',
     description:
-      'Transparent pricing: online notary $30, apostille $175 for the first document and $75 for each additional one, embassy legalization $150 per document, plus government fees at cost. Answers to common questions.',
+      'Transparent pricing: online notary $30, apostille $175 for the first document and $75 for each additional one, embassy legalization $250 per document, plus government fees at cost. Answers to common questions.',
     path: '/pricing',
   })
   const ld = useMemo(() => ({

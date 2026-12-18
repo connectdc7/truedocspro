@@ -2,7 +2,7 @@
 // country pages. Keep in sync with NewOrder.jsx and create-checkout-session.
 export const SERVICE_PRICING = {
   apostille: { label: 'Apostille', price: 175, extra: 75, expedite: 40, standard: '3–7 business days', expedited: '1–2 business days' },
-  embassy: { label: 'Embassy legalization', price: 150, expedite: 75, standard: '4–6 weeks', expedited: '2–4 weeks' },
+  embassy: { label: 'Embassy legalization', price: 250, expedite: 75, standard: '4–6 weeks', expedited: '2–4 weeks' },
 }
 
 // Online notary (remote notarization by live video). The notary fee is capped at this
