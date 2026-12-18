@@ -206,7 +206,7 @@ export default function OnlineNotary() {
           {p?.display_name && (
             <div className="rounded-2xl bg-gradient-to-br from-[#0B2E6B] via-[#123F8C] to-[#1B4FA6] p-6 text-white shadow-sm">
               <p className="font-mono text-xs uppercase tracking-widest text-white/70">Your notary</p>
-              <p className="font-display mt-2 text-2xl font-semibold text-[var(--gold)]">{p.display_name}</p>
+              <p className="font-display mt-2 text-2xl font-semibold text-white">{p.display_name}</p>
               {p.bio && <p className="mt-2 text-sm text-white/80">{p.bio}</p>}
               <ul className="mt-3 space-y-1 text-sm text-white/90">
                 {p.remote_registered && <li>✓ Registered Maryland remote notary</li>}
