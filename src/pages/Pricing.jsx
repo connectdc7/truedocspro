@@ -39,9 +39,9 @@ export default function Pricing() {
             { k: 'Local courier', v: 'Instant quote', n: 'priced by distance' },
           ].map((c) => (
             <div key={c.k} className="rounded-2xl bg-gradient-to-br from-[#0B2E6B] to-[#1B4FA6] p-5 text-white shadow-sm">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--gold)]">{c.k}</p>
-              <p className="font-display mt-2 text-3xl font-semibold text-[var(--gold)]">{c.v}</p>
-              <p className="mt-1 text-sm text-[var(--gold)]/90">{c.n}</p>
+              <p className="font-mono text-[11px] uppercase tracking-widest text-white/70">{c.k}</p>
+              <p className="font-display mt-2 text-3xl font-semibold">{c.v}</p>
+              <p className="mt-1 text-sm text-white/80">{c.n}</p>
             </div>
           ))}
         </div>
