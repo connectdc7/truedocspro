@@ -8,9 +8,9 @@
   --navy-soft: #2D5399;  /* lighter brand blue */
   --parchment: #FFFFFF;  /* page background */
   --parchment-dim: #FAFAFB;
-  --wax: #967000;        /* gold - primary accent (AA on white) */
-  --wax-dark: #765800;   /* darker gold for hover */
-  --brass: #977200;      /* gold - secondary accents (AA on white) */
+  --wax: #A07800;        /* gold - primary accent text */
+  --wax-dark: #7E6000;   /* darker gold for hover */
+  --brass: #A07800;      /* gold - secondary accents */
   --gold: #D9AE2C;       /* bright gold for fills on navy (use navy text) */
   --complete: #3F6B4A;   /* muted sage green - order completed */
   --complete-bg: #EEF3EE; /* soft sage tint for row/card backgrounds */
@@ -292,3 +292,15 @@ body {
   font-size: 14px; transition: top 0.15s;
 }
 .skip-link:focus { top: 8px; }
+
+/* Solid gold fills (buttons, badges, step dots) use bright gold with navy text,
+   so they read as gold rather than brown. Gold TEXT on white stays the darker
+   --wax shade so it remains readable. */
+.bg-\[var\(--wax\)\] {
+  background-color: var(--gold) !important;
+  color: var(--navy) !important;
+}
+.hover\:bg-\[var\(--wax-dark\)\]:hover {
+  background-color: #F0C84A !important;
+  color: var(--navy) !important;
+}
