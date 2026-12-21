@@ -63,8 +63,8 @@ async function sendBookingEmails(admin: any, id: string) {
       <p>We'll email you as your courier is assigned, picks up, and delivers.</p>
       <p><a href="${link}" style="background:#9A6B0F;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">Track your package</a></p>`)
   }
-  await sendEmail(Deno.env.get('ADMIN_NOTIFY_EMAIL') || 'info@truedocpros.com', `New paid courier request — ${price}${when ? ' — ' + when : ''}`, `
-    <h2 style="font-family:Georgia,serif;">New courier request</h2>
+  await sendEmail(Deno.env.get('ADMIN_NOTIFY_EMAIL') || 'info@truedocpros.com', `New paid courier request${r.order_number ? ' ' + r.order_number : ''} — ${price}${when ? ' — ' + when : ''}`, `
+    <h2 style="font-family:Georgia,serif;">New courier request${r.order_number ? ' ' + esc(r.order_number) : ''}</h2>
     <p>${esc(r.contact_name)} (${esc(r.contact_email)}${r.contact_phone ? ', ' + esc(r.contact_phone) : ''}) — ${price}${r.rush ? ' — RUSH' : ''}</p>
     ${when ? `<p><strong>Pickup time:</strong> ${esc(when)}</p>` : ''}
     <p><strong>Item:</strong> ${esc(r.item_description)}<br/><strong>Pickup:</strong> ${esc(r.pickup_address)}<br/>${stopsLine(r)}<strong>Drop-off:</strong> ${esc(r.dropoff_address)}</p>
@@ -157,8 +157,8 @@ async function sendRonBookingEmails(admin: any, id: string) {
   const to = new Set<string>([Deno.env.get('ADMIN_NOTIFY_EMAIL') || 'info@truedocpros.com'])
   for (const n of notaries ?? []) if (n.email) to.add(n.email)
   for (const addr of to) {
-    await sendEmail(addr, `New online notary booking — ${when}`, `
-      <h2 style="font-family:Georgia,serif;">New online notary booking</h2>
+    await sendEmail(addr, `New online notary booking${r.order_number ? ' ' + r.order_number : ''} — ${when}`, `
+      <h2 style="font-family:Georgia,serif;">New online notary booking${r.order_number ? ' ' + esc(r.order_number) : ''}</h2>
       <p><strong>${esc(when)}</strong> · ${price} · ${r.signer_count} signer${r.signer_count === 1 ? '' : 's'}</p>
       <p>${esc(r.contact_name)} (${esc(r.contact_email)}${r.contact_phone ? ', ' + esc(r.contact_phone) : ''})<br/><strong>Document:</strong> ${esc(r.document_description)}${r.notes ? '<br/><strong>Notes:</strong> ' + esc(r.notes) : ''}</p>
       <p><a href="${siteUrl}/notary" style="background:#0B2E6B;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;">Open the notary dashboard</a></p>`)
@@ -185,6 +185,41 @@ Deno.serve(async (req) => {
     } catch (err) { lastErr = err }
   }
   if (!event) return new Response(`Webhook signature verification failed: ${lastErr}`, { status: 400 })
+
+  // Money-problem alerts for the owner (rows in admin_alerts; emailed within a minute and shown at /staff/alerts).
+  // Safe to enable more events in Stripe: anything not listed here is simply acknowledged.
+  if (['charge.dispute.created', 'charge.dispute.closed', 'payment_intent.payment_failed', 'payout.failed'].includes(event.type)) {
+    try {
+      const alertDb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+      const { data: seen } = await alertDb.from('admin_alerts').select('id').eq('meta->>stripe_event', event.id).limit(1)
+      if (!seen || seen.length === 0) {
+        const o = event.data.object as any
+        const usd = (c: number, cur?: string) => '$' + ((c || 0) / 100).toFixed(2) + (cur && cur !== 'usd' ? ' ' + String(cur).toUpperCase() : '')
+        const where = event.account ? ' (on a courier or notary account)' : ''
+        let title = ''
+        let body = ''
+        let link = 'https://dashboard.stripe.com'
+        if (event.type === 'charge.dispute.created') {
+          title = `Stripe dispute opened: ${usd(o.amount, o.currency)}${where}`
+          body = `Reason: ${String(o.reason || 'unknown').replace(/_/g, ' ')}. Send your evidence in Stripe before the deadline or the money goes back to the customer.`
+          link = `https://dashboard.stripe.com/disputes/${o.id}`
+        } else if (event.type === 'charge.dispute.closed') {
+          title = `Stripe dispute ${o.status === 'won' ? 'won' : o.status === 'lost' ? 'lost' : 'closed'}: ${usd(o.amount, o.currency)}${where}`
+          body = `Final status: ${String(o.status || '').replace(/_/g, ' ')}.`
+          link = `https://dashboard.stripe.com/disputes/${o.id}`
+        } else if (event.type === 'payment_intent.payment_failed') {
+          title = `Card payment failed: ${usd(o.amount, o.currency)}${where}`
+          body = String(o.last_payment_error?.message || 'The card was declined.').slice(0, 300)
+          link = `https://dashboard.stripe.com/payments/${o.id}`
+        } else {
+          title = `A payout to a courier or notary failed: ${usd(o.amount, o.currency)}`
+          body = String(o.failure_message || o.failure_code || 'Their bank rejected it. They need to check their bank details in Stripe.').slice(0, 300)
+          link = 'https://dashboard.stripe.com/connect/accounts/overview'
+        }
+        await alertDb.from('admin_alerts').insert({ kind: 'stripe', title, body, link, meta: { stripe_event: event.id } })
+      }
+    } catch (e) { console.error('stripe alert failed', e) }
+  }
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object as Stripe.Checkout.Session
@@ -267,3 +302,4 @@ Deno.serve(async (req) => {
     headers: { 'Content-Type': 'application/json' },
   })
 })
+

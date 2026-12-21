@@ -33,7 +33,7 @@ Deno.serve(async () => {
 
     const to = Deno.env.get('ADMIN_NOTIFY_EMAIL') || 'info@truedocpros.com'
     const n = rows.length
-    const items = rows.map((a) => `<li style="margin-bottom:10px;"><strong>${esc(a.title)}</strong>${a.body ? `<br><span style="color:#57616F;">${esc(a.body)}</span>` : ''}${a.link ? `<br><a href="${site}${esc(a.link)}" style="color:#0B2E6B;">${a.kind === 'contact' ? 'Open in alerts' : 'Open and edit'}</a>` : ''}${a.meta?.email ? ` &nbsp;·&nbsp; <a href="mailto:${esc(a.meta.email)}?subject=${encodeURIComponent('Re: your message to True Doc Pros')}" style="color:#0B2E6B;">Reply by email</a>` : ''}</li>`).join('')
+    const items = rows.map((a) => `<li style="margin-bottom:10px;"><strong>${esc(a.title)}</strong>${a.body ? `<br><span style="color:#57616F;">${esc(a.body)}</span>` : ''}${a.link ? `<br><a href="${/^https?:/.test(a.link) ? '' : site}${esc(a.link)}" style="color:#0B2E6B;">${a.kind === 'contact' ? 'Open in alerts' : a.kind === 'stripe' ? 'Open in Stripe' : 'Open and edit'}</a>` : ''}${a.meta?.email ? ` &nbsp;·&nbsp; <a href="mailto:${esc(a.meta.email)}?subject=${encodeURIComponent('Re: your message to True Doc Pros')}" style="color:#0B2E6B;">Reply by email</a>` : ''}</li>`).join('')
     const subject = n === 1 ? rows[0].title : `${n} alerts: ${rows[0].title}`
     const ok = await sendEmail(to, subject, `<h2 style="font-family:Georgia,serif;margin-bottom:8px;">${n === 1 ? 'Alert' : n + ' alerts'}</h2><ul style="padding-left:18px;line-height:1.5;">${items}</ul>`)
     if (ok) await admin.from('admin_alerts').update({ sent_at: new Date().toISOString() }).in('id', rows.map((a) => a.id))

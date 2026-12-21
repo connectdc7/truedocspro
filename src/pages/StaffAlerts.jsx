@@ -18,13 +18,14 @@ const KIND = {
   signup: ['New account', 'bg-slate-100 text-slate-800'],
   subscriber: ['Subscriber', 'bg-slate-100 text-slate-800'],
   role_change: ['Access', 'bg-red-100 text-red-900'],
+  stripe: ['Stripe', 'bg-red-100 text-red-900'],
   test: ['Test', 'bg-slate-100 text-slate-800'],
 }
 const FILTERS = [
   ['all', 'All'],
   ['unread', 'Unread'],
   ['orders', 'Orders and bookings', ['order_paid', 'booking_paid', 'booking_cancelled', 'courier_cancelled', 'courier_declined']],
-  ['money', 'Money', ['refund', 'payout_error']],
+  ['money', 'Money', ['refund', 'payout_error', 'stripe']],
   ['people', 'People', ['contact', 'signup', 'subscriber', 'role_change']],
 ]
 
@@ -102,7 +103,10 @@ export default function StaffAlerts() {
                   <p className="mt-2 font-medium text-[var(--ink)]">{a.title}</p>
                   {a.body && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[var(--slate)]">{a.body}</p>}
                   <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                    {a.link && a.link !== '/staff/alerts' && (
+                    {a.link && /^https?:/.test(a.link) && (
+                      <a href={a.link} target="_blank" rel="noopener noreferrer" onClick={() => !a.read_at && setRead([a.id], true)} className="rounded-full bg-[var(--wax)] px-4 py-1.5 font-medium text-[var(--parchment)]">Open in Stripe</a>
+                    )}
+                    {a.link && !/^https?:/.test(a.link) && a.link !== '/staff/alerts' && (
                       <Link to={a.link} onClick={() => !a.read_at && setRead([a.id], true)} className="rounded-full bg-[var(--wax)] px-4 py-1.5 font-medium text-[var(--parchment)]">Open and edit</Link>
                     )}
                     {a.meta?.email && (
