@@ -2095,3 +2095,9 @@ alter table public.profiles add column if not exists courier_available_changed_a
 -- Apostille pricing (2026-12-17): $175 first document, $75 each additional document in the same submission.
 -- create-checkout-session stores the base fee it charged per document in orders.service_fee_cents (display only, never trusted as input).
 alter table public.orders add column if not exists service_fee_cents integer;
+
+
+-- 2026-12-21: courier_my_jobs() failed with 'column reference "id" is ambiguous'
+-- (RETURNS TABLE column "id" clashed with platform_settings.id in the fee lookup).
+-- Fixed in the live database by qualifying the lookup:
+--   select ps.job_fee_cents into fee from public.platform_settings ps where ps.id = 1;
