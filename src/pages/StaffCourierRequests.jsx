@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import StaffShell from '../components/StaffShell'
 import CourierRates from '../components/CourierRates'
 import PlatformSettings from '../components/PlatformSettings'
@@ -19,8 +19,8 @@ const STATUS_TEXT = {
   cancelled: 'Cancelled',
 }
 
-function RequestCard({ r, couriers, offers = [], onChanged }) {
-  const [open, setOpen] = useState(r.status === 'paid')
+function RequestCard({ r, couriers, offers = [], onChanged, focusId }) {
+  const [open, setOpen] = useState(r.status === 'paid' || r.id === focusId)
   const [courierId, setCourierId] = useState(r.courier_id || '')
   const [switching, setSwitching] = useState(false)
   const [scheduled, setScheduled] = useState('')
@@ -115,8 +115,11 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
   }
 
   const input = 'mt-1 w-full rounded-lg border border-[var(--line)] bg-white/70 px-3 py-2 text-sm outline-none focus:border-[var(--wax)]'
+  useEffect(() => {
+    if (focusId && r.id === focusId) document.getElementById('req-' + r.id)?.scrollIntoView({ block: 'center' })
+  }, [focusId, r.id])
   return (
-    <div className={`rounded-2xl border bg-white/40 p-5 ${r.status === 'paid' ? 'border-[var(--wax)]/50' : 'border-[var(--line)]'}`}>
+    <div id={'req-' + r.id} className={`rounded-2xl border bg-white/40 p-5 ${r.id === focusId ? 'ring-2 ring-[var(--wax)] ' : ''}${r.status === 'paid' ? 'border-[var(--wax)]/50' : 'border-[var(--line)]'}`}>
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-start justify-between gap-3 text-left">
         <div>
           <p className="font-medium text-[var(--ink)]">{r.contact_name} · {usd(r.quote_cents)}{r.rush ? ' · RUSH' : ''}</p>
@@ -228,6 +231,8 @@ function RequestCard({ r, couriers, offers = [], onChanged }) {
 
 export default function StaffCourierRequests() {
   const { isAdmin } = useAuth()
+  const [qs] = useSearchParams()
+  const focusId = qs.get('open') || undefined
   const [requests, setRequests] = useState([])
   const [couriers, setCouriers] = useState([])
   const [offers, setOffers] = useState([])
@@ -280,7 +285,7 @@ export default function StaffCourierRequests() {
     groupByDay(list).map((g) => (
       <div key={g.date || 'none'} className="space-y-3">
         <p className={`font-mono text-[11px] uppercase tracking-widest ${g.date && g.date < today ? 'text-[var(--wax)]' : 'text-[var(--slate)]'}`}>{dayLabel(g.date)}</p>
-        {g.items.map((r) => <RequestCard key={r.id} r={r} couriers={couriers} offers={offers.filter((o) => o.request_id === r.id)} onChanged={load} />)}
+        {g.items.map((r) => <RequestCard key={r.id} focusId={focusId} r={r} couriers={couriers} offers={offers.filter((o) => o.request_id === r.id)} onChanged={load} />)}
       </div>
     ))
 
@@ -321,14 +326,14 @@ export default function StaffCourierRequests() {
         {renderBoard(active)}
 
         {done.length > 0 && <p className="pt-4 font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Completed / cancelled</p>}
-        {done.map((r) => <RequestCard key={r.id} r={r} couriers={couriers} onChanged={load} />)}
+        {done.map((r) => <RequestCard key={r.id} focusId={focusId} r={r} couriers={couriers} onChanged={load} />)}
 
         {unpaid.length > 0 && (
           <>
             <button type="button" onClick={() => setShowUnpaid((s) => !s)} className="pt-4 font-mono text-xs uppercase tracking-widest text-[var(--slate)] underline">
               {showUnpaid ? 'Hide' : 'Show'} unpaid quotes ({unpaid.length})
             </button>
-            {showUnpaid && unpaid.map((r) => <RequestCard key={r.id} r={r} couriers={couriers} onChanged={load} />)}
+            {showUnpaid && unpaid.map((r) => <RequestCard key={r.id} focusId={focusId} r={r} couriers={couriers} onChanged={load} />)}
           </>
         )}
       </section>

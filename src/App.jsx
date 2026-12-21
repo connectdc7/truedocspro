@@ -36,6 +36,7 @@ const StaffDashboard = lazy(() => import('./pages/StaffDashboard'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const OrderStatus = lazy(() => import('./pages/OrderStatus'))
 const StaffHome = lazy(() => import('./pages/StaffHome'))
+const StaffAlerts = lazy(() => import('./pages/StaffAlerts'))
 const StaffOrderDetail = lazy(() => import('./pages/StaffOrderDetail'))
 const BlogList = lazy(() => import('./pages/BlogList'))
 const BlogPost = lazy(() => import('./pages/BlogPost'))
@@ -100,6 +101,14 @@ export default function App() {
             <NotaryRoute>
               <NotaryDashboard />
             </NotaryRoute>
+          }
+        />
+        <Route
+          path="/staff/alerts"
+          element={
+            <AdminRoute>
+              <StaffAlerts />
+            </AdminRoute>
           }
         />
         <Route

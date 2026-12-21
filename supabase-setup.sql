@@ -2101,3 +2101,11 @@ alter table public.orders add column if not exists service_fee_cents integer;
 -- (RETURNS TABLE column "id" clashed with platform_settings.id in the fee lookup).
 -- Fixed in the live database by qualifying the lookup:
 --   select ps.job_fee_cents into fee from public.platform_settings ps where ps.id = 1;
+
+-- Admin alerts (added Dec 2026; already applied to the live project)
+-- table admin_alerts(id, kind, title, body, link, meta jsonb, created_at, sent_at, read_at): RLS on, admins can select; no client writes.
+-- rpc admin_alerts_set_read(ids bigint[], read boolean): admins only. helper admin_alert(kind,title,body,link,meta) is internal.
+-- After-triggers write alerts for: orders paid/refunded, ron_requests paid/cancelled/refunded/payout_error, courier_requests
+-- cancelled/refunded/payout_error, courier_jobs declined, contact_messages, subscribers, profiles (new account, access granted).
+-- Edge function notify-admin-alerts (JWT off) emails unsent rows to ADMIN_NOTIFY_EMAIL (default info@truedocpros.com);
+-- pg_cron job 'notify-admin-alerts-1min' calls it every minute. Admin inbox page: /staff/alerts.
