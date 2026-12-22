@@ -626,6 +626,7 @@ export default function StaffOrderDetail() {
           {order.company_name && <InfoBlock label="Company" value={order.company_name} />}
           {order.contact_phone && <InfoBlock label="Phone" value={order.contact_phone} />}
           {order.destination_country && <InfoBlock label="Country of use" value={order.destination_country} />}
+          {order.heard_from && <InfoBlock label="Heard about us" value={order.heard_from} />}
           {order.origin_state && <InfoBlock label="State of origin" value={order.origin_state} />}
           {order.notary_copy && <InfoBlock label="Notarize as true copy" value="Yes — client paid $15 per document. Confirm it can be certified; refund if not." />
           }

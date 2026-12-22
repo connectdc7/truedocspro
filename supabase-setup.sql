@@ -2109,3 +2109,10 @@ alter table public.orders add column if not exists service_fee_cents integer;
 -- cancelled/refunded/payout_error, courier_jobs declined, contact_messages, subscribers, profiles (new account, access granted).
 -- Edge function notify-admin-alerts (JWT off) emails unsent rows to ADMIN_NOTIFY_EMAIL (default info@truedocpros.com);
 -- pg_cron job 'notify-admin-alerts-1min' calls it every minute. Admin inbox page: /staff/alerts.
+
+-- Referral question (added Dec 2026; already applied to the live project)
+alter table public.orders add column if not exists heard_from text;
+alter table public.orders drop constraint if exists orders_heard_from_len;
+alter table public.orders add constraint orders_heard_from_len check (heard_from is null or char_length(heard_from) <= 120);
+-- Set from the order form ("How did you hear about us?"); shown on the staff order page and summed on /staff/reports.
+-- Unpaid-order reminders already exist: edge function order-reminders (hourly cron) emails after 24h and 72h.

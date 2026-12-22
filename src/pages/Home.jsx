@@ -108,39 +108,28 @@ export default function Home() {
               Online Notary · Apostille · Legalization · Courier
             </p>
             <h1 className="font-display mt-4 text-4xl font-semibold leading-[1.1] text-[var(--ink)] md:text-5xl">
-              Notarized, certified and delivered —
-              <span className="text-[#B8860B]"> with every step in view.</span>
+              Where is your document going?
+              <span className="text-[#B8860B]"> See every step and the exact price.</span>
             </h1>
-            <p className="mt-6 max-w-md text-[17px] leading-relaxed text-[var(--slate)]">
-              Notarize online by live video, get apostilles and embassy legalization, and have documents
-              picked up and delivered across DC, Maryland and Virginia. Submit securely, then track every step.
+            <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-[var(--slate)]">
+              Pick the destination country and we show whether you need an apostille or embassy legalization, the steps, the timeline and an itemized price, before you create an account.
             </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link
-                to="/portal/new"
-                className="rounded-full bg-[var(--navy)] px-7 py-3.5 text-sm font-medium text-[var(--parchment)] hover:bg-[var(--wax)] transition-colors"
-              >
-                Submit a document
-              </Link>
-              <Link
-                to="/guide"
-                className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
-              >
-                What do I need?
-              </Link>
-              <Link
-                to="/online-notary"
-                className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
-              >
-                Book an online notary
-              </Link>
-              <Link
-                to="/courier-service"
-                className="rounded-full border border-[var(--ink)]/25 px-7 py-3.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--wax)] hover:text-[var(--wax)] transition-colors"
-              >
-                Get a courier quote
-              </Link>
+            <div className="mt-7 max-w-xl rounded-2xl border border-[var(--line)] bg-white/80 p-5 shadow-sm">
+              <p className="mb-3 font-mono text-[11px] uppercase tracking-widest text-[var(--slate)]">Requirements by country</p>
+              <CountryFinder left compact placeholder="Type a country, like Mexico" />
             </div>
+            <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[var(--ink)]">
+              <li>Apostilles from {usd(SERVICE_PRICING.apostille.price)}</li>
+              <li>Embassy legalization {usd(SERVICE_PRICING.embassy.price)}</li>
+              <li>Online notary {usd(ONLINE_NOTARY.price)}</li>
+            </ul>
+            <p className="mt-3 text-sm text-[var(--slate)]">Government fees and shipping are extra, at cost, and shown before you pay.</p>
+            <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <Link to="/portal/new" className="font-medium text-[var(--navy)] underline hover:text-[var(--wax)]">Submit a document</Link>
+              <Link to="/online-notary" className="font-medium text-[var(--navy)] underline hover:text-[var(--wax)]">Book an online notary</Link>
+              <Link to="/courier-service" className="font-medium text-[var(--navy)] underline hover:text-[var(--wax)]">Get a courier quote</Link>
+              <Link to="/guide" className="font-medium text-[var(--navy)] underline hover:text-[var(--wax)]">Not sure what you need?</Link>
+            </p>
           </div>
         <div className="relative">
           <div className="mb-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-[var(--line)] bg-white/70 px-5 py-4 sm:flex-row sm:items-center">

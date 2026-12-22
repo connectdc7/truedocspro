@@ -12,7 +12,7 @@ export const POPULAR_COUNTRIES = [
  * Type-ahead country search that jumps straight to that country's page,
  * with quick links to popular destinations.
  */
-export default function CountryFinder({ compact = false, exclude, onGold = false }) {
+export default function CountryFinder({ compact = false, exclude, onGold = false, left = false, placeholder = 'Where is your document going?' }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const navigate = useNavigate()
@@ -35,14 +35,14 @@ export default function CountryFinder({ compact = false, exclude, onGold = false
 
   return (
     <div>
-      <form onSubmit={go} className="mx-auto flex max-w-xl flex-col gap-3 sm:flex-row" role="search">
+      <form onSubmit={go} className={`flex max-w-xl flex-col gap-3 sm:flex-row ${left ? '' : 'mx-auto'}`} role="search">
         <label htmlFor={`${listId}-in`} className="sr-only">Destination country</label>
         <input
           id={`${listId}-in`}
           list={listId}
           value={value}
           onChange={(e) => { setValue(e.target.value); setError('') }}
-          placeholder="Where is your document going?"
+          placeholder={placeholder}
           autoComplete="off"
           className="w-full rounded-full border border-[var(--line)] bg-white px-5 py-3.5 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--slate)] focus:border-[var(--wax)]"
         />
@@ -56,8 +56,8 @@ export default function CountryFinder({ compact = false, exclude, onGold = false
           See requirements
         </button>
       </form>
-      {error && <p role="alert" className={`mt-2 text-center text-sm ${onGold ? 'font-medium text-white' : 'text-[var(--wax)]'}`}>{error}</p>}
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
+      {error && <p role="alert" className={`mt-2 ${left ? '' : 'text-center'} text-sm ${onGold ? 'font-medium text-white' : 'text-[var(--wax)]'}`}>{error}</p>}
+      <div className={`mt-5 flex flex-wrap gap-2 ${left ? '' : 'justify-center'}`}>
         {chips.map((c) => (
           <Link
             key={c}

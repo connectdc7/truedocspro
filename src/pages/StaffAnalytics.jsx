@@ -20,8 +20,14 @@ export default function StaffAnalytics() {
   useDocumentHead({ title: 'Reports', description: 'Reports', path: '/staff/reports', noindex: true })
   const [d, setD] = useState(null)
   const [error, setError] = useState('')
+  const [sources, setSources] = useState([])
 
   useEffect(() => {
+    supabase.from('orders').select('heard_from').not('heard_from', 'is', null).eq('payment_status', 'paid').limit(2000).then(({ data }) => {
+      const m = new Map()
+      for (const r of data ?? []) { const k = String(r.heard_from).startsWith('Other:') ? 'Other' : r.heard_from; m.set(k, (m.get(k) || 0) + 1) }
+      setSources([...m.entries()].sort((a, b) => b[1] - a[1]))
+    })
     supabase.rpc('admin_stats').then(({ data, error: e }) => {
       if (e) setError(e.message); else setD(data)
     })
@@ -52,6 +58,23 @@ export default function StaffAnalytics() {
               <Stat label="Paid document orders" value={orders12} hint="Last 12 weeks" />
               <Stat label="Average turnaround" value={d.turnaround_days == null ? '—' : `${d.turnaround_days} days`} hint="Submitted to ready, last 90 days" />
               <Stat label="Unpaid, last 14 days" value={d.unpaid_open} hint="Started an order, not paid" />
+            </div>
+
+            <div className="mt-8 rounded-2xl border border-[var(--line)] bg-white/40 p-6">
+              <p className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">How paying customers heard about us</p>
+              {sources.length === 0 ? (
+                <p className="mt-3 text-sm text-[var(--slate)]">No answers yet. The question is on the order form and fills in as customers pay.</p>
+              ) : (
+                <ul className="mt-4 space-y-2">
+                  {sources.map(([k, n]) => (
+                    <li key={k} className="flex items-center gap-3 text-sm">
+                      <span className="w-56 shrink-0 text-[var(--ink)]">{k}</span>
+                      <span className="h-2 flex-1 rounded-full bg-[var(--line)]"><span className="block h-2 rounded-full bg-[var(--navy)]" style={{ width: `${Math.round((n / sources[0][1]) * 100)}%` }} /></span>
+                      <span className="w-8 text-right font-mono text-xs text-[var(--slate)]">{n}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div className="mt-8 rounded-2xl border border-[var(--line)] bg-white/40 p-6">

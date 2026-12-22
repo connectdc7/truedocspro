@@ -49,6 +49,8 @@ export default function NewOrder() {
   const [promo, setPromo] = useState(null)
   const [promoMsg, setPromoMsg] = useState('')
   const [promoBusy, setPromoBusy] = useState(false)
+  const [heardFrom, setHeardFrom] = useState('')
+  const [heardOther, setHeardOther] = useState('')
 
   // Restore a draft saved before the client had to confirm their email or log in (files can't be saved)
   useEffect(() => {
@@ -65,6 +67,7 @@ export default function NewOrder() {
         }
         setAccEmail(d.accEmail || '')
         setPromoInput(d.promoInput || '')
+        setHeardFrom(d.heardFrom || ''); setHeardOther(d.heardOther || '')
         setRestored(true)
       }
     } catch { /* ignore a bad draft */ }
@@ -73,7 +76,7 @@ export default function NewOrder() {
   const saveDraft = () => {
     try {
       sessionStorage.setItem('tdp_order_draft', JSON.stringify({
-        contactName, companyName, contactPhone, destinationCountry, neededByDate, service, expedited, notaryCopy, notes, originState, accEmail, promoInput: promo ? promo.code : promoInput,
+        contactName, companyName, contactPhone, destinationCountry, neededByDate, service, expedited, notaryCopy, notes, originState, accEmail, heardFrom, heardOther, promoInput: promo ? promo.code : promoInput,
         documents: documents.map((d) => ({ name: d.name, mailIn: d.mailIn, documentType: d.documentType })),
       }))
     } catch { /* storage unavailable */ }
@@ -279,6 +282,7 @@ export default function NewOrder() {
             origin_state: originState || null,
             sos_fee_cents: sosFeeCents,
             promo_code: promo ? promo.code : null,
+            heard_from: heardFrom ? (heardFrom === 'Other' && heardOther.trim() ? `Other: ${heardOther.trim()}` : heardFrom).slice(0, 120) : null,
           })
           .select()
           .single()
@@ -677,6 +681,17 @@ export default function NewOrder() {
           )}
 
           {error && <p className="text-sm text-[var(--wax)]">{error}</p>}
+
+          <div className="rounded-lg border border-[var(--line)] p-4">
+            <label htmlFor="heard-from" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">How did you hear about us? (optional)</label>
+            <select id="heard-from" value={heardFrom} onChange={(e) => setHeardFrom(e.target.value)} className="mt-2 w-full rounded-lg border border-[var(--line)] bg-white/60 px-4 py-2.5 text-sm outline-none focus:border-[var(--wax)]">
+              <option value="">Choose one</option>
+              {['Google search', 'Google Maps or Business Profile', 'Friend or family', 'Social media', 'A business or notary referred me', 'I have used True Doc Pros before', 'Other'].map((o) => <option key={o} value={o}>{o}</option>)}
+            </select>
+            {heardFrom === 'Other' && (
+              <input value={heardOther} onChange={(e) => setHeardOther(e.target.value)} maxLength={80} placeholder="Tell us where" className="mt-2 w-full rounded-lg border border-[var(--line)] bg-white/60 px-4 py-2.5 text-sm outline-none focus:border-[var(--wax)]" />
+            )}
+          </div>
 
           <div className="rounded-lg border border-[var(--line)] p-4">
             <label htmlFor="promo-code" className="font-mono text-xs uppercase tracking-widest text-[var(--slate)]">Promo code (optional)</label>
