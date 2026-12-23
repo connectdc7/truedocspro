@@ -86,7 +86,7 @@ export default function HeroVideo({ className = '' }) {
   }
 
   const showOverlay = !ended && !sound && (!reduce || !started)
-  const label = duration ? mmss(duration) : '0:43'
+  const label = duration ? mmss(duration) : '1:15'
 
   return (
     <div className={className} ref={wrap}>
