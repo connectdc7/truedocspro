@@ -5,10 +5,12 @@ import { SERVICE_PRICING, ONLINE_NOTARY, usd } from '../lib/pricing'
 // Start times (seconds) of each part of the overview video, so visitors can jump to what they need.
 const CHAPTERS = [
   { t: 0, label: 'Overview' },
-  { t: 5, label: 'Apostille or legalization' },
-  { t: 14, label: 'Services and prices' },
-  { t: 26, label: 'Track your order' },
-  { t: 34, label: 'Get started' },
+  { t: 9, label: 'Find your country' },
+  { t: 22, label: 'Place an order' },
+  { t: 34, label: 'Online notary' },
+  { t: 43, label: 'Courier' },
+  { t: 53, label: 'Track your order' },
+  { t: 61, label: 'Get started' },
 ]
 
 const SITE = 'https://truedocpros.com'
@@ -17,11 +19,11 @@ const VIDEO_JSON_LD = {
   '@type': 'VideoObject',
   name: 'True Doc Pros overview: apostilles, embassy legalization, online notary and courier',
   description:
-    'A short explainer: what an apostille is, when you need embassy legalization instead, and how True Doc Pros handles online notary, apostille, legalization and local courier orders in DC, Maryland and Virginia.',
-  thumbnailUrl: `${SITE}/media/overview-poster-v2.jpg`,
-  contentUrl: `${SITE}/media/true-doc-pros-overview-v2.mp4`,
-  uploadDate: '2026-12-10',
-  duration: 'PT43S',
+    'A walkthrough of True Doc Pros: find your destination country and see the steps and price, order an apostille or embassy legalization, book an online notary, get a local courier quote, and track your order, in DC, Maryland and Virginia.',
+  thumbnailUrl: `${SITE}/media/overview-poster-v3.jpg`,
+  contentUrl: `${SITE}/media/true-doc-pros-overview-v3.mp4`,
+  uploadDate: '2026-12-23',
+  duration: 'PT1M15S',
 }
 
 function mmss(s) {
@@ -99,14 +101,14 @@ export default function HeroVideo({ className = '' }) {
           playsInline
           preload={reduce ? 'none' : 'auto'}
           controls={sound}
-          poster="/media/overview-poster-v2.jpg"
+          poster="/media/overview-poster-v3.jpg"
           onClick={sound ? undefined : () => play(false)}
           onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
           onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
           onEnded={() => { setEnded(true) }}
           aria-label="True Doc Pros overview video: online notary, apostilles, embassy legalization and courier services"
         >
-          <source src="/media/true-doc-pros-overview-v2.mp4" type="video/mp4" />
+          <source src="/media/true-doc-pros-overview-v3.mp4" type="video/mp4" />
         </video>
         {showOverlay && (
           <button
